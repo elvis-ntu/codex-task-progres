@@ -1,0 +1,49 @@
+# Counted task progress
+
+**English** · **[繁體中文](#繁體中文)**
+
+The panel can show task lists and counts that Codex reports through `progress.mjs`. Enable this for multi-step local work by adding the following to your Codex user `AGENTS.md` in `$env:CODEX_HOME` (default `~/.codex`). Replace the example path with the absolute path to this file.
+
+```text
+Progress: For multi-step local work, follow C:/path/to/codex-task-progres/REPORTING.md to report countable milestones to the Windows Codex progress panel.
+```
+
+Start a new Codex conversation to pick up the guidance. Remove the line to stop prompting Codex for reports.
+
+## Reporting from a Codex shell
+
+Use `progress.mjs` from the directory that contains this file. The reporter discovers the active turn using `CODEX_THREAD_ID`. In these examples, replace the path with your actual installation folder.
+
+```powershell
+$reporter = 'C:\path\to\codex-task-progres\progress.mjs'
+node $reporter report in_progress 'Check input files' 0/3 pending 'Build the result' pending 'Verify the result'
+node $reporter report completed 'Check input files' in_progress 'Build the result' 1/4
+```
+
+Give each task a short title. Updates merge by title within the turn. Use the same title when reporting completed files or checks. An `in_progress` task needs `done/total`. An indivisible task starts at `0/1` and becomes `completed` when verified. Group reports with regular shell work at meaningful milestones. Use `report --reset` before a replacement list if the task plan changes substantially within the turn.
+
+If the project already uses Codex's `update_plan`, keep using it. Add a ` [done/total]` suffix to an active step when reporting a known count and relying on the native plan. If the reporter is unavailable, continue with normal Codex updates.
+
+## 繁體中文
+
+若想請 Codex 在多步驟的本機工作中回報細項進度，可把下面這行加到 Codex 使用者的 `AGENTS.md`。該檔案位於 `$env:CODEX_HOME` 指定的資料夾，預設為 `~/.codex`。請把範例路徑換成本檔案的絕對路徑。
+
+```text
+Progress: 本機多步驟工作請依照 C:/path/to/codex-task-progres/REPORTING.md，將已完成與總工作量回報給 Windows Codex 進度面板。
+```
+
+新開的 Codex 對話會讀到這行指引。想停用主動回報時，移除這行即可。
+
+### 從 Codex shell 回報
+
+使用本檔案旁的 `progress.mjs`。回報程式會用 `CODEX_THREAD_ID` 找到目前的工作輪次。請把下方的範例路徑換成你安裝的實際位置。
+
+```powershell
+$reporter = 'C:\path\to\codex-task-progres\progress.mjs'
+node $reporter report in_progress '檢查輸入檔案' 0/3 pending '建立成果' pending '驗證成果'
+node $reporter report completed '檢查輸入檔案' in_progress '建立成果' 1/4
+```
+
+同一輪的回報會依任務標題合併，更新時請沿用原本的標題。進行中任務 (`in_progress`) 須有「已完成數/總數」，例如已檢查的檔案數。不能再細分的任務可從 `0/1` 開始，驗證後改成 `completed`。在有實際進展時回報，並盡量與原有的 shell 操作一起執行。如果同一輪內需要更換整份清單，可在 `report` 後加上 `--reset` 再傳新清單。
+
+原本使用 Codex `update_plan` 的專案可以照常使用。如果只靠內建計畫回報，在進行中的任務標題末尾加 ` [已完成數/總數]` 即可帶入可計數進度。回報程式無法使用時，照常以 Codex 的方式更新進度即可。

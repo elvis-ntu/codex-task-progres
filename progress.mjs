@@ -1,0 +1,292 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.dirname(fileURLToPath(import.meta.url));
+const sessions = path.join(process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), 'sessions');
+const reports = path.join(root, '.reports');
+const idPattern = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
+const validId = new RegExp(`^${idPattern}$`, 'i');
+const rolloutName = new RegExp(`^rollout-.*-(${idPattern})\\.jsonl$`, 'i');
+const statuses = new Map([['pending', 'pending'], ['in_progress', 'in_progress'],
+  ['inProgress', 'in_progress'], ['completed', 'completed']]);
+const tally = /^(\d+)\/(\d+)$/;
+
+function units(text) {
+  const match = tally.exec(text ?? '');
+  if (!match) return null;
+  const done = Number(match[1]);
+  const total = Number(match[2]);
+  return Number.isSafeInteger(total) && total > 0 && done <= total ? { done, total } : null;
+}
+
+export function parseReport(args) {
+  const reset = args[0] === '--reset';
+  const steps = [];
+  for (let i = reset ? 1 : 0; i < args.length;) {
+    const status = statuses.get(args[i++]);
+    const title = args[i++]?.trim();
+    if (!status || !title || title.length > 240 || /[\r\n]/.test(title)) {
+      throw new Error('Expected a status and a quoted task title (up to 240 characters).');
+    }
+    const count = tally.test(args[i] ?? '') ? units(args[i++]) : null;
+    if (status === 'in_progress' && !count) {
+      throw new Error('In-progress steps require a valid done/total count, for example 1/4.');
+    }
+    if (steps.some(step => step.title === title)) throw new Error('Each task title must be unique.');
+    steps.push({ title, status, count });
+  }
+  if (!steps.length && !reset) throw new Error('Provide at least one step or --reset.');
+  return { reset, steps };
+}
+
+function nativePlan(entries) {
+  if (!Array.isArray(entries)) return null;
+  return entries.flatMap(entry => {
+    const status = statuses.get(entry?.status);
+    const step = typeof entry?.step === 'string' ? entry.step.trim() : '';
+    if (!status || !step) return [];
+    const suffix = /\s+\[(\d+\/\d+)\]$/.exec(step);
+    return [{ title: suffix ? step.slice(0, suffix.index) : step, status, count: units(suffix?.[1]) }];
+  });
+}
+
+function updateSteps(previous, updates, time, replace) {
+  const retained = replace ? new Map() : new Map(previous);
+  for (const step of updates) {
+    const old = previous.get(step.title);
+    const started = step.status === 'pending' ? null : old?.started ??
+      (step.status === 'in_progress' ? time : null);
+    const ended = step.status === 'completed' ? old?.ended ?? time : null;
+    retained.set(step.title, { ...step, started, ended });
+  }
+  return retained;
+}
+
+function json(line) {
+  try { return JSON.parse(line); } catch { return null; }
+}
+
+export function readEvent(state, event) {
+  const payload = event?.payload;
+  if (!payload) return;
+  const time = Date.parse(event.timestamp);
+  if (event.type === 'session_meta') {
+    state.project = typeof payload.cwd === 'string' ? path.basename(payload.cwd) : '';
+    state.child = typeof payload.source === 'object' && Boolean(payload.source?.subagent);
+    return;
+  }
+  if (!Number.isFinite(time) || state.child) return;
+
+  const eventType = event.type === 'event_msg' ? payload.type : '';
+  if (eventType === 'task_started' || eventType === 'turn_started') {
+    if (!payload.turn_id || (payload.root_turn_id && payload.root_turn_id !== payload.turn_id)) return;
+    if (state.turn?.id === payload.turn_id) return;
+    state.turn = { id: payload.turn_id, started: time, touched: time, ended: null, status: 'running',
+      native: new Map(), reported: new Map(), reportOffset: 0, hasReports: false };
+    return;
+  }
+  const turn = state.turn;
+  if (!turn || turn.ended !== null || (payload.turn_id && payload.turn_id !== turn.id)) return;
+  turn.touched = Math.max(turn.touched, time);
+  if (['task_complete', 'turn_complete', 'turn_aborted'].includes(eventType)) {
+    turn.ended = time;
+    turn.status = eventType === 'turn_aborted' ? 'interrupted' : 'ended';
+    return;
+  }
+
+  let plan = null;
+  if (eventType === 'plan_update') plan = nativePlan(payload.plan);
+  if (event.type === 'response_item' && payload.type === 'function_call' && payload.name === 'update_plan') {
+    plan = nativePlan(json(payload.arguments)?.plan);
+  }
+  if (eventType === 'item_completed' && ['mcp_tool_call', 'dynamic_tool_call'].includes(payload.item?.type) &&
+      (payload.item.tool === 'update_plan' || payload.item.tool?.endsWith('__update_plan')) &&
+      payload.item.status === 'completed' && !payload.item.result?.isError) {
+    const args = payload.item.arguments;
+    plan = nativePlan((typeof args === 'string' ? json(args) : args)?.plan);
+  }
+  if (plan) turn.native = updateSteps(turn.native, plan, time, true);
+}
+
+function applyReport(turn, report) {
+  if (!Array.isArray(report?.steps) || !Number.isFinite(report.time)) return;
+  turn.hasReports = true;
+  turn.touched = Math.max(turn.touched, report.time);
+  turn.reported = updateSteps(report.reset ? new Map() : turn.reported, report.steps, report.time, false);
+}
+
+export function summarize(turn, now = Date.now()) {
+  const tasks = [...(turn.hasReports ? turn.reported : turn.native).values()];
+  const running = turn.ended === null;
+  const clock = turn.ended ?? now;
+  const elapsed = start => Math.max(0, Math.floor((clock - start) / 1000));
+  let sum = 0;
+  let known = 0;
+  let completed = 0;
+  const finishedTimes = [];
+  const rows = tasks.map(task => {
+    let percent = null;
+    let seconds = null;
+    if (task.status === 'pending') percent = 0;
+    if (task.status === 'in_progress' && task.count) {
+      percent = Math.min(99, Math.floor(100 * (task.count.done / task.count.total)));
+    }
+    if (task.status === 'completed') {
+      percent = 100;
+      completed++;
+      if (task.started !== null) {
+        seconds = Math.max(0, Math.floor((task.ended - task.started) / 1000));
+        finishedTimes.push(seconds);
+      }
+    }
+    if (task.status === 'in_progress' && task.started !== null) seconds = elapsed(task.started);
+    if (percent !== null) { sum += percent; known++; }
+    return { title: task.title, status: task.status, percent, count: task.count, seconds };
+  });
+  const remaining = tasks.length - completed;
+  const eta = running && remaining && finishedTimes.length
+    ? Math.round(finishedTimes.reduce((a, b) => a + b, 0) / finishedTimes.length * remaining)
+    : null;
+  return { tasks: rows, completed, percent: known ? Math.round(sum / known) : null,
+    hasUnknown: known < tasks.length, eta, status: turn.status, elapsed: elapsed(turn.started) };
+}
+
+// Read only newly appended complete lines. Leave partial UTF-8 lines for the next poll.
+function consume(file, offset, onLine) {
+  let fd;
+  try {
+    fd = fs.openSync(file, 'r');
+    const limit = fs.fstatSync(fd).size;
+    const buffer = Buffer.allocUnsafe(128 * 1024);
+    let parts = [];
+    let position = offset;
+    while (position < limit) {
+      const length = fs.readSync(fd, buffer, 0, Math.min(buffer.length, limit - position), position);
+      if (!length) break;
+      let start = 0;
+      for (let end = buffer.indexOf(10, start); end >= 0 && end < length; end = buffer.indexOf(10, start)) {
+        const piece = buffer.subarray(start, end);
+        const line = parts.length ? Buffer.concat([...parts, piece]) : piece;
+        onLine(line.toString('utf8'));
+        parts = [];
+        start = end + 1;
+        offset = position + start;
+      }
+      if (start < length && position + length < limit) parts.push(Buffer.from(buffer.subarray(start, length)));
+      position += length;
+    }
+    return offset;
+  } catch (error) {
+    if (['ENOENT', 'EBUSY', 'EPERM', 'EACCES'].includes(error.code)) return offset;
+    throw error;
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
+  }
+}
+
+function discover(onlyId) {
+  const files = [];
+  let entries;
+  try { entries = fs.readdirSync(sessions, { recursive: true, withFileTypes: true }); }
+  catch (error) { if (error.code === 'ENOENT') return files; throw error; }
+  for (const entry of entries) {
+    if (!entry.isFile()) continue;
+    const id = rolloutName.exec(entry.name)?.[1];
+    if (!id || (onlyId && onlyId !== id)) continue;
+    const file = path.join(entry.parentPath, entry.name);
+    const stat = fs.statSync(file, { throwIfNoEntry: false });
+    if (stat) files.push({ id, file, modified: stat.mtimeMs, size: stat.size });
+  }
+  return files.sort((a, b) => b.modified - a.modified);
+}
+
+function poll(file, old = {}) {
+  const state = file.size < (old.offset ?? 0) ? {} : old;
+  const offset = state.offset ?? 0;
+  if (file.size > offset && file.size !== state.size) {
+    state.offset = consume(file.file, offset, line => {
+      if (/"(?:session_meta|task_started|turn_started|task_complete|turn_complete|turn_aborted|plan_update|update_plan)"|__update_plan"/.test(line)) {
+        readEvent(state, json(line));
+      } else if (state.turn && state.turn.ended === null) {
+        const timestamp = /^\{"timestamp"\s*:\s*"([^"]+)"/.exec(line)?.[1];
+        const time = Date.parse(timestamp);
+        if (Number.isFinite(time)) state.turn.touched = Math.max(state.turn.touched, time);
+      }
+    });
+  }
+  state.size = state.offset === file.size ? file.size : null;
+  return state;
+}
+
+function reportFile(thread, turn) {
+  return path.join(reports, `${thread}_${turn}.jsonl`);
+}
+
+function observe(onlyId, cache) {
+  const now = Date.now();
+  const files = discover(onlyId);
+  const days = 3 * 86400_000;
+  const candidates = files.filter((file, index) => onlyId || index < 12 ||
+    now - file.modified < days || cache.get(file.id)?.size !== file.size && cache.has(file.id));
+  const views = [];
+  for (const file of candidates) {
+    const state = poll(file, cache.get(file.id));
+    cache.set(file.id, state);
+    const turn = state.turn;
+    if (!turn || state.child) continue;
+    if (validId.test(turn.id)) {
+      turn.reportOffset = consume(reportFile(file.id, turn.id), turn.reportOffset, line => applyReport(turn, json(line)));
+    }
+    const progress = summarize(turn, now);
+    const stale = turn.ended === null && now - turn.touched >= 30 * 60_000;
+    views.push({ id: file.id, project: state.project, touched: turn.touched, stale, ...progress });
+  }
+  return views.sort((a, b) => Number(b.status === 'running' && !b.stale) -
+    Number(a.status === 'running' && !a.stale) || b.touched - a.touched);
+}
+
+function writeReport(args) {
+  const report = parseReport(args);
+  const thread = process.env.CODEX_THREAD_ID;
+  if (!validId.test(thread ?? '')) throw new Error('Run this command inside a local Codex task.');
+  const file = discover(thread)[0];
+  const turn = file ? poll(file).turn : null;
+  if (!turn || turn.ended !== null || !validId.test(turn.id)) {
+    throw new Error('No active turn found for this Codex thread.');
+  }
+  fs.mkdirSync(reports, { recursive: true });
+  fs.appendFileSync(reportFile(thread, turn.id), `${JSON.stringify({ ...report, time: Date.now() })}\n`);
+  console.log('Task progress updated.');
+}
+
+function demo() {
+  const now = Date.now();
+  const turn = { started: now - 210_000, touched: now, ended: null, status: 'running', hasReports: true, reported: new Map() };
+  applyReport(turn, { ...parseReport(['in_progress', '確認 Codex 的進度事件', '0/3',
+    'pending', '實作桌面進度面板', 'pending', '測試即時更新', 'pending', '整理安裝方式']), time: now - 195_000 });
+  applyReport(turn, { ...parseReport(['completed', '確認 Codex 的進度事件', '3/3',
+    'in_progress', '實作桌面進度面板', '3/5']), time: now - 85_000 });
+  return () => [{ id: 'demo', project: '示範', stale: false, ...summarize(turn) }];
+}
+
+function main() {
+  const [command, ...args] = process.argv.slice(2);
+  if (command === 'report') return writeReport(args);
+  if (!['watch', 'snapshot', 'demo'].includes(command) || args.length > 1 ||
+      (args.length && (!validId.test(args[0]) || command === 'demo'))) {
+    throw new Error('Usage: progress.mjs watch|snapshot [thread-id], demo, or report <status> <title> [done/total].');
+  }
+  const cache = new Map();
+  const snapshot = command === 'demo' ? demo() : () => observe(args[0], cache);
+  const emit = () => process.stdout.write(`${JSON.stringify(snapshot())}\n`);
+  emit();
+  if (command !== 'snapshot') setInterval(() => {
+    try { emit(); } catch (error) { console.error(error.message); process.exit(1); }
+  }, 1000);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { main(); } catch (error) { console.error(error.message); process.exitCode = 1; }
+}

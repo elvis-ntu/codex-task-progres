@@ -1,0 +1,84 @@
+# Codex Task Progress
+
+**English** · **[繁體中文](README.zh-TW.md)**
+
+> An unofficial community project for Codex on Windows.
+
+A floating task progress panel for Codex, inspired by our [Claude Code Task Progress](https://github.com/elvis-ntu/claude-code-task-progress) project. Follow each task, see how long it has taken, and get an estimate of the time left. Drag the window near the prompt and leave it on top while you work.
+
+![Codex Task Progress demo on Windows. One of four tasks is complete, overall progress is 40%, and the active task is at 3 of 5 units.](docs/desktop-demo.png)
+
+*The Windows panel in demo mode. The current interface is in Traditional Chinese.*
+
+| In the screenshot | What it means |
+| --- | --- |
+| `1 / 4 項完成` · `40%` | One of four tasks is complete. The overall percentage also includes measured progress on the active task. |
+| `預估剩餘 5m 30s` | Estimated time remaining, based on the duration of finished tasks. |
+| `✓` · `◉` · `○` | Complete, in progress, and pending. The active task shows `3/5` units completed and `1m 25s` elapsed. |
+| `處理中` · `3m 30s` | Elapsed time for the current Codex turn. The moving highlight indicates activity. |
+| `置頂` | Toggle whether the panel stays above other windows. |
+
+## Features
+
+- Per-task progress bars, completed task count, overall percentage, elapsed times, and an estimate of the time remaining.
+- A live turn timer while Codex works, including turns that have yet to report a task list.
+- Automatic tracking of a recent active local conversation, with a picker to stay on one conversation when several are running.
+- A fresh task list for each turn. The latest turn's results stay visible after it ends.
+
+## Install
+
+Requires Windows, Windows PowerShell 5.1, and Node.js 20.12 or later on `PATH`.
+
+Download and extract the [source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip), or clone the repo:
+
+```powershell
+git clone https://github.com/elvis-ntu/codex-task-progres.git
+cd codex-task-progres
+```
+
+Double-click `Start-Codex-Progress.cmd` in the extracted folder or clone. You can also run it from PowerShell in that folder:
+
+```powershell
+.\Start-Codex-Progress.cmd
+```
+
+## Use it
+
+### 1. Try the demo
+
+```powershell
+.\Start-Codex-Progress.cmd -Demo
+```
+
+The demo opens the four sample tasks shown above. Close that window and launch again without `-Demo` to follow real work.
+
+### 2. Track real work
+
+Open the panel and start a multi-step task in the Codex desktop app or local CLI. The panel follows the most recently active local turn. Use the drop-down to track a specific conversation, or pass `-ThreadId` followed by its UUID at launch.
+
+| Source | What appears |
+| --- | --- |
+| Local turn events | The running timer, start/end of each turn, and interruptions. |
+| Codex `update_plan`, when recorded in the local session | Task titles and statuses. An active step with a ` [done/total]` suffix also gets a counted progress bar. |
+| The optional local reporter | Task titles, statuses, and explicit counts such as `3/5`. Once used in a turn, these entries drive the task list until the next turn. |
+
+To enable counted progress across future conversations, follow the [reporting setup](REPORTING.md). The panel itself is a separate Windows window and can be placed wherever it fits your workflow.
+
+### How progress is calculated
+
+Pending tasks are `0%` and completed tasks are `100%`. An active task uses its reported `done ÷ total`, capped at `99%` until Codex reports completion. When its total is unavailable, the panel shows `—` and excludes that row from the overall average. Counts move when Codex reports them. The turn timer continues between updates.
+
+The remaining-time estimate uses the average duration of finished tasks with known timings, multiplied by the number of unfinished tasks. It first appears after a timed task completes.
+
+## Local data
+
+The watcher reads local Codex session logs under `$env:CODEX_HOME\sessions`, defaulting to `~/.codex/sessions`. The panel displays turn state, the project folder name, and task metadata. Explicit reports are stored on disk in `.reports/` inside the panel folder. The panel and reporter run locally without making network requests.
+
+## Troubleshooting
+
+- **The launcher closes without a window.** Check that `node --version` works in PowerShell. Run `powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .\Show-Progress.ps1 -Demo` from the project folder to see startup errors.
+- **The timer runs, but there are no tasks.** The current turn has yet to report a list. Ask Codex to use `update_plan` or set up the [local reporter](REPORTING.md) for counted tasks.
+- **A different conversation is showing.** Choose the conversation in the drop-down. The list shows the project folder and the first eight characters of the local thread ID.
+- **A remote or cloud turn is missing.** The watcher needs a corresponding session log on this Windows machine.
+
+The panel and launcher were verified on Windows 11. Follow the same setup for a locally logged Codex CLI conversation.
