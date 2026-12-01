@@ -15,6 +15,8 @@ Task Progress shows verified milestones and counts while Codex or ChatGPT works.
 | [Local browser preview](#composer-progress-component) | A read-only view of a selected local conversation, with task progress, context usage, and recorded quotas. |
 | ChatGPT web (Chrome/Edge) | Experimental extension mounts a panel next to the composer, without a separate progress window. Official web UI anchoring has not been accepted in a live account. |
 | ChatGPT Chat or Work inline card | Optional Candy snapshot through HTTPS MCP; scrolls with the conversation. |
+| iPhone Safari | Responsive live viewer from the same relay at `/mobile`, with private read-only links. No browser extension is required. Physical iPhone acceptance is still required. |
+| ChatGPT on iPhone, when the host supports MCP Apps | Optional live card opened once with `open_task_progress`; the card reads later updates through the host bridge. It does not mount above the native composer. |
 
 ## Token-efficient reporting modes
 
@@ -71,6 +73,20 @@ Run `npm run test:cli` for all 16 CLI tests, including the combined-statusline a
 Run `node composer-preview.mjs <local-thread-id>` and open the printed loopback URL. The preview reads that conversation's local turn log and progress reports. Select **Eco**, **Balanced**, or **Detailed** under **回報模式** (Reporting mode) to save a preference for subsequent local work. Connect the preference to Codex using the [reporting setup](REPORTING.md#english). Usage and quotas update when Codex records new values. The task count appears when Codex reports a plan or milestone list.
 
 With Playwright and Chromium available, run `node composer-progress.browser.mjs` to verify scrolling and turn transitions. The official Codex desktop app would need a host-provided composer entrypoint to mount this component. [Desktop integration status](docs/platform-research.md#輸入框正上方的常駐進度)
+
+## iPhone and mobile progress
+
+The live relay now includes a mobile viewer and an optional live MCP Apps card. Both read the same paired progress state. `report_task_progress` keeps its existing protocol and does not insert a new card at every milestone.
+
+In Safari, open your deployed service's `/mobile`, select **Create mobile pairing**, and paste the generated reporting instruction into a conversation with Task Progress Live enabled. An existing channel can be restored with **Use an existing pairing**. Use **Copy read-only link** to open the same progress on another device without giving it the reporting key. In a compatible ChatGPT host, explicitly request one live card; later updates refresh that card through an app-only read tool.
+
+<img src="docs/mobile-progress.en.png" width="390" alt="Mobile progress viewer showing verified task counts, a known overall percentage, elapsed time, and a private read-only link action.">
+
+*WebKit mobile-viewport capture using test reports; this is not a physical iPhone or native ChatGPT acceptance screenshot.*
+
+The page pauses polling while hidden and refreshes when you return. A failed read retains the last snapshot and labels the connection problem. Unknown work does not get an invented percentage, and ending or interrupting a turn does not mark unfinished tasks complete. The phone viewer uses the public HTTPS service; an iPhone's `localhost` cannot reach a server on your computer.
+
+Run `npm ci` and `npm run live` on a long-running host, configure `PUBLIC_ORIGIN`, and expose `/mcp`, `/mobile`, and `/progress-view` through the same HTTPS service. Connect the custom MCP service on the web before using the connected plugin on your phone. See the **[complete mobile setup, upgrade, and iPhone acceptance guide](docs/mobile-progress.en.md)** for Bash/PowerShell commands and account/host requirements. Updating this repo does not update an already-running remote plugin.
 
 ## Experimental browser composer panel
 

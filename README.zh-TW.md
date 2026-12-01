@@ -15,6 +15,8 @@ Task Progress 在 Codex 或 ChatGPT 工作期間顯示已驗證的里程碑與�
 | [本機瀏覽器預覽](#輸入框上方的進度元件) | 唯讀追蹤指定的本機對話，顯示任務進度、上下文用量與已回報的額度。 |
 | ChatGPT 網頁（Chrome/Edge） | 實驗性擴充套件把面板掛在輸入框旁，不開啟獨立進度視窗；官方網頁實際帳戶尚未完成定位驗收。 |
 | ChatGPT Chat 或 Work 內嵌卡片 | 選用的 HTTPS MCP 糖果快照，仍會隨對話捲動。 |
+| iPhone Safari | 同一回報服務的 `/mobile` 提供手機即時檢視器與私人唯讀連結，不需瀏覽器擴充套件；仍需 iPhone 真機驗收。 |
+| 支援 MCP Apps 的 iPhone ChatGPT 宿主 | 以 `open_task_progress` 開啟一次即時卡片，後續經宿主橋接讀取更新；不會掛到原生輸入框上方。 |
 
 ## Token 省量模式
 
@@ -71,6 +73,20 @@ Codex 0.172.0 的頁腳支援多列，實際可用列數由宿主分配。版面
 執行 `node composer-preview.mjs <本機對話 UUID>`，再開啟命令印出的本機網址。預覽會讀取指定對話的本機回合紀錄和進度回報。點選「回報模式」下的 **Eco**、**Balanced** 或 **Detailed**，可儲存後續本機工作的偏好。依照[回報設定](REPORTING.md#繁體中文)讓 Codex 讀取偏好。用量和額度會隨 Codex 新增的紀錄更新。Codex 回報計畫或里程碑清單後，面板就會顯示任務總數。
 
 已有 Playwright 和 Chromium 的環境可執行 `node composer-progress.browser.mjs`，驗證捲動和回合切換。官方 Codex 桌面 App 仍需提供輸入區掛載點才能使用此元件。 [桌面整合狀態](docs/platform-research.md#輸入框正上方的常駐進度)
+
+## iPhone 與手機進度
+
+即時回報服務現在包含手機檢視器，以及選用的 MCP Apps 即時卡片。兩者讀取同一個已配對的進度。`report_task_progress` 沿用原本協定，回報里程碑時不會反覆插入新卡片。
+
+用 Safari 開啟已部署服務的 `/mobile`，點選 **建立手機配對**，再將產生的回報指令貼到已啟用 Task Progress Live 的對話。已有通道時，可用 **接續已配對的對話** 恢復。**複製唯讀連結** 可讓另一個裝置查看同一份進度，無須提供寫入配對碼。在支援的 ChatGPT 宿主中，明確要求開啟一張即時卡片，後續便由介面專用的讀取工具更新同一張卡。
+
+<img src="docs/mobile-progress.zh-TW.png" width="390" alt="手機進度頁顯示已驗證的任務計數、可計算的整體百分比、經過時間，以及複製唯讀連結功能。">
+
+*以測試回報產生的 WebKit 手機視窗截圖；不是實體 iPhone 或原生 ChatGPT 的驗收截圖。*
+
+離開頁面時暫停輪詢，回到前景後重新同步。讀取失敗時保留上次快照並標示連線問題。未知工作量不會產生虛構百分比，結束或中斷回合也不會把未完成任務改為完成。手機使用的是公開 HTTPS 服務；iPhone 的 `localhost` 無法連到電腦上的伺服器。
+
+在可持續執行的主機上使用 `npm ci`、`npm run live`，設定 `PUBLIC_ORIGIN`，並透過同一個 HTTPS 服務提供 `/mcp`、`/mobile` 與 `/progress-view`。先在網頁端連接自訂 MCP，再於手機使用已連接的外掛。完整的 Bash／PowerShell 指令、升級方式與帳戶／宿主限制，請看 **[手機安裝與 iPhone 驗收指南](docs/mobile-progress.md)**。更新 repo 檔案不會自動更新另一台主機正在執行的外掛。
 
 ## 網頁版常駐進度面板（實驗性）
 

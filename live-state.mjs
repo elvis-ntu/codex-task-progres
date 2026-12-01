@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
+import { capabilityPattern, createViewToken } from './mobile-access.mjs';
 
-const channelPattern = /^[0-9a-f]{64}$/;
 const turnPattern = /^[a-zA-Z0-9_-]{8,80}$/;
 const taskStatuses = new Set(['pending', 'in_progress', 'completed']);
 const turnStatuses = new Set(['running', 'ended', 'interrupted']);
@@ -8,7 +8,7 @@ const integer = n => Number.isSafeInteger(n) && n >= 0;
 const seconds = ms => Math.max(0, Math.floor(ms / 1000));
 
 function channelId(channel) {
-  if (typeof channel !== 'string' || !channelPattern.test(channel)) throw new Error('Invalid channel');
+  if (typeof channel !== 'string' || !capabilityPattern.test(channel)) throw new Error('Invalid channel');
   // Never retain or log the bearer capability itself on the server.
   return createHash('sha256').update(channel).digest('hex');
 }
@@ -35,13 +35,27 @@ function validate(report) {
 
 export function createProgressStore({ clock = Date.now, ttlMs = 24 * 60 * 60 * 1000, maxChannels = 128 } = {}) {
   const channels = new Map();
+  // Both maps contain hashes only. A read capability never resolves through the write path.
+  const views = new Map();
   function purge(now) {
-    for (const [id, record] of channels) if (now - record.touched >= ttlMs) channels.delete(id);
+    for (const [id, record] of channels) {
+      if (now - record.touched < ttlMs) continue;
+      channels.delete(id);
+      views.delete(record.viewId);
+    }
   }
   function read(channel) {
     const id = channelId(channel), now = clock();
     purge(now);
-    const state = channels.get(id);
+    return snapshot(channels.get(id), now);
+  }
+  function readView(viewToken) {
+    if (typeof viewToken !== 'string' || !capabilityPattern.test(viewToken)) throw new Error('Invalid view token');
+    const id = channelId(viewToken), now = clock();
+    purge(now);
+    return snapshot(channels.get(views.get(id)), now);
+  }
+  function snapshot(state, now) {
     if (!state) return null;
     const end = state.endedAt ?? now;
     const tasks = state.tasks.map(({ activeSince, spent, measured, ...task }) => ({
@@ -60,6 +74,7 @@ export function createProgressStore({ clock = Date.now, ttlMs = 24 * 60 * 60 * 1
     const id = channelId(channel), now = clock();
     const tasks = validate(input);
     purge(now);
+    if (views.has(id)) throw new Error('Read-only capability cannot report progress');
     let state = channels.get(id);
     if (!state || state.turnId !== input.turnId) {
       if (state?.retired.has(input.turnId)) throw new Error('Turn retired');
@@ -68,7 +83,7 @@ export function createProgressStore({ clock = Date.now, ttlMs = 24 * 60 * 60 * 1
       const retired = new Set(state?.retired);
       if (state) retired.add(state.turnId);
       if (retired.size > 128) retired.delete(retired.values().next().value);
-      state = { turnId: input.turnId, sequence: -1, status: 'running', startedAt: now,
+      state = { viewId: channelId(createViewToken(channel)), turnId: input.turnId, sequence: -1, status: 'running', startedAt: now,
         endedAt: null, touched: now, retired, tasks: [] };
     }
     if (state.status !== 'running') throw new Error('Turn already ended');
@@ -99,7 +114,8 @@ export function createProgressStore({ clock = Date.now, ttlMs = 24 * 60 * 60 * 1
     state.endedAt = input.status === 'running' ? null : now;
     state.touched = now;
     channels.set(id, state);
+    views.set(state.viewId, id);
     return read(channel);
   }
-  return { report, read };
+  return { report, read, readView };
 }
