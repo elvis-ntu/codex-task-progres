@@ -10,14 +10,14 @@ Task Progress 在 Codex 或 ChatGPT 工作期間顯示已驗證的里程碑與�
 
 | 介面 | 顯示位置 |
 | --- | --- |
-| Codex CLI | 自訂頁腳固定在輸入框下方，顯示即時計時、實測進度條，以及版面容得下的任務明細。原生 `/statusline task-progress` 顯示已完成階段數。 |
+| Codex CLI | 自訂頁腳固定在輸入框下方，整合即時計時、實測任務進度及原本選取的模型、Context、額度、Token、Git 分支等資訊，依宿主可用空間顯示。原生 `/statusline task-progress` 顯示已完成階段數。 |
 | ChatGPT 桌面 App（Windows） | 選配獨立視窗，可跟隨指定桌面視窗；並非輸入框原生整合。 |
 | ChatGPT 網頁（Chrome/Edge） | 實驗性擴充套件把面板掛在輸入框旁，不開啟獨立進度視窗；官方網頁實際帳戶尚未完成定位驗收。 |
 | ChatGPT Chat 或 Work 內嵌卡片 | 選用的 HTTPS MCP 糖果快照，仍會隨對話捲動。 |
 
 ## Token 省量模式
 
-計時、繪圖及快照輪詢皆不呼叫模型。額外的 AI 用量來自載入回報指引／工具，以及模型主動回報的內容，而非經過時間。Plugin v0.3.1 與瀏覽器擴充套件 v0.2.0 提供以下回報策略：
+計時、繪圖及快照輪詢皆不呼叫模型。額外的 AI 用量來自載入回報指引／工具，以及模型主動回報的內容，而非經過時間。Plugin v0.4.0 與瀏覽器擴充套件 v0.2.0 提供以下回報策略：
 
 | 模式 | 本機 Codex | ChatGPT 網頁擴充套件 |
 | --- | --- | --- |
@@ -45,11 +45,13 @@ codex features enable tui_extensions_statusline
 
 ### CLI 頁腳的顯示方式
 
+v0.4.0 起，Provider 讀取宿主的 `statusline_items`，依照原本選取順序重建可取得的資訊：模型／推理等級、對話、本機 Git 分支、批准模式、Context、已知 5 小時／每週額度、Token 用量及宿主回報的費用。總進度與原本資訊共用優先顯示區；個別任務條排在後面，有足夠列數才顯示。待命時仍顯示原本資訊，不會整列消失。不支援或缺少的資料省略，不偽造數值。[整合式狀態列與版面限制](docs/combined-statusline.md)。
+
 Codex 開始工作就會計時，即使尚未建立任務。第一列顯示總用時、已完成的里程碑數、可計算的整體百分比，以及目前或最相關的任務。版面有空間時，下方會顯示其他任務。各任務會顯示狀態，以及已回報的完成數／總數和量到的用時。
 
 本輪結束後，頁腳保留最後的任務與停止的計時。同一對話開始新一輪時，頁腳會重置。`100%` 只在所有里程碑都已完成時顯示。若有進行中的任務尚無總數，頁腳會省略整體百分比和進度條。
 
-Codex 0.172.0 的頁腳支援多列，實際可用列數由宿主分配。版面較小時可能只剩一列，宿主的互動畫面也可能遮住頁腳。第一列即是精簡摘要。若偏好只顯示摘要，可在既有的 `[mcp_servers.task-progress.env]` 設定表加入 `CODEX_TASK_PROGRESS_LAYOUT = "compact"`，再重開 Codex。完整清單可用 `node progress.mjs snapshot <thread-id>` 查看。 [CLI 行為與驗證](docs/platform-research.md#codex-cli)
+Codex 0.172.0 的頁腳支援多列，實際可用列數由宿主分配。版面較小時可能只剩一列，宿主的互動畫面也可能遮住頁腳。總進度與原本資訊會優先呈現，終端較窄或宿主提供的列數不足時，後方資訊仍可能被截斷。若要隱藏個別任務條而保留原本資訊，可在既有的 `[mcp_servers.task-progress.env]` 設定表加入 `CODEX_TASK_PROGRESS_LAYOUT = "compact"`，再重開 Codex。完整清單可用 `node progress.mjs snapshot <thread-id>` 查看。 [CLI 行為與驗證](docs/platform-research.md#codex-cli)
 
 執行 `node --test progress.test.mjs` 可測試提供者及回報程式。
 

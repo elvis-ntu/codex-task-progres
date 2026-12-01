@@ -2,7 +2,7 @@
 
 **English** · **[繁體中文](token-efficiency.md)**
 
-Plugin v0.3.1 / browser extension v0.2.0. Timing, rendering, and browser polling do not call the model; keeping the panel visible for longer does not consume model tokens per second. Additional usage comes from model-loaded instructions/tool definitions and model-generated progress reports, not network payload bytes themselves.
+Plugin v0.4.0 / browser extension v0.2.0. Timing, rendering, and browser polling do not call the model; keeping the panel visible for longer does not consume model tokens per second. Additional usage comes from model-loaded instructions/tool definitions and model-generated progress reports, not network payload bytes themselves.
 
 ## Goals and invariants
 

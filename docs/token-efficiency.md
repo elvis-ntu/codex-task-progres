@@ -2,7 +2,7 @@
 
 **[English](token-efficiency.en.md)** · **繁體中文**
 
-Plugin v0.3.1 / Browser Extension v0.2.0。計時、UI 更新及瀏覽器輪詢不呼叫模型；長時間顯示不會按秒增加模型 Token。額外用量來自模型讀取工具／指引及進度回報，不應把網路資料量直接換算為 Token。
+Plugin v0.4.0 / Browser Extension v0.2.0。計時、UI 更新及瀏覽器輪詢不呼叫模型；長時間顯示不會按秒增加模型 Token。額外用量來自模型讀取工具／指引及進度回報，不應把網路資料量直接換算為 Token。
 
 ## 目標與不變條件
 

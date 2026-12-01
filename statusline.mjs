@@ -2,12 +2,13 @@ import { createInterface } from 'node:readline';
 import { parentPort, Worker } from 'node:worker_threads';
 import { observe, parseTaskUpdate } from './progress.mjs';
 import { colors, duration } from './progress-theme.mjs';
+import { hostStatusTree } from './statusline-metadata.mjs';
 
 const resource = { name: 'task-progress-footer', uri: 'ui://codex-task-progress/footer', mimeType: 'application/json' };
 const tool = {
   name: 'task_progress_statusline',
   title: 'Task Progress',
-  description: 'Show counted progress and elapsed time for the current local Codex turn in the terminal footer.',
+  description: 'Show counted task progress together with the selected Codex statusline information.',
   inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   annotations: { readOnlyHint: true, openWorldHint: false },
   _meta: { 'openai/ui': { entrypoints: [{ type: 'statusline', resourceUri: resource.uri }] } },
@@ -153,10 +154,13 @@ function taskText(task, limit, nonbreaking = false) {
   return text(nonbreaking ? value.replaceAll(' ', '\u00a0') : value, { color: colors[task.status] });
 }
 
-function progressTree(view) {
-  if (!view) return null;
+function progressTree(view, host) {
+  if (!view) return host;
   const summary = [text(`${view.label} ${duration(view.elapsed)}`.replaceAll(' ', '\u00a0'), { weight: 'bold' })];
-  if (!view.tasks.length) return { type: 'text', children: summary };
+  if (!view.tasks.length) {
+    if (host) summary.push(' · ', host);
+    return { type: 'text', children: summary };
+  }
   const separator = '\u00a0·\u00a0';
   const percent = view.hasUnknown ? null : view.percent;
   const focus = view.tasks.find(task => task.status === 'in_progress') ??
@@ -167,25 +171,32 @@ function progressTree(view) {
   if (percent !== null) {
     summary.push(separator, text(`${percent}%`, { weight: 'bold' }));
   }
-  summary.push(separator, taskText(focus, 24, true));
+  if (!host) summary.push(separator, taskText(focus, 24, true));
   if (percent !== null) summary.push(separator, ...bar(percent));
+  // Codex normally has only one or two visible status rows. Keep host data in
+  // the same flowing prefix as the overall progress; task rows are lower priority.
+  if (host) summary.push(' · ', host);
   if (view.eta !== null) summary.push(separator, `~${duration(view.eta)}\u00a0left`);
 
   if (!compact) {
-    const details = view.tasks.filter(task => task !== focus);
-    const limit = 32;
-    for (const [index, task] of details.slice(0, limit).entries()) {
-      summary.push(index === 0 ? '\n' : ' · ', taskText(task, 32, true));
+    // Keep the footer bounded so selected host information is not displaced by long plans.
+    const limit = 8;
+    const visible = view.tasks.slice(0, limit);
+    if (!visible.includes(focus)) visible[visible.length - 1] = focus;
+    for (const task of visible) {
+      summary.push('\n', taskText(task, 32, true));
+      if (task.percent !== null) summary.push(separator, text(`${task.percent}%`, { weight: 'bold' }), separator, ...bar(task.percent));
     }
-    if (details.length > limit) summary.push(` · +${details.length - limit} more`);
+    if (view.tasks.length > limit) summary.push(`\n+${view.tasks.length - limit} more tasks`);
   }
   return { type: 'text', children: summary };
 }
 
-async function render(thread) {
+async function render(state) {
+  const thread = state?.thread;
   if (typeof thread?.id !== 'string' || !sessionId.test(thread.id)) return null;
-  const entry = await observeThread(thread.id.toLowerCase());
-  return progressTree(currentProgress(entry, thread.agent?.state, Date.now()));
+  const [entry, host] = await Promise.all([observeThread(thread.id.toLowerCase()), hostStatusTree(state)]);
+  return progressTree(currentProgress(entry, thread.agent?.state, Date.now()), host);
 }
 
 async function respond(method, params) {
@@ -194,7 +205,7 @@ async function respond(method, params) {
       return {
         protocolVersion: '2025-06-18',
         capabilities: { tools: {}, resources: {} },
-        serverInfo: { name: 'codex-task-progress', version: '0.1.0' },
+        serverInfo: { name: 'codex-task-progress', version: '0.4.0' },
       };
     case 'ping': return {};
     case 'tools/list': return { tools: [tool, reportTool] };
@@ -210,8 +221,8 @@ async function respond(method, params) {
     case 'resources/templates/list': return { resourceTemplates: [] };
     case 'resources/read': {
       if (params?.uri !== resource.uri) throw new RpcError(-32602, 'Unknown resource URI');
-      const thread = params._meta?.['com.openai/codex-statusline-state']?.thread;
-      return { contents: [{ uri: resource.uri, mimeType: resource.mimeType, text: JSON.stringify(await render(thread)) }] };
+      const state = params._meta?.['com.openai/codex-statusline-state'];
+      return { contents: [{ uri: resource.uri, mimeType: resource.mimeType, text: JSON.stringify(await render(state)) }] };
     }
     default: throw new RpcError(-32601, 'Method not found');
   }

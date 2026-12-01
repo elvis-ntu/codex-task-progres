@@ -39,7 +39,7 @@ Working 1m22s · Tasks 1/4 · 35% · ● Verify 2/5 18s · █████╱╱
 ✓ Check input 1/1 12s · ○ Review · ○ Deliver
 ```
 
-The timer starts even before a task plan arrives. Final snapshots stay visible until the next turn; missing end events may initially use the observed stop time and later reconcile with logs. Unknown active totals suppress the overall percentage and bar. The native footer is below the composer, not above it; the host controls available rows and can obscure it in interactive views. Set `CODEX_TASK_PROGRESS_LAYOUT = "compact"` in the existing `[mcp_servers.task-progress.env]` table for summary-only output. Reselect the provider if reads time out.
+The timer starts even before a task plan arrives. Final snapshots stay visible until the next turn; missing end events may initially use the observed stop time and later reconcile with logs. Unknown active totals suppress the overall percentage and bar. The native footer is below the composer, not above it; the host controls available rows and can obscure it in interactive views. From v0.4.0, the provider rebuilds available selected host fields in their configured order, even when idle. The combined leading text contains the overall task progress and host metadata; individual task bars follow and can be clipped by the host's row budget. Set `CODEX_TASK_PROGRESS_LAYOUT = "compact"` in the existing `[mcp_servers.task-progress.env]` table to hide individual task bars while retaining host metadata. See [combined statusline](combined-statusline.md). Reselect the provider if reads time out.
 
 ## Persistent web panel and Token efficiency
 

@@ -10,14 +10,14 @@ Task Progress shows verified milestones and counts while Codex or ChatGPT works.
 
 | Surface | Where progress appears |
 | --- | --- |
-| Codex CLI | The custom footer stays under the prompt. It shows a live timer, a solid bar for measured progress, and task details within the space available. The built-in `/statusline task-progress` shows completed milestones. |
+| Codex CLI | The custom footer stays under the prompt. It combines a live timer and measured task progress with the user's selected host statusline information (model, context, limits, tokens, Git branch, etc.) within the space available. The built-in `/statusline task-progress` shows completed milestones. |
 | ChatGPT desktop app on Windows | Optional separate window that can follow a selected desktop window; not native composer integration. |
 | ChatGPT web (Chrome/Edge) | Experimental extension mounts a panel next to the composer, without a separate progress window. Official web UI anchoring has not been accepted in a live account. |
 | ChatGPT Chat or Work inline card | Optional Candy snapshot through HTTPS MCP; scrolls with the conversation. |
 
 ## Token-efficient reporting modes
 
-The timer, drawing, and snapshot polling do not call the model. Extra AI usage comes from loaded reporting instructions/tools and model-generated reports, not elapsed wall-clock time. Plugin v0.3.1 and browser extension v0.2.0 support these reporting strategies:
+The timer, drawing, and snapshot polling do not call the model. Extra AI usage comes from loaded reporting instructions/tools and model-generated reports, not elapsed wall-clock time. Plugin v0.4.0 and browser extension v0.2.0 support these reporting strategies:
 
 | Mode | Local Codex | ChatGPT web extension |
 | --- | --- | --- |
@@ -45,11 +45,13 @@ Restart Codex. In `/statusline`, select **Choose a status line provider**, then 
 
 ### What the CLI footer shows
 
+Since v0.4.0, the provider reads the host's configured `statusline_items` and rebuilds available selected fields in their original order. It preserves model/reasoning, thread, local Git branch, approval, Context, known 5-hour/weekly limits, token usage and reported cost. The task summary and metadata share the leading flowing text; per-task bars follow where the host has room. An idle conversation still shows metadata. Missing or unsupported fields are omitted rather than invented. See [combined statusline details and display limitations](docs/combined-statusline.md).
+
 The timer starts when Codex is working, including before a task is reported. The first row shows the elapsed time, completed milestones, the overall percentage when known, and the current or most relevant task. Additional space shows the other tasks. Each task shows its status, reported units when available, and its measured duration.
 
 The final timer and task snapshot stay in the footer after the turn ends. A new turn in the same conversation starts fresh. `100%` requires every displayed milestone to be complete. An unknown active total leaves the overall percentage and bar blank.
 
-Codex controls the space below the prompt. On 0.172.0, the footer supports multiple rows but can shrink to one row or be obscured by host views. The same summary works in a single row. To request summary-only output, set `CODEX_TASK_PROGRESS_LAYOUT=compact` in the existing `[mcp_servers.task-progress.env]` table and restart Codex. `node progress.mjs snapshot <thread-id>` returns the complete recorded list. [CLI behavior and verification](docs/platform-research.md#codex-cli)
+Codex controls the space below the prompt. On 0.172.0, the footer supports multiple rows but can shrink to one row or be obscured by host views. The provider prioritizes the overall task summary and the selected metadata before optional per-task rows; narrow terminals or short host row budgets can still clip later information. To hide individual task rows while retaining metadata, set `CODEX_TASK_PROGRESS_LAYOUT=compact` in the existing `[mcp_servers.task-progress.env]` table and restart Codex. `node progress.mjs snapshot <thread-id>` returns the complete recorded list. [CLI behavior and verification](docs/platform-research.md#codex-cli)
 
 Run the provider and reporter tests with `node --test progress.test.mjs`.
 

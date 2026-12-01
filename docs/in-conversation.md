@@ -41,7 +41,7 @@ Working 1m22s · Tasks 1/4 · 35% · ● 驗證測試 2/5 18s · █████
 
 `✓` 表示完成，`●` 表示進行中，`○` 表示待做。任務尚未回報時，頁腳會顯示 `Working` 和用時。回合結束後保留最後結果，下一輪開始時清除前一輪。結束的記錄尚未寫入時，頁腳會先凍結在觀測到的停止時間，再以本機記錄校正。當進行中任務總數未知時，整體百分比與進度條會省略。
 
-自訂進度顯示在 Codex 的輸入框下方。第一列為摘要，宿主有空間才會顯示後續明細。若只想輸出摘要，請在既有的 `[mcp_servers.task-progress.env]` 設定表加入 `CODEX_TASK_PROGRESS_LAYOUT = "compact"`。若提供者讀取逾時，可從 `/statusline` 重新選取。 [官方頁腳指南](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/skills/src/assets/samples/create-statusline/SKILL.md)
+自訂進度顯示在 Codex 的輸入框下方。v0.4.0 起，依照原本選取順序重建宿主提供的資訊，待命時也會顯示。總進度與原本資訊共用優先顯示區，個別任務條置於後面，由宿主決定可見列數。詳見[整合式狀態列](combined-statusline.md)。若只想隱藏個別任務條、保留總進度及原本資訊，請在既有的 `[mcp_servers.task-progress.env]` 設定表加入 `CODEX_TASK_PROGRESS_LAYOUT = "compact"`。若提供者讀取逾時，可從 `/statusline` 重新選取。 [官方頁腳指南](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/skills/src/assets/samples/create-statusline/SKILL.md)
 
 ## 網頁常駐面板與省 Token 模式
 

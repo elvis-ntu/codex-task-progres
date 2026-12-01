@@ -134,7 +134,7 @@ async function fixture(t, layout = '') {
   const sessions = path.join(temp, 'sessions');
   fs.mkdirSync(sessions);
   // The explicit reporter and footer must read the same .reports directory.
-  for (const name of ['statusline.mjs', 'progress.mjs', 'progress-theme.mjs', 'progress-math.mjs']) {
+  for (const name of ['statusline.mjs', 'statusline-metadata.mjs', 'progress.mjs', 'progress-theme.mjs', 'progress-math.mjs']) {
     fs.copyFileSync(path.join(path.dirname(provider), name), path.join(temp, name));
   }
   const env = { ...process.env, CODEX_HOME: temp, CODEX_THREAD_ID: thread, CODEX_TASK_PROGRESS_LAYOUT: layout };
@@ -211,9 +211,11 @@ test('the footer retains reported work with a frozen timer and clears it on the 
 
   cli.report('completed', 'Setup', '1/1', 'in_progress', '驗證結果', '2/5', 'pending', 'Review');
   const tree = await cli.read('working');
-  const [summary, details] = footerText(tree).split('\n');
+  const [summary, ...details] = footerText(tree).split('\n');
   assert.match(summary, /^Working \d+s · Tasks 1\/3 · 47% · ● 驗證結果 2\/5 \d+s · █+╱+$/);
-  assert.match(details, /^✓ Setup 1\/1 · ○ Review$/);
+  assert.match(details[0], /^✓ Setup 1\/1 · 100% · █{14}$/);
+  assert.match(details[1], /^● 驗證結果 2\/5 \d+s · 40% · █+╱+$/);
+  assert.match(details[2], /^○ Review · 0% · ╱{14}$/);
   assert.equal(await cli.read('ready', other), null);
   assert.match(footerText(await cli.read('ready')), /^Turn stopped \d+s · Tasks 1\/3 · 47%/);
   cli.append({ type: 'task_complete', turn_id: turn }, started + 13000);
