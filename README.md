@@ -38,6 +38,12 @@ Codex controls the space below the prompt. On 0.172.0, the footer supports multi
 
 Run the provider and reporter tests with `node --test progress.test.mjs`.
 
+## Composer progress component
+
+`mountComposerProgress(composer)` mounts one region immediately before the composer in a conversation layout owned by the caller. The chat history and composer need separate layout rows so scrolling the history leaves the region visible. Call `update(snapshot)` with the current view from `observe()` and `dispose()` when the conversation view closes. Include `composer-progress.css` in the host layout.
+
+For local development, run `node composer-preview.mjs <local-thread-id>` and open the printed loopback URL. The read-only preview uses the current local turn log and the reports saved by this checkout for that thread. It provides a layout for verification. With Playwright and Chromium available, run `node composer-progress.browser.mjs` to verify scrolling and turn transitions. The official Codex desktop App would need a host-provided composer entrypoint to mount this component. [Desktop integration status](docs/platform-research.md#輸入框正上方的常駐進度)
+
 ## Preview the Candy card
 
 The Candy card is an opt-in snapshot that scrolls with the conversation.

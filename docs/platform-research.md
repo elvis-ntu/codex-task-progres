@@ -25,7 +25,9 @@ Claude Code 版把面板放在輸入區上方，從 `TodoWrite`、`TaskCreate`�
 
 桌面版的驗收位置是同一個聊天視窗內、輸入框正上方。面板在捲動歷史時應保持原位，尚無任務時顯示工作計時，收到計畫或回報後顯示任務明細與實際完成數。結束後保留結果，下次送出提示並開始新回合時重置。
 
-Codex 桌面 App 在這個位置內建 `/goal` 的進度列，供目標模式控制與顯示。OpenAI 的公開 MCP 擴充規格提供側面板、內嵌內容及輸入框提及功能，目前未列出可將外掛任務進度掛到輸入框正上方的入口。專案尚未實作這個原生位置。 [OpenAI MCP 擴充規格](https://github.com/openai/mcp-extensions/blob/main/typescript/README.md#ui-entrypoints) · [桌面目標進度列](https://learn.chatgpt.com/docs/long-running-work#steer-a-running-goal)
+Codex 桌面 App 在這個位置內建 `/goal` 的進度列，供目標模式控制與顯示。OpenAI 的公開 MCP 擴充規格提供側面板、內嵌內容及輸入框提及功能，目前未列出可將外掛任務進度掛到輸入框正上方的入口。官方桌面 App 的原生掛載仍待宿主支援。 [OpenAI MCP 擴充規格](https://github.com/openai/mcp-extensions/blob/main/typescript/README.md#ui-entrypoints) · [桌面目標進度列](https://learn.chatgpt.com/docs/long-running-work#steer-a-running-goal)
+
+專案內的 `composer-progress.mjs` 可供能控制對話版面的客戶端掛載。本機預覽讀取指定對話的工作紀錄和回報，自回合開始事件起計時。以無頭 Chromium 在兩種視窗寬度驗證捲動定位、任務計數、未知總數、結束保留及新回合重置。測試範圍是專案管理的預覽版面。
 
 ## ChatGPT 網頁與 Codex Cloud
 

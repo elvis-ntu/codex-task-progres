@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-TW">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>對話進度預覽</title>
+<link rel="stylesheet" href="/composer-progress.css">
+<style>
+  html { color-scheme: dark; background: #18191b; color: #f2f4f6; }
+  body { margin: 0; font-family: system-ui, sans-serif; }
+  main {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    gap: 8px;
+    max-width: 48rem;
+    height: 100dvh;
+    margin-inline: auto;
+    padding: 20px 16px 16px;
+  }
+  .history { overflow-y: auto; }
+  h1 { margin: 0 0 8px; font-size: 1.2rem; }
+  p { margin: 0 0 8px; color: #bec2cb; }
+  textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 80px;
+    resize: none;
+    padding: 12px;
+    border: 1px solid #4a4e55;
+    border-radius: 12px;
+    background: #25272a;
+    font: inherit;
+  }
+</style>
+<main>
+  <div class="history" aria-label="對話內容區">
+    <h1>對話進度預覽</h1>
+    <p>此頁讀取指定的本機 Codex 回合。下方輸入區供版面預覽。</p>
+    <p data-preview-status role="status">等候回合開始</p>
+  </div>
+  <div class="composer" data-composer>
+    <textarea aria-label="預覽輸入框" placeholder="訊息輸入區" readonly></textarea>
+  </div>
+</main>
+<script type="module" src="/composer-preview-client.mjs"></script>

@@ -38,6 +38,12 @@ Codex 0.172.0 的頁腳支援多列，實際可用列數由宿主分配。版面
 
 執行 `node --test progress.test.mjs` 可測試提供者及回報程式。
 
+## 輸入框上方的進度元件
+
+`mountComposerProgress(composer)` 會在呼叫端管理的對話頁面中，把一個進度區放到輸入框正上方。對話歷史與輸入區應分開排版，讓歷史可單獨捲動。載入 `composer-progress.css` 後，用 `update(snapshot)` 傳入 `observe()` 的目前回合快照，離開對話時呼叫 `dispose()`。
+
+本機開發可執行 `node composer-preview.mjs <本機對話 UUID>`，再開啟命令印出的本機網址。唯讀預覽會讀取指定對話的真實回合紀錄，以及這份專案目錄存放的回報。已有 Playwright 和 Chromium 的環境可執行 `node composer-progress.browser.mjs`，驗證捲動和回合切換。官方 Codex 桌面 App 仍需提供輸入區掛載點才能使用此元件。 [桌面整合狀態](docs/platform-research.md#輸入框正上方的常駐進度)
+
 ## 預覽糖果卡片
 
 糖果卡片是隨對話捲動的快照，僅在使用者明確要求時回報。
