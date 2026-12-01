@@ -73,3 +73,9 @@ When `update_plan` is unavailable, the existing local statusline server advertis
 如果這個工作階段沒有 `update_plan`，原本的本機 statusline MCP 服務會提供 `set_tasks`。第一次 reset=true 並附任務清單，後續只傳變動任務。服務只回覆簡短確認，Footer 從本輪成功工具紀錄讀取資料。未知總量不猜測，確實不可細分的里程碑才使用 0/1，實際驗證後才變成 1/1。Eco 不額外回報。既有成功卡片回報僅作相容來源，不是 CLI 建議路線。更新後重啟 MCP，不要重複選用舊的雲端進度 Skill。
 
 [CLI recovery and zero-model tests / CLI 修復及零模型測試](docs/cli-fallback.md).
+
+## Combined statusline / 整合式狀態列（v0.4.0）
+
+The combined CLI footer restores available selected native information without changing reporting policy or adding model calls. Existing working v0.3.1 reporting instructions remain valid. See [upgrade and display limits](docs/combined-statusline.md).
+
+整合式 CLI 頁腳重建已勾選且可取得的原生資訊，不改變回報策略、不新增模型呼叫。已正常運作的 v0.3.1 回報指引仍有效。參考[更新方式與版面限制](docs/combined-statusline.md)。

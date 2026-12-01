@@ -32,16 +32,22 @@ codex features enable tui_extensions_statusline
 status_line_provider = { server = "task-progress", tool = "task_progress_statusline" }
 ```
 
-若使用自訂 `CODEX_HOME`，在註冊命令的 `--` 前加入 `--env "CODEX_HOME=$env:CODEX_HOME"`，讓 MCP 程序使用同一份本機紀錄。自訂頁腳能讀取原生計畫的 `[done/total]`，也能讀取同一份 repo 內 `.reports/` 的主動回報。預設建議 Balanced：在使用者 `AGENTS.md` 依照[回報設定](../REPORTING.md#繁體中文)加入精簡指引，沿用原生計畫並避免重複呼叫。Eco 移除額外指引，Detailed 才選用 reporter。
+若使用自訂 `CODEX_HOME`，在註冊命令的 `--` 前加入 `--env "CODEX_HOME=$env:CODEX_HOME"`，讓 MCP 程序使用同一份本機紀錄。自訂頁腳能讀取原生計畫的 `[done/total]`，也能讀取同一份 repo 內 `.reports/` 的主動回報。預設建議 Balanced：在使用者 `AGENTS.md` 依照[回報設定](../REPORTING.md#繁體中文)加入精簡指引，沿用原生計畫；若無原生工具，使用本機 `set_tasks`，避免重複呼叫。Eco 移除額外指引，Detailed 才選用 reporter。
+
+v0.4.0 Provider 輸出示意（範例數值，非實機截圖；可見列數由宿主決定）：
 
 ```text
-Working 1m22s · Tasks 1/4 · 35% · ● 驗證測試 2/5 18s · █████╱╱╱╱╱╱╱╱╱
-✓ 檢查輸入 1/1 12s · ○ 審查 · ○ 交付
+Working 1m22s · Tasks 1/3 · 47% · ███████╱╱╱╱╱╱╱ · Model high · main · weekly 15% left
+✓ 檢查輸入 1/1 12s · 100% · ██████████████
+● 驗證測試 2/5 18s · 40% · ██████╱╱╱╱╱╱╱╱
+○ 審查 · 0% · ╱╱╱╱╱╱╱╱╱╱╱╱╱╱
 ```
+
+已安裝且正常使用舊版 Provider 時，請依[更新步驟](combined-statusline.md#upgrade--更新)操作，不必再執行上方的新安裝指令。
 
 `✓` 表示完成，`●` 表示進行中，`○` 表示待做。任務尚未回報時，頁腳會顯示 `Working` 和用時。回合結束後保留最後結果，下一輪開始時清除前一輪。結束的記錄尚未寫入時，頁腳會先凍結在觀測到的停止時間，再以本機記錄校正。當進行中任務總數未知時，整體百分比與進度條會省略。
 
-自訂進度顯示在 Codex 的輸入框下方。第一列為摘要，宿主有空間才會顯示後續明細。若只想輸出摘要，請在既有的 `[mcp_servers.task-progress.env]` 設定表加入 `CODEX_TASK_PROGRESS_LAYOUT = "compact"`。若提供者讀取逾時，可從 `/statusline` 重新選取。 [官方頁腳指南](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/skills/src/assets/samples/create-statusline/SKILL.md)
+自訂進度顯示在 Codex 的輸入框下方。v0.4.0 起，依照原本選取順序重建宿主提供的資訊，待命時也會顯示。總進度與原本資訊共用優先顯示區，個別任務條置於後面，由宿主決定可見列數。詳見[整合式狀態列](combined-statusline.md)。若只想隱藏個別任務條、保留總進度及原本資訊，請在既有的 `[mcp_servers.task-progress.env]` 設定表加入 `CODEX_TASK_PROGRESS_LAYOUT = "compact"`。若提供者讀取逾時，可從 `/statusline` 重新選取。 [官方頁腳指南](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/skills/src/assets/samples/create-statusline/SKILL.md)
 
 ## 網頁常駐面板與省 Token 模式
 
