@@ -20,7 +20,7 @@ node $reporter report in_progress 'Check input files' 0/3 pending 'Build the res
 node $reporter report completed 'Check input files' in_progress 'Build the result' 1/4
 ```
 
-Give each task a short title. Updates merge by title within the turn. Use the same title when reporting completed files or checks. An `in_progress` task needs `done/total`. An indivisible task starts at `0/1` and becomes `completed` when verified. Group reports with regular shell work at meaningful milestones. Use `report --reset` before a replacement list if the task plan changes substantially within the turn.
+Give each task a short title. Updates merge by title within the turn. Use the same title when reporting completed files or checks. An `in_progress` task needs `done/total`. If a completed task includes a count, report the full verified count. An indivisible task starts at `0/1` and becomes `completed` when verified. Group reports with regular shell work at meaningful milestones. Use `report --reset` before a replacement list if the task plan changes substantially within the turn.
 
 If the project already uses Codex's `update_plan`, keep using it. Add a ` [done/total]` suffix to an active step when reporting a known count and relying on the native plan. If the reporter is unavailable, continue with normal Codex updates.
 
@@ -44,6 +44,6 @@ node $reporter report in_progress '檢查輸入檔案' 0/3 pending '建立成果
 node $reporter report completed '檢查輸入檔案' in_progress '建立成果' 1/4
 ```
 
-同一輪的回報會依任務標題合併，更新時請沿用原本的標題。進行中任務 (`in_progress`) 須有「已完成數/總數」，例如已檢查的檔案數。不能再細分的任務可從 `0/1` 開始，驗證後改成 `completed`。在有實際進展時回報，並盡量與原有的 shell 操作一起執行。如果同一輪內需要更換整份清單，可在 `report` 後加上 `--reset` 再傳新清單。
+同一輪的回報會依任務標題合併，更新時請沿用原本的標題。進行中任務 (`in_progress`) 須有「已完成數/總數」，例如已檢查的檔案數。若完成的任務附帶計數，請回報已驗證的完整數量。不能再細分的任務可從 `0/1` 開始，驗證後改成 `completed`。在有實際進展時回報，並盡量與原有的 shell 操作一起執行。如果同一輪內需要更換整份清單，可在 `report` 後加上 `--reset` 再傳新清單。
 
 原本使用 Codex `update_plan` 的專案可以照常使用。如果只靠內建計畫回報，在進行中的任務標題末尾加 ` [已完成數/總數]` 即可帶入可計數進度。回報程式無法使用時，照常以 Codex 的方式更新進度即可。

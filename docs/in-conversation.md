@@ -33,10 +33,13 @@ status_line_provider = { server = "task-progress", tool = "task_progress_statusl
 若使用自訂 `CODEX_HOME`，在註冊命令的 `--` 前加入 `--env "CODEX_HOME=$env:CODEX_HOME"`，讓 MCP 程序使用同一份本機紀錄。自訂頁腳能讀取原生計畫的 `[done/total]`，也能讀取同一份 repo 內 `.reports/` 的主動回報。若要讓本機對話自動回報里程碑，請設定使用者的 `AGENTS.md`。 [回報設定](../REPORTING.md#繁體中文)
 
 ```text
-Tasks 1/4  [5 格黃色、9 格灰色斜線]  35%  ● 驗證測試 2/5  Working 1m22s
+Working 1m22s · Tasks 1/4 · 35% · ● 驗證測試 2/5 18s · █████╱╱╱╱╱╱╱╱╱
+✓ 檢查輸入 1/1 12s · ○ 審查 · ○ 交付
 ```
 
-原生計畫與自訂頁腳各自顯示對話的最新進度。若進行中的工作總數未知，頁腳仍會顯示階段和經過時間。若提供者讀取逾時，可從 `/statusline` 重新選取。 [官方頁腳指南](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/skills/src/assets/samples/create-statusline/SKILL.md)
+`✓` 表示完成，`●` 表示進行中，`○` 表示待做。任務尚未回報時，頁腳會顯示 `Working` 和用時。回合結束後保留最後結果，下一輪開始時清除前一輪。結束的記錄尚未寫入時，頁腳會先凍結在觀測到的停止時間，再以本機記錄校正。當進行中任務總數未知時，整體百分比與進度條會省略。
+
+自訂進度顯示在 Codex 的輸入框下方。第一列為摘要，宿主有空間才會顯示後續明細。若只想輸出摘要，請在既有的 `[mcp_servers.task-progress.env]` 設定表加入 `CODEX_TASK_PROGRESS_LAYOUT = "compact"`。若提供者讀取逾時，可從 `/statusline` 重新選取。 [官方頁腳指南](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/skills/src/assets/samples/create-statusline/SKILL.md)
 
 ## 桌面與網頁的糖果卡片
 

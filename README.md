@@ -10,7 +10,7 @@ Task Progress shows verified milestones and counts while Codex or ChatGPT works.
 
 | Surface | Where progress appears |
 | --- | --- |
-| Codex CLI | The custom footer uses Claude's 14-cell solid bar, green and yellow fills, and gray diagonal hatching. The built-in `/statusline task-progress` shows completed milestones. |
+| Codex CLI | The custom footer stays under the prompt. It shows a live timer, a solid bar for measured progress, and task details within the space available. The built-in `/statusline task-progress` shows completed milestones. |
 | ChatGPT desktop app | Local Codex shows milestones in its native task sidebar. Supported conversations can render the inline Candy card through MCP Apps. |
 | ChatGPT Chat or Work in a browser | The Candy card requires a connected HTTPS MCP server. The skill can post text checkpoints in conversations that support interim messages. |
 
@@ -28,9 +28,19 @@ codex features enable tui_extensions_statusline
 
 Restart Codex. In `/statusline`, select **Choose a status line provider**, then **Task Progress**. Codex saves the choice. To enable automatic milestone reporting in new local conversations, add the progress instruction to your user `AGENTS.md`. [Reporting setup](REPORTING.md) · [User-level setup details](docs/in-conversation.md#codex-cli-與桌面-app)
 
+### What the CLI footer shows
+
+The timer starts when Codex is working, including before a task is reported. The first row shows the elapsed time, completed milestones, the overall percentage when known, and the current or most relevant task. Additional space shows the other tasks. Each task shows its status, reported units when available, and its measured duration.
+
+The final timer and task snapshot stay in the footer after the turn ends. A new turn in the same conversation starts fresh. `100%` requires every displayed milestone to be complete. An unknown active total leaves the overall percentage and bar blank.
+
+Codex controls the space below the prompt. On 0.172.0, the footer supports multiple rows but can shrink to one row or be obscured by host views. The same summary works in a single row. To request summary-only output, set `CODEX_TASK_PROGRESS_LAYOUT=compact` in the existing `[mcp_servers.task-progress.env]` table and restart Codex. `node progress.mjs snapshot <thread-id>` returns the complete recorded list. [CLI behavior and verification](docs/platform-research.md#codex-cli)
+
+Run the provider and reporter tests with `node --test progress.test.mjs`.
+
 ## Preview the Candy card
 
-Run `npm ci` and `npm run card`, then open `http://127.0.0.1:8787/demo`. The CLI footer and MCP resource were verified locally. The hosted plugin backend reported an installation, while the ChatGPT web catalog returned “Plugin not found.” In-chat rendering on the web remains unverified. [Desktop and Web setup](docs/in-conversation.md#桌面與網頁的糖果卡片) · [Platform research](docs/platform-research.md)
+Run `npm ci` and `npm run card`, then open `http://127.0.0.1:8787/demo`. The hosted plugin backend reported an installation, while the ChatGPT web catalog returned “Plugin not found.” In-chat rendering on the web remains unverified. [Desktop and Web setup](docs/in-conversation.md#桌面與網頁的糖果卡片) · [Platform research](docs/platform-research.md)
 
 ## Optional Windows floating panel
 

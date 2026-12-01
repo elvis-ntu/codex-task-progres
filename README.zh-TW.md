@@ -10,7 +10,7 @@ Task Progress 在 Codex 或 ChatGPT 工作期間顯示已驗證的里程碑與�
 
 | 介面 | 顯示位置 |
 | --- | --- |
-| Codex CLI | 自訂頁腳沿用 Claude 的 14 格綠黃色塊和深灰斜線底紋。原生 `/statusline task-progress` 顯示已完成階段數。 |
+| Codex CLI | 自訂頁腳固定在輸入框下方，顯示即時計時、實測進度條，以及版面容得下的任務明細。原生 `/statusline task-progress` 顯示已完成階段數。 |
 | ChatGPT 桌面 App | 本機 Codex 在原生任務側欄顯示里程碑。支援 MCP Apps 的對話可內嵌糖果卡片。 |
 | ChatGPT 網頁的 Chat 或 Work | 糖果卡片需要可連線的 HTTPS MCP 服務。支援中途訊息的對話也可用文字回報里程碑。 |
 
@@ -28,9 +28,19 @@ codex features enable tui_extensions_statusline
 
 重開 Codex，在 `/statusline` 選擇 **Choose a status line provider**，再選 **Task Progress**。Codex 會記住這個選擇。若要讓新的本機對話自動回報里程碑，請將進度指引加入使用者的 `AGENTS.md`。 [回報設定](REPORTING.md#繁體中文) · [全域安裝細節](docs/in-conversation.md#codex-cli-與桌面-app)
 
+### CLI 頁腳的顯示方式
+
+Codex 開始工作就會計時，即使尚未建立任務。第一列顯示總用時、已完成的里程碑數、可計算的整體百分比，以及目前或最相關的任務。版面有空間時，下方會顯示其他任務。各任務會顯示狀態，以及已回報的完成數／總數和量到的用時。
+
+本輪結束後，頁腳保留最後的任務與停止的計時。同一對話開始新一輪時，頁腳會重置。`100%` 只在所有里程碑都已完成時顯示。若有進行中的任務尚無總數，頁腳會省略整體百分比和進度條。
+
+Codex 0.172.0 的頁腳支援多列，實際可用列數由宿主分配。版面較小時可能只剩一列，宿主的互動畫面也可能遮住頁腳。第一列即是精簡摘要。若偏好只顯示摘要，可在既有的 `[mcp_servers.task-progress.env]` 設定表加入 `CODEX_TASK_PROGRESS_LAYOUT = "compact"`，再重開 Codex。完整清單可用 `node progress.mjs snapshot <thread-id>` 查看。 [CLI 行為與驗證](docs/platform-research.md#codex-cli)
+
+執行 `node --test progress.test.mjs` 可測試提供者及回報程式。
+
 ## 預覽糖果卡片
 
-執行 `npm ci` 和 `npm run card`，再開啟 `http://127.0.0.1:8787/demo`。CLI 頁腳與 MCP 卡片資源已在本機驗證。雲端外掛後端回報已安裝，ChatGPT 網頁目錄回報「找不到外掛程式」。網頁對話內的卡片尚未驗證。 [桌面與網頁連線](docs/in-conversation.md#桌面與網頁的糖果卡片) · [跨平台查證](docs/platform-research.md)
+執行 `npm ci` 和 `npm run card`，再開啟 `http://127.0.0.1:8787/demo`。雲端外掛後端回報已安裝，ChatGPT 網頁目錄回報「找不到外掛程式」。網頁對話內的卡片尚未驗證。 [桌面與網頁連線](docs/in-conversation.md#桌面與網頁的糖果卡片) · [跨平台查證](docs/platform-research.md)
 
 ## 選用的 Windows 浮動面板
 
