@@ -136,3 +136,7 @@ The watcher reads local Codex session logs under `$env:CODEX_HOME\sessions`, def
 - **A remote or cloud turn is missing.** The watcher needs a corresponding session log on this Windows machine.
 
 Run `./Panel-Placement.test.ps1` on Windows to test panel placement. The CLI's persistent progress display is configured through `/statusline` in the terminal.
+
+### Token efficiency
+
+Choose Eco (native/observed timing only), Balanced (milestone deltas, default when paired), or Detailed (verified count deltas). [Modes, protocol, benchmark and real usage A/B](docs/token-efficiency.md).

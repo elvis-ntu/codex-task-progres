@@ -15,7 +15,7 @@ function channelId(channel) {
 
 function validate(report) {
   if (!report || !turnPattern.test(report.turnId ?? '') || !integer(report.sequence) ||
-      !turnStatuses.has(report.status) || !Array.isArray(report.tasks) || report.tasks.length > 50) {
+      !turnStatuses.has(report.status) || (report.patch !== undefined && typeof report.patch !== 'boolean') || !Array.isArray(report.tasks) || report.tasks.length > 50) {
     throw new Error('Invalid report');
   }
   const titles = new Set();
@@ -63,7 +63,7 @@ export function createProgressStore({ clock = Date.now, ttlMs = 24 * 60 * 60 * 1
     let state = channels.get(id);
     if (!state || state.turnId !== input.turnId) {
       if (state?.retired.has(input.turnId)) throw new Error('Turn retired');
-      if (input.sequence !== 0 || input.status !== 'running' || tasks.length) throw new Error('New turn must begin with sequence 0 and no tasks');
+      if (input.sequence !== 0 || input.status !== 'running') throw new Error('New turn must begin with sequence 0 and running status');
       if (!state && channels.size >= maxChannels) throw new Error('Channel capacity reached');
       const retired = new Set(state?.retired);
       if (state) retired.add(state.turnId);
@@ -74,7 +74,13 @@ export function createProgressStore({ clock = Date.now, ttlMs = 24 * 60 * 60 * 1
     if (state.status !== 'running') throw new Error('Turn already ended');
     if (input.sequence <= state.sequence) throw new Error('Stale sequence');
     const previous = new Map(state.tasks.map(task => [task.title, task]));
-    state.tasks = tasks.map(task => {
+    // A delta replaces only the named rows, preserves their order, and adds new rows at the end.
+    // Legacy clients omit patch and still replace the full plan. An empty final delta retains all rows.
+    const incoming = new Map(tasks.map(task => [task.title, task]));
+    const combined = input.patch ? [...state.tasks.map(task => incoming.get(task.title) ?? task),
+      ...tasks.filter(task => !previous.has(task.title))] : tasks;
+    if (combined.length > 50) throw new Error('Too many tasks');
+    state.tasks = combined.map(task => {
       const old = previous.get(task.title);
       let spent = old?.spent ?? 0;
       let activeSince = old?.activeSince ?? null;

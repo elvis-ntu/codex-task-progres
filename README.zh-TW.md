@@ -136,3 +136,7 @@ cd codex-task-progres
 ## 網頁版常駐進度面板（實驗性）
 
 另提供 Chrome/Edge 擴充套件及配對 MCP 回報服務，將單一進度元件掛於網頁輸入框旁，不插入重複對話卡片。這不等同於官方桌面 App 原生整合，實際 ChatGPT 網頁尚未驗收。請參考 [安裝、隱私及驗收清單](docs/web-persistent-progress.md)。
+
+### Token 省量模式
+
+Eco（原生／觀測計時，不另外回報）、Balanced（配對預設，里程碑增量）及 Detailed（已驗證計數增量）。[模式設定、實測資料量與真實 Token A/B](docs/token-efficiency.md)。
