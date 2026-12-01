@@ -15,6 +15,7 @@ const assets = new Map([
   ['/composer-progress.mjs', ['composer-progress.mjs', 'text/javascript']],
   ['/composer-preview-client.mjs', ['composer-preview-client.mjs', 'text/javascript']],
   ['/progress-theme.mjs', ['progress-theme.mjs', 'text/javascript']],
+  ['/progress-math.mjs', ['progress-math.mjs', 'text/javascript']],
   ['/composer-progress.css', ['composer-progress.css', 'text/css']],
 ]);
 const cache = new Map();

@@ -41,6 +41,10 @@ test('the local composer preview tracks one thread through the turn lifecycle', 
   ]);
   assert.match(address, /^http:\/\/127\.0\.0\.1:\d+$/);
   assert.equal((await fetch(address)).status, 200);
+  const mathModule = await fetch(address + '/progress-math.mjs');
+  assert.equal(mathModule.status, 200);
+  assert.match(mathModule.headers.get('content-type'), /text\/javascript/);
+  assert.match(await mathModule.text(), /export function taskPercent/);
   assert.equal((await fetch(address + '/mcp')).status, 404);
   assert.equal((await fetch(address + '/progress', { method: 'POST' })).status, 405);
   const otherHost = await new Promise((resolve, reject) => {
