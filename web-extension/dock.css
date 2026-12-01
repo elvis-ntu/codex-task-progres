@@ -5,4 +5,16 @@
   flex: 0 0 auto;
   max-height: min(36vh, 220px);
   overflow-y: auto;
+  position: static;
+  --ctp-border: #4a4e55;
+  --ctp-background: #25272a;
+  --ctp-foreground: #f2f4f6;
+}
+@media (prefers-color-scheme: light) {
+  .ctp-extension-dock {
+    --ctp-border: #d4d4d8;
+    --ctp-background: #f5f5f5;
+    --ctp-foreground: #222;
+    --ctp-muted: #60646b;
+  }
 }

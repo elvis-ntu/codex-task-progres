@@ -3,14 +3,14 @@ import { taskPercent } from './progress-math.mjs';
 
 const labels = {
   en: {
-    region: 'Task progress', working: 'Working', ended: 'Turn ended',
+    region: 'Task progress', idle: 'Task progress · Ready', unpaired: 'Task progress · Open extension to pair', working: 'Working', ended: 'Turn ended',
     interrupted: 'Interrupted', failed: 'Turn failed',
     unavailable: 'Connection lost · last report', unreported: 'No progress report', stopped: 'Stopped · timer only',
     completed: 'Complete', in_progress: 'In progress', pending: 'Pending',
     total: (done, count) => done + '/' + count + ' tasks complete',
   },
   'zh-TW': {
-    region: '任務進度', working: '處理中', ended: '本輪已結束',
+    region: '任務進度', idle: '任務進度 · 等待工作', unpaired: '任務進度 · 請先開啟擴充套件配對', working: '處理中', ended: '本輪已結束',
     interrupted: '已中斷', failed: '本輪失敗',
     unavailable: '連線中斷 · 最後回報', unreported: '未收到進度回報', stopped: '工作已停止 · 僅計時',
     completed: '已完成', in_progress: '進行中', pending: '待處理',
@@ -83,7 +83,8 @@ export function mountComposerProgress(composer, { language = 'en' } = {}) {
         : snapshot.failed ? strings.failed : strings[snapshot.status];
       const label = tasks.length ? current + ' · ' + strings.total(completed, tasks.length) : current;
       if (status.textContent !== label) status.textContent = label;
-      time.textContent = duration(snapshot.elapsed);
+      time.hidden = ['idle', 'unpaired'].includes(snapshot.status);
+      time.textContent = time.hidden ? '' : duration(snapshot.elapsed);
       const percent = tasks.length && !hasUnknown && Number.isFinite(snapshot.percent)
         ? Math.min(completed === tasks.length ? 100 : 99, snapshot.percent) : null;
       bar.hidden = percent === null;

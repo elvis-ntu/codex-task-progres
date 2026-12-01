@@ -16,6 +16,6 @@ export function reportingInstruction(mode, channel) {
     '本對話啟用 Task Progress（' + mode + '），只用已配對的 report_task_progress 工具：',
     channel,
     '簡單問答不呼叫。多步驟工作以新 turnId、sequence=0、running 與初始任務清單開始；之後 sequence 遞增，patch=true 只傳變動任務，標題沿用。需要重排/刪除時 patch=false 傳完整清單。' + cadence,
-    '結束時用 ended/interrupted、patch=true，tasks 可為空；不得假造計數。不插入進度卡或在一般回覆揭露金鑰。',
+    '結束時用 ended/interrupted、patch=true，tasks 可為空；不得假造計數。進度僅透過 MCP 回報至輸入框上方的常駐面板，不在聊天訊息中繪製進度卡、進度條或重複列出進度；不揭露金鑰。',
   ].join('\n');
 }

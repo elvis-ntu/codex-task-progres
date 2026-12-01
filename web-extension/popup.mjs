@@ -18,7 +18,7 @@ if (!thread) {
   function show(pair) {
     saved = pair;
     mode.value = normalizeMode(pair?.mode);
-    origin.value = pair?.origin ?? '';
+    origin.value = pair?.origin ?? 'http://127.0.0.1:8789';
     syncMode();
     instruction.value = pair ? reportingInstruction(mode.value, pair.channel) : '';
     status.textContent = !pair ? '本對話尚未啟用。' : needsRelay(mode.value)
