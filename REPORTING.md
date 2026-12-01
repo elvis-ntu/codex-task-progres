@@ -47,3 +47,17 @@ node $reporter report completed '檢查輸入檔案' in_progress '建立成果' 
 同一輪的回報會依任務標題合併，更新時請沿用原本的標題。進行中任務 (`in_progress`) 須有「已完成數/總數」，例如已檢查的檔案數。若完成的任務附帶計數，請回報已驗證的完整數量。不能再細分的任務可從 `0/1` 開始，驗證後改成 `completed`。在有實際進展時回報，並盡量與原有的 shell 操作一起執行。如果同一輪內需要更換整份清單，可在 `report` 後加上 `--reset` 再傳新清單。
 
 原本使用 Codex `update_plan` 的專案可以照常使用。如果只靠內建計畫回報，在進行中的任務標題末尾加 ` [已完成數/總數]` 即可帶入可計數進度。回報程式無法使用時，照常以 Codex 的方式更新進度即可。
+
+## Token 使用模式 / Reporting modes
+
+| Mode | Local Codex policy |
+| --- | --- |
+| Eco | 不加入額外進度指引，也不呼叫 reporter；Footer 被動讀取現有 native `update_plan`。沒有計畫時只顯示計時。 |
+| Balanced (default when opting in) | 只更新原本的 native plan，在主要里程碑附上已驗證的 `[done/total]`；不重複呼叫 reporter。 |
+| Detailed | 需子項計數時，使用本地 reporter，僅在可驗證計數或狀態改變時合併回報；與正常 shell 工作同批處理，避免額外呼叫。 |
+
+若希望以 Balanced 運作，請以這行取代先前放入使用者 `AGENTS.md` 的進度回報指引：
+
+> 多步驟工作優先沿用原生 update_plan，在主要里程碑有已驗證計數時附上 [done/total]；簡單問答不額外回報、不重複呼叫 reporter。
+
+Eco 請移除先前的指引，不選用 Task Progress skill／回報工具；原生 Footer 可保持啟用。Detailed 才保留本文件前述 reporter 指引。上述為模型回報策略，不是強制宿主的設定；CLI 仍可選擇是否使用原生計畫。實際模型的呼叫及費用因宿主而異。

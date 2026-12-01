@@ -62,3 +62,41 @@ test('invalid, stale, duplicate and expired data cannot overwrite live progress'
   store.report(other, begin('turn-0002'));
   assert.equal(store.read(other).status, 'running');
 });
+
+test('one initial report, delta updates and final empty delta retain ordered tasks and measured time', () => {
+  let now = 0;
+  const store = createProgressStore({ clock: () => now });
+  const first = 'turn-delta-1';
+  store.report(token, update(first, 0, 'running', [task('Scan', 'in_progress', { done: 0, total: 2 }), task('Verify', 'pending')]));
+  now = 2000;
+  store.report(token, { ...update(first, 1, 'running', [task('Scan', 'completed', { done: 2, total: 2 }), task('Verify', 'in_progress', { done: 1, total: 4 })]), patch: true });
+  now = 5000;
+  const partial = store.report(token, { ...update(first, 2, 'running', [task('Verify', 'in_progress', { done: 3, total: 4 })]), patch: true });
+  assert.deepEqual(partial.tasks.map(t => t.title), ['Scan', 'Verify']);
+  assert.equal(partial.tasks[0].seconds, 2);
+  assert.equal(partial.tasks[1].seconds, 3);
+  assert.equal(partial.percent, 88);
+  now = 6000;
+  store.report(token, { ...update(first, 3, 'running', [task('Verify', 'completed', { done: 4, total: 4 })]), patch: true });
+  const end = store.report(token, { ...update(first, 4, 'ended', []), patch: true });
+  assert.equal(end.percent, 100);
+  assert.equal(end.tasks.length, 2);
+  now = 9000;
+  assert.deepEqual(store.read(token), end);
+  assert.deepEqual(store.report(token, begin('turn-delta-2')).tasks, []);
+});
+
+test('legacy full snapshots still replace; oversized and invalid deltas are atomic', () => {
+  const store = createProgressStore();
+  const first = 'turn-delta-1';
+  store.report(token, update(first, 0, 'running', [task('A', 'pending'), task('B', 'pending')]));
+  assert.throws(() => store.report(token, { ...update(first, 1, 'running', Array.from({ length: 49 }, (_, i) => task('New ' + i, 'pending'))), patch: true }), /Too many tasks/);
+  assert.throws(() => store.report(token, { ...update(first, 1, 'running', []), patch: 'yes' }), /Invalid report/);
+  assert.deepEqual(store.read(token).tasks.map(t => t.title), ['A', 'B']);
+  store.report(token, update(first, 1, 'running', [task('B', 'in_progress')]));
+  assert.deepEqual(store.read(token).tasks.map(t => t.title), ['B']);
+  assert.equal(store.read(token).percent, null);
+  store.report(token, { ...update(first, 2, 'interrupted', []), patch: true });
+  assert.equal(store.read(token).status, 'interrupted');
+  assert.equal(store.read(token).percent, null);
+});

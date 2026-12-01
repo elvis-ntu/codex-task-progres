@@ -16,18 +16,19 @@ function createMcp() {
   const mcp = new McpServer({ name: 'task-progress-live', version: '0.1.0' });
   mcp.registerTool('report_task_progress', {
     title: 'Report live task progress',
-    description: 'Update the explicitly paired progress panel, not an inline card. On each new user request, call with a new unique turnId, sequence 0, status running, tasks []. After each verified milestone, send the full ordered list with an increasing sequence. Use status ended or interrupted for the final update, retaining unfinished tasks. Unknown totals omit count. Only send short task labels, never conversation content or credentials other than the supplied progress channel.',
+    description: 'Paired multi-step progress only. Start new turnId with sequence 0, running and initial tasks. Increment sequence; patch=true updates named rows, false/omitted replaces. Finish ended/interrupted; empty patch retains tasks. Omit unknown counts. Short non-sensitive titles.',
     inputSchema: z.object({
       channel: token, turnId: z.string().regex(/^[a-zA-Z0-9_-]{8,80}$/),
       sequence: z.number().int().nonnegative(),
       status: z.enum(['running', 'ended', 'interrupted']),
+      patch: z.boolean().optional(),
       tasks: z.array(task).max(50),
     }),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   }, async ({ channel, ...report }) => {
     try {
-      const view = store.report(channel, report);
-      return { content: [{ type: 'text', text: 'Progress updated: ' + view.completed + '/' + view.tasks.length + (view.percent === null ? '' : ' (' + view.percent + '%)') }] };
+      store.report(channel, report);
+      return { content: [{ type: 'text', text: 'OK' }] };
     } catch (error) {
       return { isError: true, content: [{ type: 'text', text: error.message }] };
     }
