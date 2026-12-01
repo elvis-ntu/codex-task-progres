@@ -124,7 +124,7 @@ async function poll() {
       if (generation !== epoch) return;
       loaded = true;
       show(pair);
-      byId('settings').open = !pair;
+      // Keep setup open until the user copies the pairing instruction.
     }
     if (!saved) { liveStatus.textContent = '請先選擇回報模式並配對'; return; }
     const [result, busy] = await Promise.all([readPairSnapshot(saved), observeBusy(context)]);
