@@ -44,6 +44,10 @@ Run the provider and reporter tests with `node --test progress.test.mjs`.
 
 For local development, run `node composer-preview.mjs <local-thread-id>` and open the printed loopback URL. The read-only preview uses the current local turn log and the reports saved by this checkout for that thread. It provides a layout for verification. With Playwright and Chromium available, run `node composer-progress.browser.mjs` to verify scrolling and turn transitions. The official Codex desktop App would need a host-provided composer entrypoint to mount this component. [Desktop integration status](docs/platform-research.md#輸入框正上方的常駐進度)
 
+## Experimental browser composer panel
+
+A Chrome/Edge extension and an explicitly paired MCP progress relay mount one live panel next to the ChatGPT web composer instead of adding snapshots to the conversation. Build with `node web-extension/build.mjs`; run the relay with `node live-server.mjs`. This is not yet verified in the official ChatGPT web UI and does not modify the official desktop app. [Setup, privacy, and acceptance checklist](docs/web-persistent-progress.md).
+
 ## Preview the Candy card
 
 The Candy card is an opt-in snapshot that scrolls with the conversation.

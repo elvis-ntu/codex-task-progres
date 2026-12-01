@@ -66,3 +66,32 @@
 .ctp-task[data-status="completed"] .ctp-icon { color: var(--ctp-accent, #83c6a7); }
 .ctp-task[data-status="in_progress"] .ctp-icon { color: var(--ctp-active, #edc569); }
 .ctp-task[data-status="pending"] .ctp-icon { color: var(--ctp-muted, #bec2cb); }
+
+.ctp-task {
+  grid-template-columns: 1rem minmax(0, 1fr) minmax(40px, 110px) 3ch auto auto;
+}
+.ctp-task-track {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #52565b;
+}
+.ctp-task-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(#fff0a8 0%, #e8c455 40%, #b98a2e 55%, #d7af46 100%);
+}
+.ctp-task[data-status="completed"] .ctp-task-fill {
+  background: linear-gradient(#d2f6df 0%, #83c6a7 40%, #398c65 55%, #53aa7d 100%);
+}
+.ctp-task-percent {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 480px) {
+  .ctp-task { grid-template-columns: 1rem minmax(0, 1fr) minmax(28px, 48px) 3ch auto auto; gap: 4px; }
+  .ctp-task .ctp-time { display: none; }
+}

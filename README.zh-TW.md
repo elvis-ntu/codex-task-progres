@@ -132,3 +132,7 @@ cd codex-task-progres
 - **找不到遠端或雲端工作的進度。** 這台 Windows 電腦上需要有對應的工作階段記錄。
 
 在 Windows 執行 `./Panel-Placement.test.ps1` 可驗證面板定位的計算。CLI 的常駐頁腳以 `/statusline` 設定，會在同一個終端內使用。
+
+## 網頁版常駐進度面板（實驗性）
+
+另提供 Chrome/Edge 擴充套件及配對 MCP 回報服務，將單一進度元件掛於網頁輸入框旁，不插入重複對話卡片。這不等同於官方桌面 App 原生整合，實際 ChatGPT 網頁尚未驗收。請參考 [安裝、隱私及驗收清單](docs/web-persistent-progress.md)。

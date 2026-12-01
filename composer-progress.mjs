@@ -1,15 +1,18 @@
 import { duration } from './progress-theme.mjs';
+import { taskPercent } from './progress-math.mjs';
 
 const labels = {
   en: {
     region: 'Task progress', working: 'Working', ended: 'Turn ended',
     interrupted: 'Interrupted', failed: 'Turn failed',
+    unavailable: 'Connection lost · last report', unreported: 'No progress report',
     completed: 'Complete', in_progress: 'In progress', pending: 'Pending',
     total: (done, count) => done + '/' + count + ' tasks complete',
   },
   'zh-TW': {
     region: '任務進度', working: '處理中', ended: '本輪已結束',
     interrupted: '已中斷', failed: '本輪失敗',
+    unavailable: '連線中斷 · 最後回報', unreported: '未收到進度回報',
     completed: '已完成', in_progress: '進行中', pending: '待處理',
     total: (done, count) => done + ' / ' + count + ' 項完成',
   },
@@ -56,7 +59,17 @@ export function mountComposerProgress(composer, { language = 'en' } = {}) {
     const count = task.count ? task.count.done + '/' + task.count.total : '';
     const metric = element('span', 'ctp-task-count', count);
     const elapsed = element('span', 'ctp-time', task.seconds == null ? '' : duration(task.seconds));
-    row.append(icon, title, metric, elapsed);
+    const percent = taskPercent(task);
+    const track = element('span', 'ctp-task-track');
+    track.setAttribute('aria-hidden', 'true');
+    if (percent === null) track.hidden = true;
+    else {
+      const fill = element('span', 'ctp-task-fill');
+      fill.style.width = percent + '%';
+      track.append(fill);
+    }
+    const fraction = element('span', 'ctp-task-percent', percent === null ? '—' : percent + '%');
+    row.append(icon, title, track, fraction, metric, elapsed);
     return row;
   }
 
