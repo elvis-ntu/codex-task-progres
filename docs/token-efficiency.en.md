@@ -2,7 +2,7 @@
 
 **English** · **[繁體中文](token-efficiency.md)**
 
-Plugin v0.3.0 / browser extension v0.2.0. Timing, rendering, and browser polling do not call the model; keeping the panel visible for longer does not consume model tokens per second. Additional usage comes from model-loaded instructions/tool definitions and model-generated progress reports, not network payload bytes themselves.
+Plugin v0.3.1 / browser extension v0.2.0. Timing, rendering, and browser polling do not call the model; keeping the panel visible for longer does not consume model tokens per second. Additional usage comes from model-loaded instructions/tool definitions and model-generated progress reports, not network payload bytes themselves.
 
 ## Goals and invariants
 
@@ -13,7 +13,7 @@ Preserve the persistent panel while reusing native plans or delta reporting. Nev
 | Mode | CLI | Web |
 | --- | --- | --- |
 | Eco | Native plan plus local timer; remove extra reporting guidance. | Observe host working timer; no remote progress polling or task counts. |
-| Balanced | Add verified counts to major milestones in the existing plan. | Initial plan, major milestone changes, and final report; use deltas. |
+| Balanced | Add verified counts to major milestones in the existing plan; if unavailable, use local `set_tasks` deltas. | Initial plan, major milestone changes, and final report; use deltas. |
 | Detailed | Use the optional local reporter when verified subtask counts matter. | Delta reports for meaningful changes to verified counts or task status. |
 
 Balanced is the default when opting in to browser pairing. The extension stores the web mode; local Codex uses guidance in the user's AGENTS.md (see [reporting setup](../REPORTING.md#english)), not a host-enforced mode switch. Eco requires deselecting additional MCP tools/skills and removing extra reporting guidance to avoid their definitions being loaded. This does not remove the normal tokens needed for AI work. Simple questions do not need additional reporting.
@@ -45,3 +45,5 @@ Detailed uses nearly the same reporting cadence as legacy; Balanced also intenti
 ## Verification status
 
 PR #2 reported seven passing core/mode tests and a synthetic-counter smoke test of the comparator. The deterministic benchmark and comparison script are implemented; real model A/B results, subscription usage, full integration tests, and official ChatGPT web/desktop acceptance remain unverified. Run `npm test` and `npm run benchmark:progress` in a suitable local environment before treating a release as validated.
+
+CLI fallback / CLI 備援：see [cli-fallback.md](cli-fallback.md). The synthetic Web payload benchmark does not measure this CLI fallback's token usage.

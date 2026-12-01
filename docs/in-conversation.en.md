@@ -69,3 +69,9 @@ Start a new conversation; inline card rendering depends on host support. Package
 Use a real multi-step request in Balanced or Detailed. Reuse native plan milestones and known verified counts. Report only meaningful changes and finish truthfully. Simple questions and Eco need no additional progress calls. For the persistent web extension, use the instruction generated after pairing rather than repeatedly requesting snapshots.
 
 Run `npm test` and `npm run benchmark:progress` from the checkout. See the [web acceptance checklist](web-persistent-progress.en.md) and [real Token A/B guide](token-efficiency.en.md). Host integration and actual model usage are separate from the deterministic payload benchmark.
+
+## CLI fallback / CLI 備援
+
+If `update_plan` is unavailable, use the local MCP `task-progress.set_tasks` tool at verified milestones. Follow the updated [user instruction](../REPORTING.md#english). Do not use `show_task_progress` for the CLI footer.
+
+[CLI recovery and acceptance / 修復及驗收](cli-fallback.md).

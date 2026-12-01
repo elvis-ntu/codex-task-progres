@@ -9,13 +9,13 @@ The local CLI footer and optional Windows window read native plans and local rep
 | Mode | Local Codex policy |
 | --- | --- |
 | Eco | Passive native `update_plan` and timing; no additional reporter or reporting guidance. |
-| Balanced (recommended) | Reuse the existing plan; add verified `[done/total]` at major milestones. No duplicate reporter calls. |
+| Balanced (recommended) | Reuse the existing plan and verified `[done/total]`; if unavailable, use local `set_tasks` deltas at major milestones. No duplicate reporter calls. |
 | Detailed | Optional local reporter for meaningful, verified subtask count/status changes. |
 
 Local modes are reporting strategies, not a host-enforced setting. For Balanced, add or replace the progress line in your user `AGENTS.md` under `$env:CODEX_HOME` (default `~/.codex`):
 
 ```text
-Progress: For multi-step work, reuse the native plan; append verified [done/total] at major milestones. No extra reports for simple questions or duplicate reporter calls.
+Progress: For multi-step work, reuse native update_plan when available; otherwise use local MCP task-progress.set_tasks at major milestones, reset once then changed rows only. No inline cards or extra reports for simple questions.
 ```
 
 Start a new Codex conversation. For Eco, remove extra reporting guidance and deselect optional Task Progress reporting tools/skill; keep the footer if desired. For Detailed, replace the line with a reference to this file's absolute path and request the Detailed reporting policy below. A loaded reporting tool or skill can still add definition tokens.
@@ -41,13 +41,13 @@ For web pairing, mode switching, delta protocol and measurement, see [web setup]
 | 模式 | 本機 Codex 回報策略 |
 | --- | --- |
 | Eco 極省模式 | 被動讀取原生 `update_plan` 及計時，不另外呼叫 reporter 或加入額外回報指引。 |
-| Balanced 平衡模式（建議） | 沿用原本的計畫，在主要里程碑附上已驗證的 `[done/total]`，不重複呼叫 reporter。 |
+| Balanced 平衡模式（建議） | 優先沿用原生計畫與已驗證的 `[done/total]`；若無原生計畫工具，使用本機 `set_tasks` 增量回報，不重複呼叫 reporter。 |
 | Detailed 詳細模式 | 需要有意義且已驗證的子項計數／狀態變更時，選用本機 reporter。 |
 
 本機模式是回報策略，並非宿主強制的模式設定。若使用 Balanced，請在 `$env:CODEX_HOME`（預設 `~/.codex`）下的使用者 `AGENTS.md` 加入或替換既有進度指引：
 
 ```text
-Progress: 多步驟工作優先沿用原生 update_plan，在主要里程碑附上已驗證的 [done/total]；簡單問答不額外回報、不重複呼叫 reporter。
+Progress: 多步驟工作優先沿用原生 update_plan；若無此工具，改用本機 MCP task-progress 的 set_tasks，在主要里程碑回報（首次 reset=true，之後只傳變更任務）。不要呼叫內嵌卡片；簡單問答不額外回報。
 ```
 
 開啟新 Codex 對話。Eco 請移除額外指引並取消選用 Task Progress 回報工具／Skill，頁腳可保持啟用。Detailed 請用本文件的絕對路徑取代上述指引，並要求依照下方 Detailed 策略回報。工具或 Skill 仍載入時，可能還有定義 Token 成本。
@@ -65,3 +65,11 @@ node $reporter report completed '檢查輸入檔案' in_progress '建立成果' 
 同一回合依任務標題合併更新，請沿用標題。Reporter 的進行中任務需提供已完成數／總數；完成任務若附計數，必須是已驗證的完整總數。不可再細分的任務可用 0/1，驗證後才完成。只有實際有意義的進度才回報，盡量與既有 shell 工作一起執行；不將相同進度重複回報至原生計畫和 reporter。若計畫大幅改變，使用 `report --reset` 替換清單。Reporter 無法使用時，照常使用 Codex 原生更新；原生計畫的進行中任務若有已驗證計數，在標題末尾加 ` [done/total]`，未知時省略。
 
 網頁配對、模式切換、增量協定及量測方式見[網頁設定](docs/web-persistent-progress.md)與[省 Token 技術文件](docs/token-efficiency.md)。
+
+## CLI fallback / CLI 備援（v0.3.1）
+
+When `update_plan` is unavailable, the existing local statusline server advertises `set_tasks`. Start with reset=true and initial tasks; later send only changed rows. The tool returns a short acknowledgment and the footer reads successful tool completion records in the current thread's rollout. Unknown totals remain unknown; use 0/1 only for an indivisible milestone and 1/1 after it is actually verified. No extra AI calls for Eco. Existing successful card reports are a compatibility source, not the recommended CLI route. Restart the local MCP process after updating. Do not select duplicate or stale hosted progress skills.
+
+如果這個工作階段沒有 `update_plan`，原本的本機 statusline MCP 服務會提供 `set_tasks`。第一次 reset=true 並附任務清單，後續只傳變動任務。服務只回覆簡短確認，Footer 從本輪成功工具紀錄讀取資料。未知總量不猜測，確實不可細分的里程碑才使用 0/1，實際驗證後才變成 1/1。Eco 不額外回報。既有成功卡片回報僅作相容來源，不是 CLI 建議路線。更新後重啟 MCP，不要重複選用舊的雲端進度 Skill。
+
+[CLI recovery and zero-model tests / CLI 修復及零模型測試](docs/cli-fallback.md).

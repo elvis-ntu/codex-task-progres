@@ -49,6 +49,61 @@ export function parseReport(args) {
   return { reset, steps };
 }
 
+// A short, explicit task update for CLI sessions without the native plan tool.
+// Unknown counts stay unknown; a tool report is not independent evidence of completion.
+export function parseTaskUpdate(input) {
+  if (!input || !Array.isArray(input.tasks) || input.tasks.length > 50 ||
+      (input.reset !== undefined && typeof input.reset !== 'boolean')) throw new Error('Invalid task update');
+  const titles = new Set();
+  const steps = input.tasks.map(task => {
+    const title = typeof task?.title === 'string' ? task.title.trim() : '';
+    const status = statuses.get(task?.status);
+    if (!title || title.length > 240 || /[\p{Cc}\p{Cf}]/u.test(title) || !status || titles.has(title)) {
+      throw new Error('Invalid or duplicate task title/status');
+    }
+    titles.add(title);
+    const count = task.count ?? null;
+    if (count !== null && (!Number.isSafeInteger(count.done) || !Number.isSafeInteger(count.total) ||
+        count.done < 0 || count.total <= 0 || count.done > count.total ||
+        (status === 'pending' && count.done !== 0) || (status === 'completed' && count.done !== count.total))) {
+      throw new Error('Invalid verified count');
+    }
+    return { title, status, count: count === null ? null : { done: count.done, total: count.total } };
+  });
+  return { reset: input.reset === true, steps };
+}
+
+// Codex 0.172.0 persists ItemCompleted for paginated history and McpToolCallEnd for legacy history.
+// Read the successful, thread-scoped completion rather than speculative calls or assistant prose.
+function completedTaskUpdate(event) {
+  if (event.type !== 'event_msg') return null;
+  const payload = event.payload;
+  let invocation, result;
+  if (payload.type === 'item_completed' && ['McpToolCall', 'mcp_tool_call'].includes(payload.item?.type) &&
+      payload.item.status === 'completed' && !payload.item.error) {
+    invocation = payload.item;
+    result = invocation.result;
+  } else if (payload.type === 'mcp_tool_call_end') {
+    invocation = payload.invocation;
+    result = payload.result?.Ok;
+  }
+  if (!invocation || !result || result.isError || result.is_error ||
+      (!Array.isArray(result.content) && !result.structuredContent && !result.structured_content)) return null;
+  const local = invocation.server === 'task-progress' && invocation.tool === 'set_tasks';
+  const name = typeof invocation.tool === 'string' ? invocation.tool : '';
+  const output = result.structuredContent ?? result.structured_content;
+  const cardResult = Array.isArray(output?.rows) && Number.isSafeInteger(output.completed) ||
+    (Array.isArray(result.content) && result.content.some(part => part?.type === 'text' && /^(?:Tasks|任務進度) \d+\/\d+(?: · \d+%)?$/.test(part.text)));
+  const card = (invocation.server === 'task-progress-card' && name === 'show_task_progress') ||
+    (invocation.server === 'codex_apps' && /(?:^|[._-])show_task_progress$/.test(name) && cardResult);
+  if (!local && !card) return null;
+  try {
+    const args = typeof invocation.arguments === 'string' ? json(invocation.arguments) : invocation.arguments;
+    const update = parseTaskUpdate(args);
+    return { ...update, reset: card || update.reset, source: local ? 'local' : 'card' };
+  } catch { return null; }
+}
+
 function nativePlan(entries) {
   if (!Array.isArray(entries)) return null;
   return entries.flatMap(entry => {
@@ -127,7 +182,20 @@ export function readEvent(state, event) {
     const args = payload.item.arguments;
     plan = nativePlan((typeof args === 'string' ? json(args) : args)?.plan);
   }
-  if (plan) turn.native = updateSteps(turn.native, plan, time, true);
+  if (plan) {
+    turn.native = updateSteps(turn.native, plan, time, true);
+    turn.planSource = 'native';
+    return;
+  }
+  const fallback = completedTaskUpdate(event);
+  // Existing snapshots remain compatible but never override a native plan or explicit local report.
+  if (fallback && (fallback.source === 'local' || !turn.planSource || turn.planSource === 'card')) {
+    const merged = updateSteps(turn.native, fallback.steps, time, fallback.reset);
+    if (merged.size <= 50) {
+      turn.native = merged;
+      turn.planSource = fallback.source;
+    }
+  }
 }
 
 function applyReport(turn, report) {
@@ -223,7 +291,7 @@ function poll(file, old = {}) {
   const offset = state.offset ?? 0;
   if (file.size > offset && file.size !== state.size) {
     state.offset = consume(file.file, offset, line => {
-      if (/"(?:session_meta|task_started|turn_started|task_complete|turn_complete|turn_aborted|plan_update|update_plan|Plan updated)"|__update_plan"/.test(line)) {
+      if (/"(?:session_meta|task_started|turn_started|task_complete|turn_complete|turn_aborted|plan_update|update_plan|Plan updated)"|__update_plan"/.test(line) || line.includes('show_task_progress') || line.includes('"set_tasks"')) {
         readEvent(state, json(line));
       } else if (state.turn && state.turn.ended === null) {
         const timestamp = /^\{"timestamp"\s*:\s*"([^"]+)"/.exec(line)?.[1];
