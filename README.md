@@ -17,12 +17,12 @@ Task Progress shows verified milestones and counts while Codex or ChatGPT works.
 
 ## Token-efficient reporting modes
 
-The timer, drawing, and snapshot polling do not call the model. Extra AI usage comes from loaded reporting instructions/tools and model-generated reports, not elapsed wall-clock time. Plugin v0.3.0 and browser extension v0.2.0 support these reporting strategies:
+The timer, drawing, and snapshot polling do not call the model. Extra AI usage comes from loaded reporting instructions/tools and model-generated reports, not elapsed wall-clock time. Plugin v0.3.1 and browser extension v0.2.0 support these reporting strategies:
 
 | Mode | Local Codex | ChatGPT web extension |
 | --- | --- | --- |
 | Eco | Reuse the existing native plan and local timer; no additional reporter or reporting instructions. | Observed working timer only; no remote relay polling or task counts. |
-| Balanced (recommended) | Add verified counts to the existing plan at major milestones; no duplicate reporter calls. | Initial plan, major milestone deltas, and final report. |
+| Balanced (recommended) | Add verified counts to the existing plan at major milestones; if unavailable, use local `set_tasks` deltas. No duplicate reporter calls. | Initial plan, major milestone deltas, and final report. |
 | Detailed | Optional local reporter for meaningful verified subtask counts. | Delta reports when verified counts or task status meaningfully change. |
 
 Balanced is the default when opting in to browser pairing. Local Codex modes are reporting guidance in the user `AGENTS.md`, not a native mode switch. For Eco, remove extra reporting instructions and deselect the reporting plugin/tools; keeping a tool loaded can still incur schema overhead. The footer can remain enabled. Simple questions require no additional reporting.
@@ -155,3 +155,7 @@ Run `./Panel-Placement.test.ps1` on Windows to test panel placement. The CLI's p
 ## Testing and upgrading
 
 For an existing clean checkout on `main`, run `git pull --ff-only`, then restart the configured CLI provider. Update or reinstall the plugin through the host's plugin manager if it still loads the old version. For the web extension, run `npm run build:web-extension`, reload it from the browser extensions page, and refresh ChatGPT; restart the relay from the updated checkout if used. Review the new reporting guidance and replace old instructions. Run `npm test` and `npm run benchmark:progress`; real Codex A/B instructions are in the [Token efficiency guide](docs/token-efficiency.en.md). Neither a source update nor a passing benchmark establishes official desktop or web UI acceptance.
+
+### CLI works without `update_plan`
+
+The local MCP provider now exposes `set_tasks` as a fallback when the host does not supply a native plan. It also recognizes compatible successful snapshot events in local rollout history. Update the user reporting guidance and restart Codex; do not launch a floating window or select a stale hosted card plugin. Run `npm run test:cli` without AI calls. [Recovery and acceptance](docs/cli-fallback.md).

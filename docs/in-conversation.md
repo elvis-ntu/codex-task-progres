@@ -81,3 +81,9 @@ codex mcp add task-progress-card -- node (Join-Path (Get-Location).Path 'card-se
 ```text
 進度 ███░░░░░░░ 35% · 1/4 項完成 · 驗證測試 2/5
 ```
+
+## CLI fallback / CLI 備援
+
+若無 `update_plan`，使用本機 MCP `task-progress` 的 `set_tasks` 回報已驗證里程碑，依照更新後的[使用者指引](../REPORTING.md#繁體中文)設定。不要把 `show_task_progress` 當成 CLI 的回報方式。
+
+[CLI recovery and acceptance / 修復及驗收](cli-fallback.md).

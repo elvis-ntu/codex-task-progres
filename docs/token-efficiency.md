@@ -2,7 +2,7 @@
 
 **[English](token-efficiency.en.md)** · **繁體中文**
 
-Plugin v0.3.0 / Browser Extension v0.2.0。計時、UI 更新及瀏覽器輪詢不呼叫模型；長時間顯示不會按秒增加模型 Token。額外用量來自模型讀取工具／指引及進度回報，不應把網路資料量直接換算為 Token。
+Plugin v0.3.1 / Browser Extension v0.2.0。計時、UI 更新及瀏覽器輪詢不呼叫模型；長時間顯示不會按秒增加模型 Token。額外用量來自模型讀取工具／指引及進度回報，不應把網路資料量直接換算為 Token。
 
 ## 目標與不變條件
 
@@ -13,7 +13,7 @@ Plugin v0.3.0 / Browser Extension v0.2.0。計時、UI 更新及瀏覽器輪詢�
 | Mode | CLI | Web |
 | --- | --- | --- |
 | Eco | 原生計畫 + 本機計時；移除額外提示 | 觀測宿主工作計時；不讀遠端 MCP 進度 |
-| Balanced | 在既有計畫的主要里程碑附計數 | 初始、主要階段改變、結束；增量 |
+| Balanced | 在既有計畫的主要里程碑附計數；若無原生工具，使用本機 `set_tasks` 增量回報 | 初始、主要階段改變、結束；增量 |
 | Detailed | 必要時使用 reporter 計數 | 驗證子項數量或狀態變更時增量 |
 
 Web 模式由擴充套件選擇並儲存，Balanced 為配對預設；CLI 由使用者 AGENTS.md 指引選擇回報策略（詳見 REPORTING.md）。Eco 要取消選用額外 MCP/skill 才能避免工具定義成本；不保證原本的 AI 工作本身不使用 Token。
@@ -47,3 +47,5 @@ Detailed 對比 legacy 在相近回報頻率下降 71.7%；Balanced 下降 91.4%
 ## 驗證狀態
 
 PR #2 記錄 7 項核心／模式測試通過，並以合成累計計數測試用量比較工具。固定基準與比較工具已實作；真實模型 A/B、訂閱額度、完整整合測試及官方 ChatGPT 網頁／桌面實機驗收尚未確認。正式驗收前請在適合的本機環境執行 `npm test` 與 `npm run benchmark:progress`。
+
+CLI fallback / CLI 備援：see [cli-fallback.md](cli-fallback.md). The synthetic Web payload benchmark does not measure this CLI fallback's token usage.

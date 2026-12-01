@@ -1,6 +1,6 @@
 import { createInterface } from 'node:readline';
 import { parentPort, Worker } from 'node:worker_threads';
-import { observe } from './progress.mjs';
+import { observe, parseTaskUpdate } from './progress.mjs';
 import { colors, duration } from './progress-theme.mjs';
 
 const resource = { name: 'task-progress-footer', uri: 'ui://codex-task-progress/footer', mimeType: 'application/json' };
@@ -11,6 +11,24 @@ const tool = {
   inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   annotations: { readOnlyHint: true, openWorldHint: false },
   _meta: { 'openai/ui': { entrypoints: [{ type: 'statusline', resourceUri: resource.uri }] } },
+};
+// The host records the successful call in its own rollout; the footer reads that thread's log.
+// No channel key, guessed thread ID, or separate progress window is needed.
+const reportTool = {
+  name: 'set_tasks', title: 'Update local task progress',
+  description: 'CLI fallback if update_plan is unavailable. Start with reset=true and initial tasks. Then send only changed rows with stable titles. Omit unknown counts; report verified milestones, not elapsed-time guesses. Do not also call a card tool.',
+  inputSchema: { type: 'object', required: ['tasks'], additionalProperties: false, properties: {
+    reset: { type: 'boolean' }, tasks: { type: 'array', maxItems: 50, items: {
+      type: 'object', required: ['title', 'status'], additionalProperties: false, properties: {
+        title: { type: 'string', minLength: 1, maxLength: 240 },
+        status: { type: 'string', enum: ['pending', 'in_progress', 'completed'] },
+        count: { type: 'object', required: ['done', 'total'], additionalProperties: false, properties: {
+          done: { type: 'integer', minimum: 0 }, total: { type: 'integer', minimum: 1 },
+        } },
+      },
+    } },
+  } },
+  annotations: { readOnlyHint: true, openWorldHint: false },
 };
 const sessionId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const activeStates = new Set(['working', 'thinking', 'waiting']);
@@ -179,8 +197,13 @@ async function respond(method, params) {
         serverInfo: { name: 'codex-task-progress', version: '0.1.0' },
       };
     case 'ping': return {};
-    case 'tools/list': return { tools: [tool] };
+    case 'tools/list': return { tools: [tool, reportTool] };
     case 'tools/call':
+      if (params?.name === reportTool.name) {
+        try { parseTaskUpdate(params.arguments); }
+        catch (error) { return { isError: true, content: [{ type: 'text', text: error.message }] }; }
+        return { content: [{ type: 'text', text: 'OK' }] };
+      }
       if (params?.name !== tool.name) throw new RpcError(-32602, 'Unknown tool');
       return { content: [{ type: 'text', text: 'Select Task Progress in Codex /statusline to display the terminal footer.' }] };
     case 'resources/list': return { resources: [resource] };
