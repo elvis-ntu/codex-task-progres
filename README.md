@@ -12,6 +12,7 @@ Task Progress shows verified milestones and counts while Codex or ChatGPT works.
 | --- | --- |
 | Codex CLI | The custom footer stays under the prompt. It combines a live timer and measured task progress with the user's selected host statusline information (model, context, limits, tokens, Git branch, etc.) within the space available. The built-in `/statusline task-progress` shows completed milestones. |
 | ChatGPT desktop app on Windows | Optional separate window that can follow a selected desktop window; not native composer integration. |
+| [Local browser preview](#composer-progress-component) | A read-only view of a selected local conversation, with task progress, context usage, and recorded quotas. |
 | ChatGPT web (Chrome/Edge) | Experimental extension mounts a panel next to the composer, without a separate progress window. Official web UI anchoring has not been accepted in a live account. |
 | ChatGPT Chat or Work inline card | Optional Candy snapshot through HTTPS MCP; scrolls with the conversation. |
 
@@ -45,6 +46,10 @@ Restart Codex. In `/statusline`, select **Choose a status line provider**, then 
 
 ### What the CLI footer shows
 
+![Codex CLI footer showing two of two tasks complete at 100%, alongside context usage, five-hour and weekly quotas, and token counts.](docs/cli-footer.png)
+
+*After the turn ends, the CLI footer still shows the time taken, `Tasks 2/2`, and the selected statusline fields.*
+
 Since v0.4.0, the provider reads the host's configured `statusline_items` and rebuilds available selected fields in their original order. It preserves model/reasoning, thread, local Git branch, approval, Context, known 5-hour/weekly limits, token usage and reported cost. The task summary and metadata share the leading flowing text; per-task bars follow where the host has room. An idle conversation still shows metadata. Missing or unsupported fields are omitted rather than invented. See [combined statusline details and display limitations](docs/combined-statusline.md).
 
 The timer starts when Codex is working, including before a task is reported. The leading text shows elapsed time, completed milestones, the overall percentage/bar when known, and the selected native information. When no native information is available, it also shows the current or most relevant task in the summary. Individual task details follow in the normal layout, with a bar only when the task percentage is known. Each task shows its status, reported units when available, and measured duration.
@@ -59,7 +64,13 @@ Run `npm run test:cli` for all 16 CLI tests, including the combined-statusline a
 
 `mountComposerProgress(composer)` mounts one region immediately before the composer in a conversation layout owned by the caller. The chat history and composer need separate layout rows so scrolling the history leaves the region visible. Call `update(snapshot)` with the current view from `observe()` and `dispose()` when the conversation view closes. Include `composer-progress.css` in the host layout.
 
-For local development, run `node composer-preview.mjs <local-thread-id>` and open the printed loopback URL. The read-only preview uses the current local turn log and the reports saved by this checkout for that thread. It provides a layout for verification. With Playwright and Chromium available, run `node composer-progress.browser.mjs` to verify scrolling and turn transitions. The official Codex desktop App would need a host-provided composer entrypoint to mount this component. [Desktop integration status](docs/platform-research.md#輸入框正上方的常駐進度)
+<img src="docs/composer-preview.png" width="380" alt="Local preview in Traditional Chinese showing context usage, five-hour quota and reset time, weekly quota, and one of three tasks complete at 33%.">
+
+*The local preview shows context usage (上下文用量), five-hour quota and reset time (5 小時額度), weekly quota (每週額度), and the task list above the preview input.*
+
+Run `node composer-preview.mjs <local-thread-id>` and open the printed loopback URL. The read-only preview uses the selected conversation's local turn log and progress reports saved by this checkout. Usage and quotas update when Codex records new values. The task count appears when Codex reports a plan or milestone list. [Reporting setup](REPORTING.md#english)
+
+With Playwright and Chromium available, run `node composer-progress.browser.mjs` to verify scrolling and turn transitions. The official Codex desktop app would need a host-provided composer entrypoint to mount this component. [Desktop integration status](docs/platform-research.md#輸入框正上方的常駐進度)
 
 ## Experimental browser composer panel
 
@@ -75,16 +86,16 @@ Run `npm ci` and `npm run card`, then open `http://127.0.0.1:8787/demo`. The hos
 
 Use a separate Windows window to see local Codex progress while you work. Keep the panel on top or attach it to a selected window. The official desktop composer entrypoint is tracked in [openai/codex #64925](https://github.com/openai/codex/issues/64925).
 
-![Codex Task Progress demo on Windows. One of four tasks is complete, overall progress is 40%, and the active task is at 3 of 5 units.](docs/desktop-demo.png)
+![Windows floating progress window in Traditional Chinese showing one of three tasks complete, 33% overall progress, an estimate, and the individual task states.](docs/windows-progress.png)
 
-*The Windows panel in demo mode. The current interface is in Traditional Chinese.*
+*The Windows floating panel during a local Codex turn. The interface is in Traditional Chinese.*
 
 | In the screenshot | What it means |
 | --- | --- |
-| `1 / 4 項完成` · `40%` | One of four tasks is complete. The overall percentage also includes measured progress on the active task. |
-| `預估剩餘 5m 30s` | Estimated time remaining, based on the duration of finished tasks. |
-| `✓` · `◉` · `○` | Complete, in progress, and pending. The active task shows `3/5` units completed and `1m 25s` elapsed. |
-| `處理中` · `3m 30s` | Elapsed time for the current Codex turn. The moving highlight indicates activity. |
+| `1 / 3 項完成` · `33%` | One of three tasks is complete. |
+| `預估剩餘 2m 30s` | Estimated time remaining, based on the duration of finished tasks. |
+| `✓` · `◉` · `○` | Complete, in progress, and pending. The active task shows `0/1` and `15s` elapsed. |
+| `處理中` · `1m 49s` | Elapsed time for the current Codex turn. The moving highlight indicates activity. |
 | `置頂` | Toggle whether the panel stays above other windows. |
 
 ### Features
@@ -121,7 +132,7 @@ Select **跟隨視窗** (Follow window), switch back to Codex, and drag the prog
 .\Start-Codex-Progress.cmd -Demo
 ```
 
-The demo opens the four sample tasks shown above. Close that window and launch again without `-Demo` to follow real work.
+The [demo](docs/desktop-demo.png) opens with four sample tasks. Close that window and launch again without `-Demo` to follow real work.
 
 #### Track real work
 

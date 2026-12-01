@@ -68,6 +68,29 @@ test('the local composer preview tracks one thread through the turn lifecycle', 
   assert.equal(work.status, 'running');
   assert.ok(work.elapsed >= 6);
   assert.deepEqual(work.tasks, []);
+  assert.equal(work.usage, null);
+  const fiveHourReset = Math.floor(now / 1000) + 3600;
+  const weeklyReset = fiveHourReset + 86400;
+  const tokenCount = {
+    type: 'token_count',
+    info: { model_context_window: 112000, last_token_usage: { total_tokens: 37000 } },
+    rate_limits: { limit_id: 'codex',
+      primary: { window_minutes: 10080, used_percent: 87, resets_at: weeklyReset },
+      secondary: { window_minutes: 300, used_percent: 29, resets_at: fiveHourReset },
+    },
+  };
+  append(tokenCount, now - 5800, other);
+  assert.equal((await progress()).usage, null);
+  append(tokenCount, now - 5500);
+  const usage = {
+    context: { used: 37000, capacity: 112000, percent: 25 },
+    fiveHour: { remaining: 71, resetsAt: fiveHourReset * 1000 },
+    weekly: { remaining: 13, resetsAt: weeklyReset * 1000 },
+  };
+  assert.deepEqual((await progress()).usage, usage);
+  append({ type: 'token_count', rate_limits: {
+    limit_id: 'unrelated-model', primary: { window_minutes: 300, used_percent: 100 },
+  } }, now - 5200);
   append({ type: 'plan_update', plan: [
     { step: '檢查 [2/2]', status: 'completed' }, { step: '驗證 [1/3]', status: 'in_progress' },
   ] }, now - 5000);
@@ -75,6 +98,7 @@ test('the local composer preview tracks one thread through the turn lifecycle', 
   assert.equal(planned.completed, 1);
   assert.equal(planned.percent, 67);
   assert.deepEqual(planned.tasks[1].count, { done: 1, total: 3 });
+  assert.deepEqual(planned.usage, usage);
   assert.equal('id' in planned || 'project' in planned, false);
   append({ type: 'task_complete', turn_id: firstTurn }, now - 3000);
   const ended = await progress();
@@ -87,4 +111,9 @@ test('the local composer preview tracks one thread through the turn lifecycle', 
   assert.equal(reset.turnId, secondTurn);
   assert.deepEqual(reset.tasks, []);
   assert.equal(reset.percent, null);
+  assert.deepEqual(reset.usage, usage);
+  append({ type: 'token_count', rate_limits: {
+    limit_id: 'codex', primary: { window_minutes: 300, used_percent: 0, resets_at: fiveHourReset },
+  } }, now + 100);
+  assert.deepEqual((await progress()).usage, { ...usage, fiveHour: { ...usage.fiveHour, remaining: 100 } });
 });

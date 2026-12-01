@@ -35,13 +35,13 @@ const server = createServer((request, response) => {
   }
   try {
     if (request.url === '/progress') {
-      const [view] = observe(threadId, cache);
+      const [view] = observe(threadId, cache, { includeUsage: true });
       if (!view) {
         response.writeHead(200, { 'Content-Type': 'application/json' }).end('null');
         return;
       }
-      const { turnId, status, failed, elapsed, tasks, completed, percent, hasUnknown } = view;
-      const data = { turnId, status, failed, elapsed, tasks, completed, percent, hasUnknown };
+      const { turnId, status, failed, elapsed, tasks, completed, percent, hasUnknown, usage } = view;
+      const data = { turnId, status, failed, elapsed, tasks, completed, percent, hasUnknown, usage };
       response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(data));
       return;
     }

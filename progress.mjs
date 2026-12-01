@@ -133,6 +133,29 @@ function json(line) {
   try { return JSON.parse(line); } catch { return null; }
 }
 
+function readUsage(state, payload) {
+  const usage = state.usage ??= { context: null, fiveHour: null, weekly: null };
+  const used = payload.info?.last_token_usage?.total_tokens;
+  const capacity = payload.info?.model_context_window;
+  if (Number.isSafeInteger(used) && used >= 0 && Number.isSafeInteger(capacity) && capacity > 0) {
+    // Match Codex's effective context percentage, which reserves space for the prompt and tools.
+    const baseline = 12000;
+    const available = capacity - baseline;
+    const remaining = Math.max(0, available - Math.max(0, used - baseline));
+    const percent = available > 0 ? 100 - Math.round(100 * remaining / available) : 100;
+    usage.context = { used, capacity, percent };
+  }
+  const limits = payload.rate_limits;
+  if (limits?.limit_id !== 'codex') return;
+  for (const window of [limits.primary, limits.secondary]) {
+    const key = window?.window_minutes === 300 ? 'fiveHour' : window?.window_minutes === 10080 ? 'weekly' : null;
+    if (!key || !Number.isFinite(window.used_percent) || window.used_percent < 0) continue;
+    const resetsAt = Number.isSafeInteger(window.resets_at) && window.resets_at > 0 &&
+      window.resets_at <= 8640000000000 ? window.resets_at * 1000 : null;
+    usage[key] = { remaining: Math.max(0, Math.round(100 - window.used_percent)), resetsAt };
+  }
+}
+
 export function readEvent(state, event) {
   const payload = event?.payload;
   if (!payload) return;
@@ -145,6 +168,7 @@ export function readEvent(state, event) {
   if (!Number.isFinite(time) || state.child) return;
 
   const eventType = event.type === 'event_msg' ? payload.type : '';
+  if (eventType === 'token_count') readUsage(state, payload);
   if (eventType === 'task_started' || eventType === 'turn_started') {
     if (!payload.turn_id || (payload.root_turn_id && payload.root_turn_id !== payload.turn_id)) return;
     if (state.turn?.id === payload.turn_id) return;
@@ -286,12 +310,13 @@ function discover(onlyId) {
   return files.sort((a, b) => b.modified - a.modified);
 }
 
-function poll(file, old = {}) {
-  const state = file.file !== old.file || file.size < (old.offset ?? 0) ? { file: file.file } : old;
+function poll(file, old = {}, includeUsage = false) {
+  const state = file.file !== old.file || file.size < (old.offset ?? 0) || Boolean(old.includeUsage) !== includeUsage
+    ? { file: file.file, includeUsage } : old;
   const offset = state.offset ?? 0;
   if (file.size > offset && file.size !== state.size) {
     state.offset = consume(file.file, offset, line => {
-      if (/"(?:session_meta|task_started|turn_started|task_complete|turn_complete|turn_aborted|plan_update|update_plan|Plan updated)"|__update_plan"/.test(line) || line.includes('show_task_progress') || line.includes('"set_tasks"')) {
+      if (/"(?:session_meta|task_started|turn_started|task_complete|turn_complete|turn_aborted|plan_update|update_plan|Plan updated)"|__update_plan"/.test(line) || line.includes('show_task_progress') || line.includes('"set_tasks"') || (includeUsage && line.includes('"token_count"'))) {
         readEvent(state, json(line));
       } else if (state.turn && state.turn.ended === null) {
         const timestamp = /^\{"timestamp"\s*:\s*"([^"]+)"/.exec(line)?.[1];
@@ -308,7 +333,7 @@ function reportFile(thread, turn) {
   return path.join(reports, `${thread}_${turn}.jsonl`);
 }
 
-export function observe(onlyId, cache) {
+export function observe(onlyId, cache, { includeUsage = false } = {}) {
   onlyId = onlyId?.toLowerCase();
   const now = Date.now();
   const cachedFile = onlyId && cache.get(onlyId)?.file;
@@ -319,7 +344,7 @@ export function observe(onlyId, cache) {
     now - file.modified < days || cache.get(file.id)?.size !== file.size && cache.has(file.id));
   const views = [];
   for (const file of candidates) {
-    const state = poll(file, cache.get(file.id));
+    const state = poll(file, cache.get(file.id), includeUsage);
     cache.set(file.id, state);
     const turn = state.turn;
     if (!turn || state.child) continue;
@@ -328,8 +353,10 @@ export function observe(onlyId, cache) {
     }
     const progress = summarize(turn, now);
     const stale = turn.ended === null && now - turn.touched >= 30 * 60_000;
-    views.push({ id: file.id, project: state.project, touched: turn.touched, stale, ...progress,
-      turnId: turn.id, startedAt: turn.started, endedAt: turn.ended, failed: Boolean(turn.failed) });
+    const view = { id: file.id, project: state.project, touched: turn.touched, stale, ...progress,
+      turnId: turn.id, startedAt: turn.started, endedAt: turn.ended, failed: Boolean(turn.failed) };
+    if (includeUsage) view.usage = state.usage ?? null;
+    views.push(view);
   }
   return views.sort((a, b) => Number(b.status === 'running' && !b.stale) -
     Number(a.status === 'running' && !a.stale) || b.touched - a.touched);

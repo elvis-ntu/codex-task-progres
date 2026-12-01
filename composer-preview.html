@@ -20,6 +20,25 @@
   .history { overflow-y: auto; }
   h1 { margin: 0 0 8px; font-size: 1.2rem; }
   p { margin: 0 0 8px; color: #bec2cb; }
+  .usage {
+    margin: 16px 0 0;
+    padding: 4px 12px;
+    border: 1px solid #4a4e55;
+    border-radius: 12px;
+    background: #25272a;
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .usage div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 4px 12px;
+    padding-block: 8px;
+  }
+  .usage div + div { border-top: 1px solid #3d4148; }
+  .usage dd { margin: 0; text-align: right; }
+  .usage dd + dd { grid-column: 1 / -1; color: #bec2cb; font-size: .75rem; }
   textarea {
     box-sizing: border-box;
     width: 100%;
@@ -37,6 +56,19 @@
     <h1>對話進度預覽</h1>
     <p>此頁讀取指定的本機 Codex 回合。下方輸入區供版面預覽。</p>
     <p data-preview-status role="status">等候回合開始</p>
+    <dl class="usage" aria-label="Codex 用量與額度">
+      <div>
+        <dt>上下文用量</dt><dd data-context>尚無資料</dd>
+        <dd data-context-tokens hidden></dd>
+      </div>
+      <div>
+        <dt>5 小時額度</dt><dd data-five-hour>尚無資料</dd>
+        <dd data-five-hour-reset hidden></dd>
+      </div>
+      <div>
+        <dt>每週額度</dt><dd data-weekly>尚無資料</dd>
+      </div>
+    </dl>
   </div>
   <div class="composer" data-composer>
     <textarea aria-label="預覽輸入框" placeholder="訊息輸入區" readonly></textarea>
