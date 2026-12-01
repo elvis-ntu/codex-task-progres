@@ -2,7 +2,7 @@
 
 **[English](web-persistent-progress.en.md)** · **繁體中文**
 
-**目標：** 官方 ChatGPT 網頁的同一視窗內、輸入框正上方，獨立於訊息串捲動。v0.3.1 在可辨識的 ChatGPT 輸入框上方保留待配對／待命狀態，遇到宿主重新繪製輸入框時重新掛載，並保留最後快照。右側欄草稿 PR #6 不符合最終目標，不採用。此版本為 Chrome/Edge MV3 擴充套件的 opt-in 實作，不是官方 ChatGPT Plugin 新增的原生掛載點。未在真實 ChatGPT 帳戶完成互動式驗收前不得稱為正式支援。官方 Windows Desktop App 不支援安裝這個瀏覽器擴充套件；其原生掛載仍待 [openai/codex #64925](https://github.com/openai/codex/issues/64925)。CLI 保留原生輸入框下方的 Footer。
+**目標：** 官方 ChatGPT 網頁的同一視窗內、輸入框正上方，獨立於訊息串捲動。v0.3.2 在可辨識的 ChatGPT 輸入框上方保留待配對／待命狀態，遇到宿主重新繪製輸入框時重新掛載，並保留最後快照。右側欄草稿 PR #6 不符合最終目標，不採用。此版本為 Chrome/Edge MV3 擴充套件的 opt-in 實作，不是官方 ChatGPT Plugin 新增的原生掛載點。未在真實 ChatGPT 帳戶完成互動式驗收前不得稱為正式支援。官方 Windows Desktop App 不支援安裝這個瀏覽器擴充套件；其原生掛載仍待 [openai/codex #64925](https://github.com/openai/codex/issues/64925)。CLI 保留原生輸入框下方的 Footer。
 
 ## 架構
 
@@ -39,3 +39,7 @@
 ## 驗證
 
 執行 `npm test`、`npm run benchmark:progress`、`npm run build:web-extension`；已安裝 Playwright／Chromium 時，可另外執行 `node composer-progress.browser.mjs` 測試自建預覽。PR #2 的核心測試通過並不等於已完成真實瀏覽器／MCP 整合驗收。實機驗收要確認實際 ChatGPT 網頁捲動、不同視窗寬度、輸入框重建、對話切換、停止及新回合，不能只看預覽畫面。
+
+### v0.3.2 掛載相容性修正（待真實帳戶驗收）
+
+使用者的 Console 診斷確認唯一可見編輯器為沒有 ID 的 ProseMirror DIV（role=textbox），上層為多層 DIV；舊版固定 #prompt-textarea 查找回傳空值。新版辨識可見語意編輯器、排除對話框及已辨識的訊息編輯區，尋找包含控制項且可垂直堆疊的緊湊容器。不猜測混淆 Class 或固定父層索引。若找不到安全掛載點則不插入。擴充套件設定視窗的 Copy mounting diagnostics 僅複製結構及尺寸，不包含對話內容、網址、配對金鑰。Node 合成 DOM 回歸測試：舊版 0/3、新版 3/3；真實 DOM 的尺寸與控制項布局未取得，實際定位仍須驗收。

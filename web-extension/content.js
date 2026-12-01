@@ -5,6 +5,12 @@
   const language = navigator.language.toLowerCase().startsWith('zh') ? 'zh-TW' : 'en';
   const dock = createDock(document, { language });
   let thread, last, observed, mode, wasBusy = false;
+  // The extension popup can request only sanitized mounting diagnostics.
+  chrome.runtime.onMessage.addListener((message, sender, respond) => {
+    if (sender.id !== chrome.runtime.id || message?.type !== 'composer-health') return false;
+    respond(dock.diagnostic());
+    return false;
+  });
   const empty = (status, elapsed = 0, id = 'observed') =>
     ({ turnId: id, status, elapsed, tasks: [], completed: 0, hasUnknown: false, percent: null });
   const reset = next => {

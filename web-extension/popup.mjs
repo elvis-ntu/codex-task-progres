@@ -4,6 +4,17 @@ const byId = id => document.getElementById(id);
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 const thread = threadFromUrl(tab?.url);
 const status = byId('status');
+// Diagnostics are independent of pairing and never include a capability.
+const health = byId('health');
+try {
+  const info = await chrome.tabs.sendMessage(tab.id, { type: 'composer-health' }, { frameId: 0 });
+  health.textContent = 'Composer: ' + info.kind + ' | editors: ' + info.candidates + ' | mounted: ' + info.mounted + ' | visible: ' + info.visible;
+  byId('copy-health').disabled = false;
+  byId('copy-health').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(JSON.stringify(info, null, 2)); health.textContent += ' | copied'; }
+    catch { health.textContent = JSON.stringify(info); }
+  });
+} catch { health.textContent = 'Composer: content script not reachable; refresh this ChatGPT tab.'; }
 const controls = ['mode', 'origin', 'pair', 'copy', 'unlink'];
 if (!thread) {
   status.textContent = '請先開啟已建立的 ChatGPT 對話。';

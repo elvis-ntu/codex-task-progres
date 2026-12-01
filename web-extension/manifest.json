@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Task Progress — Composer Panel",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Persistent progress directly above the ChatGPT web composer; no conversation scraping.",
   "permissions": [
     "storage",

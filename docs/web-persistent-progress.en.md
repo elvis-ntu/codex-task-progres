@@ -2,7 +2,7 @@
 
 **English** · **[繁體中文](web-persistent-progress.md)**
 
-**Target:** one panel immediately above the composer in the official ChatGPT web window, outside the scrolling message history. v0.3.1 keeps an idle/unpaired panel visible, and reattaches to a recreated composer with the latest snapshot. Sidebar draft PR #6 is not the selected layout. This opt-in Chrome/Edge Manifest V3 extension is not a new native ChatGPT plugin mounting point. Real account UI acceptance is still required. The official Windows desktop app does not support installing this browser extension; native integration is tracked in [openai/codex #64925](https://github.com/openai/codex/issues/64925). The CLI retains its native footer below the prompt.
+**Target:** one panel immediately above the composer in the official ChatGPT web window, outside the scrolling message history. v0.3.2 keeps an idle/unpaired panel visible, and reattaches to a recreated composer with the latest snapshot. Sidebar draft PR #6 is not the selected layout. This opt-in Chrome/Edge Manifest V3 extension is not a new native ChatGPT plugin mounting point. Real account UI acceptance is still required. The official Windows desktop app does not support installing this browser extension; native integration is tracked in [openai/codex #64925](https://github.com/openai/codex/issues/64925). The CLI retains its native footer below the prompt.
 
 ## Architecture
 
@@ -41,3 +41,7 @@ There is no native desktop composer API for this component. Browser-extension or
 ## Verification
 
 Run `npm test`, `npm run benchmark:progress`, and `npm run build:web-extension`. With Playwright and Chromium installed, `node composer-progress.browser.mjs` tests the self-owned preview. The core tests reported in PR #2 do not establish real browser/MCP integration. Real UI acceptance must include history scrolling, multiple window widths, composer recreation, thread switching, interruption, final snapshot retention, and reset on a new turn.
+
+### v0.3.2 mounting compatibility (live acceptance pending)
+
+User-supplied Console output showed one visible ID-less ProseMirror DIV with role=textbox and DIV ancestors; the old fixed #prompt-textarea selector returned no input. The new resolver uses visible semantic editors and compact control-containing ancestors with vertical flow, rejects ambiguous/dialog/message editors, and never guesses opaque class names or an ancestor index. Copy mounting diagnostics in the extension popup returns structural metrics only, not chat text, URLs, or pairing capabilities. Synthetic Node DOM contract tests: old 0/3, new 3/3. Actual geometry and button layout are not captured; live layout acceptance remains pending.
