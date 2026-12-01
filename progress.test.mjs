@@ -79,3 +79,65 @@ test('the snapshot command reads complete UTF-8 transcript lines and ignores unf
     fs.rmSync(resolved, { recursive: true, force: true });
   }
 });
+
+test('the MCP footer renders only the selected thread and suppresses unknown percentages', () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-progress-test-'));
+  try {
+    const sessions = path.join(temp, 'sessions');
+    fs.mkdirSync(sessions);
+    const measured = '33333333-3333-3333-3333-333333333333';
+    const unmeasured = '44444444-4444-4444-4444-444444444444';
+    const missing = '55555555-5555-5555-5555-555555555555';
+    const now = Date.now();
+    for (const [thread, step] of [[measured, '驗證測試 [2/5]'], [unmeasured, '探索未知範圍']]) {
+      const rows = [
+        { type: 'event_msg', payload: { type: 'turn_started', turn_id: turn } },
+        { type: 'event_msg', payload: { type: 'plan_update', plan: [
+          { step: 'Setup', status: 'completed' }, { step, status: 'in_progress' },
+          { step: 'Review', status: 'pending' }, { step: 'Deliver', status: 'pending' },
+        ] } },
+      ];
+      const timestamp = new Date(now - 82000).toISOString();
+      fs.writeFileSync(path.join(sessions, `rollout-test-${thread}.jsonl`),
+        rows.map(row => `${JSON.stringify({ timestamp, ...row })}\n`).join(''));
+    }
+
+    const request = (id, method, params) => ({ jsonrpc: '2.0', id, method, params });
+    const uri = 'ui://codex-task-progress/footer';
+    const read = (id, threadId, state = 'working') => request(id, 'resources/read', {
+      uri, _meta: { 'com.openai/codex-statusline-state': { thread: { id: threadId, agent: { state } } } },
+    });
+    const server = fileURLToPath(new URL('./statusline.mjs', import.meta.url));
+    const run = spawnSync(process.execPath, [server], {
+      input: [request(0, 'initialize'), request(1, 'tools/list'), read(2, measured), read(3, unmeasured),
+        read(4, missing), read(5, 'bad-id'), read(6, missing, 'ready')].map(value => `${JSON.stringify(value)}\n`).join(''),
+      env: { ...process.env, CODEX_HOME: temp }, encoding: 'utf8',
+    });
+    assert.equal(run.status, 0, run.stderr);
+    const messages = run.stdout.trim().split('\n').map(line => JSON.parse(line));
+    assert.equal(messages[0].result.protocolVersion, '2025-06-18');
+    assert.deepEqual(messages[1].result.tools[0]._meta['openai/ui'].entrypoints, [{ type: 'statusline', resourceUri: uri }]);
+    const tree = i => JSON.parse(messages[i].result.contents[0].text);
+    const [heading, bar, percent, active, timer] = tree(2).children;
+    assert.equal(heading.children[0], 'Tasks 1/4');
+    assert.equal(bar.children[0].props.background, '#ecc94b');
+    assert.equal(bar.children[0].children[0], ' '.repeat(5));
+    assert.equal(bar.children[1].props.background, '#2d3748');
+    assert.deepEqual(bar.children[1].children[0], {
+      type: 'text', props: { color: '#718096' }, children: ['╱'.repeat(9)],
+    });
+    assert.equal(percent.children[0], '35%');
+    assert.deepEqual(active, { type: 'text', props: { color: '#ecc94b' }, children: ['● 驗證測試 2/5'] });
+    assert.match(timer, /^Working 1m\d+s$/);
+    assert.equal(tree(3).children[1].children.length, 1);
+    assert.equal(tree(3).children[2].children[0], '—');
+    assert.equal(tree(3).children[3].children[0], '● 探索未知範圍');
+    assert.equal(tree(4), 'Working…');
+    assert.equal(tree(5), null);
+    assert.equal(tree(6), null);
+  } finally {
+    const resolved = fs.realpathSync(temp);
+    assert.equal(path.dirname(resolved), fs.realpathSync(os.tmpdir()));
+    fs.rmSync(resolved, { recursive: true, force: true });
+  }
+});

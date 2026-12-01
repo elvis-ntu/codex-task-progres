@@ -1,0 +1,16 @@
+{
+  "name": "codex-task-progress-card",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "card": "node card-server.mjs",
+    "build:site": "esbuild site-worker.mjs --bundle --format=esm --platform=browser --loader:.html=text --loader:.txt=text --outfile=dist/server/index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "task-progress",
+  "version": "0.2.0",
+  "description": "Report verified milestones and counts inside the current Codex or ChatGPT conversation.",
+  "repository": "https://github.com/elvis-ntu/codex-task-progres",
+  "author": {
+    "name": "elvis-ntu"
+  },
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Task Progress",
+        "shortDescription": "Count milestones in chat",
+        "longDescription": "Follow multi-step work through its milestones and verified counts in the current conversation.",
+        "developerName": "elvis-ntu",
+        "category": "Productivity",
+        "defaultPrompt": "Use Task Progress to show milestones and verified counts as you work."
+      }
+    }
+  }
+}

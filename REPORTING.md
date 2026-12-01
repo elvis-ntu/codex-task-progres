@@ -2,10 +2,10 @@
 
 **English** · **[繁體中文](#繁體中文)**
 
-The panel can show task lists and counts that Codex reports through `progress.mjs`. Enable this for multi-step local work by adding the following to your Codex user `AGENTS.md` in `$env:CODEX_HOME` (default `~/.codex`). Replace the example path with the absolute path to this file.
+The custom CLI footer and the Windows panel can show task lists and counts that Codex reports through `progress.mjs`. For automatic reporting on multi-step local work, add the following to your Codex user `AGENTS.md` in `$env:CODEX_HOME` (default `~/.codex`). Replace the example path with the absolute path to this file.
 
 ```text
-Progress: For multi-step local work, follow C:/path/to/codex-task-progres/REPORTING.md to report countable milestones to the Windows Codex progress panel.
+Progress: For multi-step local work, follow C:/path/to/codex-task-progres/REPORTING.md to report countable milestones and retain the native plan when available.
 ```
 
 Start a new Codex conversation to pick up the guidance. Remove the line to stop prompting Codex for reports.
@@ -29,7 +29,7 @@ If the project already uses Codex's `update_plan`, keep using it. Add a ` [done/
 若想請 Codex 在多步驟的本機工作中回報細項進度，可把下面這行加到 Codex 使用者的 `AGENTS.md`。該檔案位於 `$env:CODEX_HOME` 指定的資料夾，預設為 `~/.codex`。請把範例路徑換成本檔案的絕對路徑。
 
 ```text
-Progress: 本機多步驟工作請依照 C:/path/to/codex-task-progres/REPORTING.md，將已完成與總工作量回報給 Windows Codex 進度面板。
+Progress: 本機多步驟工作請依照 C:/path/to/codex-task-progres/REPORTING.md 回報可計數的里程碑。有原生計畫時，也請保留原生計畫。
 ```
 
 新開的 Codex 對話會讀到這行指引。想停用主動回報時，移除這行即可。

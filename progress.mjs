@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { taskPercent } from './progress-math.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const sessions = path.join(process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), 'sessions');
@@ -127,14 +128,9 @@ export function summarize(turn, now = Date.now()) {
   let completed = 0;
   const finishedTimes = [];
   const rows = tasks.map(task => {
-    let percent = null;
+    const percent = taskPercent(task);
     let seconds = null;
-    if (task.status === 'pending') percent = 0;
-    if (task.status === 'in_progress' && task.count) {
-      percent = Math.min(99, Math.floor(100 * (task.count.done / task.count.total)));
-    }
     if (task.status === 'completed') {
-      percent = 100;
       completed++;
       if (task.started !== null) {
         seconds = Math.max(0, Math.floor((task.ended - task.started) / 1000));
@@ -224,7 +220,7 @@ function reportFile(thread, turn) {
   return path.join(reports, `${thread}_${turn}.jsonl`);
 }
 
-function observe(onlyId, cache) {
+export function observe(onlyId, cache) {
   const now = Date.now();
   const files = discover(onlyId);
   const days = 3 * 86400_000;

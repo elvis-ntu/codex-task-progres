@@ -2,7 +2,37 @@
 
 **English** · **[繁體中文](README.zh-TW.md)**
 
-> An unofficial community project for Codex on Windows.
+> An unofficial community project for Codex and ChatGPT.
+
+## Progress inside the conversation
+
+Task Progress shows verified milestones and counts while Codex or ChatGPT works. The CLI uses the original `solid` style, and the inline card uses the original glossy `candy` style. [Claude Code Task Progress](https://github.com/elvis-ntu/claude-code-task-progress)
+
+| Surface | Where progress appears |
+| --- | --- |
+| Codex CLI | The custom footer uses Claude's 14-cell solid bar, green and yellow fills, and gray diagonal hatching. The built-in `/statusline task-progress` shows completed milestones. |
+| ChatGPT desktop app | Local Codex shows milestones in its native task sidebar. Supported conversations can render the inline Candy card through MCP Apps. |
+| ChatGPT Chat or Work in a browser | The Candy card requires a connected HTTPS MCP server. The skill can post text checkpoints in conversations that support interim messages. |
+
+## Install for your Codex user
+
+For the custom footer, use Codex CLI 0.171.0 or newer and Node.js 20.12 or newer. Run from a checkout you intend to keep. These commands register the plugin and footer for your Codex user across repositories.
+
+```powershell
+$progressRoot = (Get-Location).Path
+codex plugin marketplace add $progressRoot
+codex plugin add task-progress@codex-task-progress
+codex mcp add task-progress -- node (Join-Path $progressRoot 'statusline.mjs')
+codex features enable tui_extensions_statusline
+```
+
+Restart Codex. In `/statusline`, select **Choose a status line provider**, then **Task Progress**. Codex saves the choice. To enable automatic milestone reporting in new local conversations, add the progress instruction to your user `AGENTS.md`. [Reporting setup](REPORTING.md) · [User-level setup details](docs/in-conversation.md#codex-cli-與桌面-app)
+
+## Preview the Candy card
+
+Run `npm ci` and `npm run card`, then open `http://127.0.0.1:8787/demo`. The CLI footer and MCP resource were verified locally. The hosted plugin backend reported an installation, while the ChatGPT web catalog returned “Plugin not found.” In-chat rendering on the web remains unverified. [Desktop and Web setup](docs/in-conversation.md#桌面與網頁的糖果卡片) · [Platform research](docs/platform-research.md)
+
+## Optional Windows floating panel
 
 A floating task progress panel for Codex, inspired by our [Claude Code Task Progress](https://github.com/elvis-ntu/claude-code-task-progress) project. Follow each task, see how long it has taken, and get an estimate of the time left. Drag the window near the prompt and leave it on top while you work.
 
@@ -18,14 +48,14 @@ A floating task progress panel for Codex, inspired by our [Claude Code Task Prog
 | `處理中` · `3m 30s` | Elapsed time for the current Codex turn. The moving highlight indicates activity. |
 | `置頂` | Toggle whether the panel stays above other windows. |
 
-## Features
+### Features
 
 - Per-task progress bars, completed task count, overall percentage, elapsed times, and an estimate of the time remaining.
 - A live turn timer while Codex works, including turns that have yet to report a task list.
 - Automatic tracking of a recent active local conversation, with a picker to stay on one conversation when several are running.
 - A fresh task list for each turn. The latest turn's results stay visible after it ends.
 
-## Install
+### Install the floating panel
 
 Requires Windows, Windows PowerShell 5.1, and Node.js 20.12 or later on `PATH`.
 
@@ -42,9 +72,9 @@ Double-click `Start-Codex-Progress.cmd` in the extracted folder or clone. You ca
 .\Start-Codex-Progress.cmd
 ```
 
-## Use it
+### Use the floating panel
 
-### 1. Try the demo
+#### Try the demo
 
 ```powershell
 .\Start-Codex-Progress.cmd -Demo
@@ -52,7 +82,7 @@ Double-click `Start-Codex-Progress.cmd` in the extracted folder or clone. You ca
 
 The demo opens the four sample tasks shown above. Close that window and launch again without `-Demo` to follow real work.
 
-### 2. Track real work
+#### Track real work
 
 Open the panel and start a multi-step task in the Codex desktop app or local CLI. The panel follows the most recently active local turn. Use the drop-down to track a specific conversation, or pass `-ThreadId` followed by its UUID at launch.
 
@@ -64,17 +94,17 @@ Open the panel and start a multi-step task in the Codex desktop app or local CLI
 
 To enable counted progress across future conversations, follow the [reporting setup](REPORTING.md). The panel itself is a separate Windows window and can be placed wherever it fits your workflow.
 
-### How progress is calculated
+#### How progress is calculated
 
 Pending tasks are `0%` and completed tasks are `100%`. An active task uses its reported `done ÷ total`, capped at `99%` until Codex reports completion. When its total is unavailable, the panel shows `—` and excludes that row from the overall average. Counts move when Codex reports them. The turn timer continues between updates.
 
 The remaining-time estimate uses the average duration of finished tasks with known timings, multiplied by the number of unfinished tasks. It first appears after a timed task completes.
 
-## Local data
+### Local data
 
 The watcher reads local Codex session logs under `$env:CODEX_HOME\sessions`, defaulting to `~/.codex/sessions`. The panel displays turn state, the project folder name, and task metadata. Explicit reports are stored on disk in `.reports/` inside the panel folder. The panel and reporter run locally without making network requests.
 
-## Troubleshooting
+### Troubleshooting
 
 - **The launcher closes without a window.** Check that `node --version` works in PowerShell. Run `powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .\Show-Progress.ps1 -Demo` from the project folder to see startup errors.
 - **The timer runs, but there are no tasks.** The current turn has yet to report a list. Ask Codex to use `update_plan` or set up the [local reporter](REPORTING.md) for counted tasks.

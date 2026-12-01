@@ -2,7 +2,37 @@
 
 **[English](README.md)** · **繁體中文**
 
-> 適用於 Windows 上的 Codex，為社群製作的非官方專案。
+> 適用於 Codex 與 ChatGPT 的非官方社群專案。
+
+## 在對話中顯示進度
+
+Task Progress 在 Codex 或 ChatGPT 工作期間顯示已驗證的里程碑與計數。CLI 採用 Claude 版的 `solid` 樣式，內嵌卡片採用原版的高光 `candy` 樣式。 [Claude Code 任務進度](https://github.com/elvis-ntu/claude-code-task-progress)
+
+| 介面 | 顯示位置 |
+| --- | --- |
+| Codex CLI | 自訂頁腳沿用 Claude 的 14 格綠黃色塊和深灰斜線底紋。原生 `/statusline task-progress` 顯示已完成階段數。 |
+| ChatGPT 桌面 App | 本機 Codex 在原生任務側欄顯示里程碑。支援 MCP Apps 的對話可內嵌糖果卡片。 |
+| ChatGPT 網頁的 Chat 或 Work | 糖果卡片需要可連線的 HTTPS MCP 服務。支援中途訊息的對話也可用文字回報里程碑。 |
+
+## 全域安裝到 Codex 使用者帳戶
+
+自訂頁腳需要 Codex CLI 0.171.0 和 Node.js 20.12 或更新版本。在會長期保留的 repo 根目錄執行。這些指令將外掛與自訂頁腳註冊到 Codex 使用者層級，各個專案都能使用。
+
+```powershell
+$progressRoot = (Get-Location).Path
+codex plugin marketplace add $progressRoot
+codex plugin add task-progress@codex-task-progress
+codex mcp add task-progress -- node (Join-Path $progressRoot 'statusline.mjs')
+codex features enable tui_extensions_statusline
+```
+
+重開 Codex，在 `/statusline` 選擇 **Choose a status line provider**，再選 **Task Progress**。Codex 會記住這個選擇。若要讓新的本機對話自動回報里程碑，請將進度指引加入使用者的 `AGENTS.md`。 [回報設定](REPORTING.md#繁體中文) · [全域安裝細節](docs/in-conversation.md#codex-cli-與桌面-app)
+
+## 預覽糖果卡片
+
+執行 `npm ci` 和 `npm run card`，再開啟 `http://127.0.0.1:8787/demo`。CLI 頁腳與 MCP 卡片資源已在本機驗證。雲端外掛後端回報已安裝，ChatGPT 網頁目錄回報「找不到外掛程式」。網頁對話內的卡片尚未驗證。 [桌面與網頁連線](docs/in-conversation.md#桌面與網頁的糖果卡片) · [跨平台查證](docs/platform-research.md)
+
+## 選用的 Windows 浮動面板
 
 延續我們的 [Claude Code 任務進度](https://github.com/elvis-ntu/claude-code-task-progress) 專案，在 Codex 工作時用浮動面板顯示每個任務的進度、用時，以及預估剩餘時間。面板可以置頂，拖到輸入框旁邊就能一邊工作一邊看進度。
 
@@ -18,14 +48,14 @@
 | `處理中` · `3m 30s` | Codex 本輪工作的經過時間。滑動亮條表示本輪仍在處理。 |
 | `置頂` | 切換面板是否顯示在其他視窗上方。 |
 
-## 功能
+### 功能
 
 - 每個任務各有進度條，面板會顯示完成數、整體百分比、各任務用時和預估剩餘時間。
 - Codex 一開始工作就會計時，即使這輪尚未回報任務清單。
 - 自動追蹤最近有活動的本機對話。多個對話並行時，可以用下拉選單固定追蹤其中一個。
 - 每輪工作使用自己的任務清單。本輪結束後，面板仍保留最後的結果供查看。
 
-## 安裝
+### 安裝浮動面板
 
 需要 Windows、Windows PowerShell 5.1，以及已加入 `PATH` 的 Node.js 20.12 或更新版本。
 
@@ -42,9 +72,9 @@ cd codex-task-progres
 .\Start-Codex-Progress.cmd
 ```
 
-## 使用
+### 使用浮動面板
 
-### 1. 先試示範畫面
+#### 先試示範畫面
 
 ```powershell
 .\Start-Codex-Progress.cmd -Demo
@@ -52,7 +82,7 @@ cd codex-task-progres
 
 這會開啟截圖中的四項範例任務。關掉示範視窗，移除 `-Demo` 再啟動，就能追蹤實際工作。
 
-### 2. 顯示實際進度
+#### 顯示實際進度
 
 開啟面板後，在 Codex 桌面版或本機 CLI 開始一項多步驟工作。面板預設會跟隨近期有活動的對話。也可以用下拉選單指定對話，或在啟動時用 `-ThreadId` 加上對話的 UUID。
 
@@ -64,17 +94,17 @@ cd codex-task-progres
 
 若想讓後續對話自動回報細項進度，請依照 [回報設定](REPORTING.md#繁體中文) 加入 Codex 個人指引。面板是獨立的 Windows 視窗，可移到方便查看的位置。
 
-### 進度怎麼算
+#### 進度怎麼算
 
 等待中的任務是 `0%`，已完成的任務是 `100%`。進行中的任務用「已完成數 ÷ 總數」計算，Codex 標記完成前最高顯示 `99%`。沒有已知總數的進行中任務顯示 `—`，整體百分比只平均有數值的任務。Codex 回報時，數值就會更新。兩次回報之間，底部計時仍會繼續。
 
 預估剩餘時間等於已量到用時的完成任務平均用時乘以未完成任務數。至少有一項已完成任務的用時可用時，面板才會顯示估算。
 
-## 本機資料
+### 本機資料
 
 面板讀取 `$env:CODEX_HOME\sessions` 下的本機 Codex 記錄，預設位置為 `~/.codex/sessions`。顯示資料包括回合狀態、專案資料夾名稱和任務資訊。主動回報的資料儲存在面板資料夾內的 `.reports/`。面板和回報工具都在本機執行，運作時不會連線到網路。
 
-## 問題排查
+### 問題排查
 
 - **啟動後沒有視窗。** 先確認 PowerShell 裡能執行 `node --version`。要查看啟動錯誤，可在專案資料夾執行 `powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .\Show-Progress.ps1 -Demo`。
 - **計時有走，卻沒有任務。** 這輪尚未回報清單。可以請 Codex 使用 `update_plan`，或設定[本機回報工具](REPORTING.md#繁體中文)取得可計數的進度。

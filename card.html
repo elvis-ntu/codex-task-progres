@@ -1,0 +1,176 @@
+<!doctype html>
+<!-- NOTICE -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task Progress</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 600 14px/1.3 system-ui, sans-serif; }
+  .panel { box-sizing: border-box; max-width: 758px; padding: 3px 14px 7px; background: #242424; color: #f4f4f4; }
+  .line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(32%, 216px)) 48px 124px;
+    gap: 10px;
+    align-items: center;
+    min-height: 27px;
+  }
+  .label { display: flex; min-width: 0; align-items: center; }
+  .symbol { flex: 0 0 37px; font-size: 16px; }
+  .name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .line.completed .name, .notes, .earlier { color: #a4a4a4; }
+  .notes, .earlier { font-weight: 400; }
+  .percent { font-size: 16px; font-weight: 700; }
+  .chart svg { display: block; width: 100%; }
+  @media (max-width: 600px) {
+    .line { grid-template-columns: minmax(0, 1fr) minmax(0, 32%) 40px 95px; gap: 7px; }
+    .symbol { flex-basis: 24px; }
+  }
+  @media (max-width: 425px) {
+    .panel { padding-inline: 9px; }
+    .line { grid-template-columns: minmax(0, 1fr) minmax(0, 36%) 35px; gap: 5px; }
+    .notes:not(:empty) { grid-column: 1 / -1; margin-left: 19px; padding-bottom: 3px; }
+    .symbol { flex-basis: 19px; }
+    .percent { font-size: 14px; }
+  }
+</style>
+<main class="panel" aria-label="Task Progress" hidden></main>
+<script>
+  'use strict';
+  const palette = /* THEME */ null;
+  const preview = /* PREVIEW */ null;
+  const panel = document.querySelector('.panel');
+  const symbols = { completed: '✓', in_progress: '●', pending: 'Ⅱ' };
+  let gradientId = 0;
+
+  function mix(hex, target, amount) {
+    return '#' + [1, 3, 5].map(offset => {
+      const component = parseInt(hex.slice(offset, offset + 2), 16);
+      return Math.round(component + (target - component) * amount).toString(16).padStart(2, '0');
+    }).join('');
+  }
+
+  function candy(percent, status) {
+    const color = palette[status];
+    const hi = mix(color, 255, 0.45);
+    const lo = mix(color, 0, 0.25);
+    const width = 154 * (percent ?? 0) / 100;
+    const gradient = 'fill-' + ++gradientId;
+    let icon;
+    if (status === 'completed') {
+      icon = '<path d="M6 4 H16 L21 10 L11 21 L1 10 Z" fill="' + color + '" stroke="' + lo + '" stroke-width="1.2"/>'
+        + '<path d="M1 10 H21 M6 4 L8 10 L11 21 M16 4 L14 10 L11 21" stroke="' + hi + '" stroke-width=".8" fill="none"/>';
+    } else if (status === 'in_progress') {
+      icon = '<path d="M13 1 L4 12 H10 L8 21 L19 9 H13 Z" fill="' + color + '" stroke="' + lo
+        + '" stroke-width="1.2" stroke-linejoin="round"/>';
+    } else {
+      const style = ' fill="' + color + '" stroke="' + lo + '" stroke-width="1.2"';
+      icon = '<rect x="4" y="3" width="5" height="16" rx="1.5"' + style + '/>'
+        + '<rect x="13" y="3" width="5" height="16" rx="1.5"' + style + '/>';
+    }
+    const fill = width > 0
+      ? '<rect x="24" y="3" width="' + width + '" height="16" rx="' + Math.min(8, width / 2) + '" fill="url(#' + gradient + ')"/>'
+        + (width > 10 ? '<rect x="28" y="5" width="' + (width - 8) + '" height="4" rx="2" fill="#fff" opacity=".4"/>' : '')
+      : '';
+    return '<svg viewBox="0 0 180 22" aria-hidden="true">'
+      + '<defs><linearGradient id="' + gradient + '" x1="0" y1="0" x2="0" y2="1">'
+      + '<stop offset="0" stop-color="' + hi + '"/><stop offset=".55" stop-color="' + color
+      + '"/><stop offset="1" stop-color="' + lo + '"/></linearGradient></defs>'
+      + '<rect x="24" y="3" width="154" height="16" rx="8" fill="#9aa0aa" stroke="#6b7280" stroke-width="1"/>'
+      + fill + icon + '</svg>';
+  }
+
+  function element(tag, className, text) {
+    const value = document.createElement(tag);
+    value.className = className;
+    if (text !== undefined) value.textContent = text;
+    return value;
+  }
+
+  function row({ title, percent, status = 'in_progress', notes, kind = '', symbol }) {
+    const line = element('div', 'line ' + kind);
+    const label = element('div', 'label');
+    if (symbol) {
+      const indicator = element('span', 'symbol', symbol);
+      indicator.style.color = palette[status];
+      indicator.setAttribute('aria-hidden', 'true');
+      label.append(indicator);
+    }
+    const name = element('span', 'name', title);
+    name.title = title;
+    label.append(name);
+    const chart = element('div', 'chart');
+    chart.innerHTML = kind === 'working'
+      ? '<svg viewBox="0 0 180 22" aria-hidden="true"><rect x="1" y="7" width="178" height="8" rx="4" fill="none" stroke="'
+        + palette.pending + '" stroke-width="1.5" stroke-dasharray="3 3"/><rect x="66" y="5" width="48" height="12" rx="6" fill="'
+        + palette.in_progress + '"/></svg>'
+      : candy(percent, status);
+    line.append(label, chart, element('span', 'percent', percent === null ? '—' : percent + '%'), element('span', 'notes', notes));
+    return line;
+  }
+
+  function render(view) {
+    if (!Array.isArray(view?.rows) || !view.rows.length) return;
+    const zh = view.language === 'zh-TW';
+    document.documentElement.lang = zh ? 'zh-TW' : 'en';
+    panel.setAttribute('aria-label', zh ? '任務進度' : 'Task Progress');
+    const percent = number(view.percent);
+    const total = view.rows.length;
+    const heading = row({
+      title: (zh ? '任務進度 ' : 'Tasks ') + view.completed + '/' + total, percent,
+      status: percent === 100 ? 'completed' : 'in_progress',
+      notes: view.eta ? (zh ? '預估剩餘 ~' + view.eta : '~' + view.eta + ' left') : '',
+    });
+    panel.replaceChildren(heading);
+    if (total > 6) {
+      panel.append(element('div', 'earlier', zh ? '… 前面還有 ' + (total - 6) + ' 個任務' : '… ' + (total - 6) + ' earlier tasks'));
+    }
+    for (const task of view.rows.slice(-6)) {
+      const status = Object.hasOwn(symbols, task.status) ? task.status : 'pending';
+      const note = [];
+      if (status === 'in_progress' && task.count) note.push(task.count);
+      if (status === 'in_progress' && task.duration) note.push(zh ? '已 ' + task.duration : task.duration + ' so far');
+      if (status === 'completed' && task.duration) note.push((zh ? '用 ' : 'took ') + task.duration);
+      panel.append(row({
+        title: task.title, status, kind: status, symbol: symbols[status], percent: number(task.percent),
+        notes: note.join(' · '),
+      }));
+    }
+    if (view.running && view.elapsed) {
+      panel.append(row({ title: zh ? '處理中' : 'Working', kind: 'working', symbol: '◐',
+        percent: null, notes: zh ? '已 ' + view.elapsed : view.elapsed + ' elapsed' }));
+    } else if (view.status === 'interrupted') {
+      panel.append(element('div', 'earlier', zh ? '已中斷' : 'Interrupted'));
+    }
+    panel.hidden = false;
+  }
+
+  function number(percent) {
+    return Number.isFinite(percent) && percent >= 0 && percent <= 100 ? percent : null;
+  }
+
+  if (preview) render(preview);
+
+  if (window.parent !== window) {
+    const send = (method, params, id) => {
+      const message = { jsonrpc: '2.0', method, params };
+      if (id !== undefined) message.id = id;
+      window.parent.postMessage(message, '*');
+    };
+    window.addEventListener('message', event => {
+      if (event.source !== window.parent || event.data?.jsonrpc !== '2.0') return;
+      if (event.data.id === 1 && event.data.result) send('ui/notifications/initialized', {});
+      if (event.data.method === 'ui/notifications/tool-result') render(event.data.params?.structuredContent);
+    });
+    new ResizeObserver(() => {
+      if (!panel.hidden) send('ui/notifications/size-changed', {
+        width: document.documentElement.clientWidth,
+        height: panel.offsetHeight,
+      });
+    }).observe(panel);
+    send('ui/initialize', {
+      appInfo: { name: 'Task Progress', version: '0.2.0' }, appCapabilities: {}, protocolVersion: '2026-01-26',
+    }, 1);
+  }
+</script>
+</html>
