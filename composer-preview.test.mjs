@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { createInterface } from 'node:readline';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const script = fileURLToPath(new URL('./composer-preview.mjs', import.meta.url));
+const thread = '33333333-3333-3333-3333-333333333333';
+const other = '44444444-4444-4444-4444-444444444444';
+const firstTurn = '11111111-1111-1111-1111-111111111111';
+const secondTurn = '22222222-2222-2222-2222-222222222222';
+
+test('the local composer preview tracks one thread through the turn lifecycle', { timeout: 10000 }, async t => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-composer-test-'));
+  const sessions = path.join(temp, 'sessions');
+  fs.mkdirSync(sessions);
+  const server = spawn(process.execPath, [script, thread], {
+    env: { ...process.env, CODEX_HOME: temp, PORT: '0' },
+    windowsHide: true,
+  });
+  const closed = once(server, 'close');
+  const stdout = createInterface({ input: server.stdout });
+  let stderr = '';
+  server.stderr.setEncoding('utf8').on('data', data => { stderr += data; });
+  t.after(async () => {
+    server.kill();
+    await closed;
+    const resolved = fs.realpathSync(temp);
+    assert.equal(path.dirname(resolved), fs.realpathSync(os.tmpdir()));
+    fs.rmSync(resolved, { recursive: true, force: true });
+    assert.equal(stderr, '');
+  });
+  const address = await Promise.race([
+    once(stdout, 'line').then(([line]) => line.trim()),
+    closed.then(() => { throw Error('Composer preview exited: ' + stderr); }),
+  ]);
+  assert.match(address, /^http:\/\/127\.0\.0\.1:\d+$/);
+  assert.equal((await fetch(address)).status, 200);
+  const mathModule = await fetch(address + '/progress-math.mjs');
+  assert.equal(mathModule.status, 200);
+  assert.match(mathModule.headers.get('content-type'), /text\/javascript/);
+  assert.match(await mathModule.text(), /export function taskPercent/);
+  assert.equal((await fetch(address + '/mcp')).status, 404);
+  assert.equal((await fetch(address + '/progress', { method: 'POST' })).status, 405);
+  const otherHost = await new Promise((resolve, reject) => {
+    http.get(address + '/progress', { headers: { Host: 'external.example' } }, response => {
+      response.resume();
+      resolve(response.statusCode);
+    }).on('error', reject);
+  });
+  assert.equal(otherHost, 403);
+  const progress = async () => (await fetch(address + '/progress')).json();
+  assert.equal(await progress(), null);
+  const now = Date.now();
+  function append(payload, timestamp, id = thread) {
+    const record = { type: 'event_msg', timestamp: new Date(timestamp).toISOString(), payload };
+    fs.appendFileSync(path.join(sessions, 'rollout-test-' + id + '.jsonl'), JSON.stringify(record) + '\n');
+  }
+  append({ type: 'task_started', turn_id: firstTurn }, now - 7000, other);
+  assert.equal(await progress(), null);
+  append({ type: 'task_started', turn_id: firstTurn }, now - 6000);
+  const work = await progress();
+  assert.equal(work.status, 'running');
+  assert.ok(work.elapsed >= 6);
+  assert.deepEqual(work.tasks, []);
+  append({ type: 'plan_update', plan: [
+    { step: '檢查 [2/2]', status: 'completed' }, { step: '驗證 [1/3]', status: 'in_progress' },
+  ] }, now - 5000);
+  const planned = await progress();
+  assert.equal(planned.completed, 1);
+  assert.equal(planned.percent, 67);
+  assert.deepEqual(planned.tasks[1].count, { done: 1, total: 3 });
+  assert.equal('id' in planned || 'project' in planned, false);
+  append({ type: 'task_complete', turn_id: firstTurn }, now - 3000);
+  const ended = await progress();
+  assert.equal(ended.status, 'ended');
+  assert.equal(ended.elapsed, 3);
+  assert.deepEqual(await progress(), ended);
+  append({ type: 'task_started', turn_id: secondTurn }, now);
+  const reset = await progress();
+  assert.equal(reset.status, 'running');
+  assert.equal(reset.turnId, secondTurn);
+  assert.deepEqual(reset.tasks, []);
+  assert.equal(reset.percent, null);
+});

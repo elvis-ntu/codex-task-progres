@@ -1,4 +1,5 @@
 import { createInterface } from 'node:readline';
+import { parentPort, Worker } from 'node:worker_threads';
 import { observe } from './progress.mjs';
 import { colors, duration } from './progress-theme.mjs';
 
@@ -13,68 +14,163 @@ const tool = {
 };
 const sessionId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const activeStates = new Set(['working', 'thinking', 'waiting']);
-const icons = { completed: '✓', in_progress: '●', pending: '⏸' };
-const cache = new Map();
+const taskStates = { completed: '✓', in_progress: '●', pending: '○' };
+const compact = process.env.CODEX_TASK_PROGRESS_LAYOUT === 'compact';
+const threads = new Map();
+let worker;
 
-function text(value, props = {}) {
+function startWorker() {
+  const child = new Worker(new URL(import.meta.url));
+  child.on('message', ({ id, view, error }) => {
+    const entry = threads.get(id);
+    if (error) console.error(error);
+    else entry.view = view;
+    entry.finish();
+    entry.finish = null;
+  });
+  child.on('error', error => console.error(error.message));
+  child.on('exit', () => {
+    worker = undefined;
+    for (const entry of threads.values()) {
+      entry.finish?.();
+      entry.finish = null;
+    }
+  });
+  return child;
+}
+
+async function observeThread(id) {
+  let entry = threads.get(id);
+  if (!entry) {
+    entry = {};
+    threads.set(id, entry);
+  }
+  if (!entry.finish) {
+    worker ??= startWorker();
+    entry.pending = new Promise(resolve => { entry.finish = resolve; });
+    worker.postMessage(id);
+  }
+  // Reserve most of the host's one-second read deadline even if a cold rollout scan stalls.
+  let timeout;
+  try {
+    await Promise.race([entry.pending, new Promise(resolve => { timeout = setTimeout(resolve, 150); })]);
+    return entry;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function secondsBetween(start, end) {
+  return Math.max(0, Math.floor((end - start) / 1000));
+}
+
+function currentProgress(entry, agent, now) {
+  const { view } = entry;
+  // MCP initialization can temporarily mask an already active turn.
+  const active = activeStates.has(agent) || (agent === 'starting' && entry.active);
+  if (active && !entry.active) {
+    entry.run = {
+      startedAt: now,
+      since: entry.lastReadyAt ?? now,
+      previousTurnId: entry.run?.local?.turnId ??
+        (entry.displayed?.status === 'running' ? undefined : entry.displayed?.turnId),
+    };
+  }
+  const { run } = entry;
+  if (!active) {
+    entry.lastReadyAt = now;
+    if (entry.active) run.stoppedAt = now;
+  }
+  entry.active = active;
+
+  if (run && view && view.turnId !== run.previousTurnId &&
+      (view.turnId === run.local?.turnId ||
+       (view.status === 'running' ? !view.stale : view.endedAt >= run.since))) {
+    run.local = view;
+  }
+  const latest = run ? run.local : view;
+  entry.displayed = latest ?? null;
+
+  if (latest && latest.status !== 'running') {
+    const label = latest.status === 'interrupted' ? 'Interrupted' : latest.failed ? 'Turn failed' : 'Turn ended';
+    return { ...latest, label };
+  }
+  if (!latest && !run) return null;
+
+  const startedAt = latest?.startedAt ?? run.startedAt;
+  const clock = active ? now : run?.stoppedAt ?? latest?.touched ?? now;
+  const elapsed = secondsBetween(startedAt, clock);
+  const tasks = (latest?.tasks ?? []).map(task => {
+    if (task.status !== 'in_progress' || task.seconds === null) return task;
+    return { ...task, seconds: Math.max(0, task.seconds + elapsed - latest.elapsed) };
+  });
+  return {
+    ...latest,
+    tasks,
+    elapsed,
+    label: active ? (agent === 'waiting' ? 'Waiting' : 'Working') : 'Turn stopped',
+    eta: active ? latest?.eta ?? null : null,
+  };
+}
+
+function text(value, props) {
   return { type: 'text', props, children: [value] };
 }
 
 function bar(percent) {
   const width = 14;
-  const filled = Math.round((percent / 100) * width);
-  const spans = [];
-  if (filled > 0) {
-    const background = colors[percent === 100 ? 'completed' : 'in_progress'];
-    spans.push({ type: 'row', props: { gap: 0, background }, children: [' '.repeat(filled)] });
-  }
-  if (filled < width) {
-    spans.push({ type: 'row', props: { gap: 0, background: colors.track },
-      children: [text('╱'.repeat(width - filled), { color: colors.pending })] });
-  }
-  return { type: 'row', props: { gap: 0, wrap: 'nowrap' }, children: spans };
+  const filled = percent === 100 ? width : Math.min(width - 1, Math.round(percent / 100 * width));
+  return [
+    text('█'.repeat(filled), { color: colors[percent === 100 ? 'completed' : 'in_progress'] }),
+    text('╱'.repeat(width - filled), { color: colors.pending }),
+  ].filter(part => part.children[0]);
 }
 
-function render(thread) {
+function taskText(task, limit, nonbreaking = false) {
+  const title = [...task.title.replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\s+/gu, ' ').trim()];
+  const short = title.length > limit ? title.slice(0, limit - 1).join('') + '…' : title.join('');
+  const count = task.count ? ` ${task.count.done}/${task.count.total}` : '';
+  const time = task.seconds === null ? '' : ` ${duration(task.seconds)}`;
+  const value = `${taskStates[task.status]} ${short || 'Task'}${count}${time}`;
+  return text(nonbreaking ? value.replaceAll(' ', '\u00a0') : value, { color: colors[task.status] });
+}
+
+function progressTree(view) {
+  if (!view) return null;
+  const summary = [text(`${view.label} ${duration(view.elapsed)}`.replaceAll(' ', '\u00a0'), { weight: 'bold' })];
+  if (!view.tasks.length) return { type: 'text', children: summary };
+  const separator = '\u00a0·\u00a0';
+  const percent = view.hasUnknown ? null : view.percent;
+  const focus = view.tasks.find(task => task.status === 'in_progress') ??
+    view.tasks.find(task => task.status === 'pending') ?? view.tasks.at(-1);
+
+  // Keep the timer and counts first when the composer only has room for one row.
+  summary.push(separator, text(`Tasks\u00a0${view.completed}/${view.tasks.length}`, { weight: 'bold' }));
+  if (percent !== null) {
+    summary.push(separator, text(`${percent}%`, { weight: 'bold' }));
+  }
+  summary.push(separator, taskText(focus, 24, true));
+  if (percent !== null) summary.push(separator, ...bar(percent));
+  if (view.eta !== null) summary.push(separator, `~${duration(view.eta)}\u00a0left`);
+
+  if (!compact) {
+    const details = view.tasks.filter(task => task !== focus);
+    const limit = 32;
+    for (const [index, task] of details.slice(0, limit).entries()) {
+      summary.push(index === 0 ? '\n' : ' · ', taskText(task, 32, true));
+    }
+    if (details.length > limit) summary.push(` · +${details.length - limit} more`);
+  }
+  return { type: 'text', children: summary };
+}
+
+async function render(thread) {
   if (typeof thread?.id !== 'string' || !sessionId.test(thread.id)) return null;
-  const [view] = observe(thread.id.toLowerCase(), cache);
-  const active = activeStates.has(thread.agent?.state);
-  if (!view || (view.stale && !active) || (active && view.status !== 'running')) {
-    return active ? 'Working…' : null;
-  }
-
-  const pieces = [];
-  if (view.tasks.length) {
-    pieces.push(text(`Tasks ${view.completed}/${view.tasks.length}`, { weight: 'bold' }));
-    if (!view.hasUnknown && view.percent !== null) {
-      pieces.push(bar(view.percent), text(`${view.percent}%`, { weight: 'bold' }));
-    } else {
-      pieces.push(bar(0), text('—', { weight: 'bold' }));
-    }
-    const step = view.tasks.find(task => task.status === 'in_progress') ??
-      view.tasks.find(task => task.status === 'pending');
-    if (step && active && view.status === 'running') {
-      const characters = [...step.title.replace(/[\p{Cc}\p{Cf}]/gu, '').trim()];
-      const title = characters.length > 24 ? `${characters.slice(0, 23).join('')}…` : characters.join('');
-      if (title) {
-        const count = step.count ? ` ${step.count.done}/${step.count.total}` : '';
-        pieces.push(text(`${icons[step.status]} ${title}${count}`, { color: colors[step.status] }));
-      }
-    } else if (view.completed === view.tasks.length) {
-      pieces.push(text('✓ All done', { color: colors.completed }));
-    }
-  }
-  if (view.status === 'running' && active) {
-    pieces.push(`${thread.agent.state === 'waiting' ? 'Waiting' : 'Working'} ${duration(view.elapsed)}`);
-  }
-  if (view.status === 'interrupted' || (view.tasks.length && view.status === 'ended')) {
-    pieces.push(`${view.status === 'interrupted' ? 'Interrupted' : 'Turn ended'} · ${duration(view.elapsed)}`);
-  }
-  if (view.eta !== null && active) pieces.push(`~${duration(view.eta)} left`);
-  return pieces.length ? { type: 'row', props: { gap: 1, wrap: 'wrap' }, children: pieces } : null;
+  const entry = await observeThread(thread.id.toLowerCase());
+  return progressTree(currentProgress(entry, thread.agent?.state, Date.now()));
 }
 
-function respond(method, params) {
+async function respond(method, params) {
   switch (method) {
     case 'initialize':
       return {
@@ -92,7 +188,7 @@ function respond(method, params) {
     case 'resources/read': {
       if (params?.uri !== resource.uri) throw new RpcError(-32602, 'Unknown resource URI');
       const thread = params._meta?.['com.openai/codex-statusline-state']?.thread;
-      return { contents: [{ uri: resource.uri, mimeType: resource.mimeType, text: JSON.stringify(render(thread)) }] };
+      return { contents: [{ uri: resource.uri, mimeType: resource.mimeType, text: JSON.stringify(await render(thread)) }] };
     }
     default: throw new RpcError(-32601, 'Method not found');
   }
@@ -105,25 +201,45 @@ class RpcError extends Error {
   }
 }
 
-const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
-for await (const line of input) {
-  let id = null;
-  let payload;
+async function serve() {
+  const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
   try {
-    let request;
-    try { request = JSON.parse(line); }
-    catch { throw new RpcError(-32700, 'Parse error'); }
-    if (request?.jsonrpc !== '2.0' || typeof request.method !== 'string') {
-      throw new RpcError(-32600, 'Invalid request');
+    for await (const line of input) {
+      let id = null;
+      let payload;
+      try {
+        let request;
+        try { request = JSON.parse(line); }
+        catch { throw new RpcError(-32700, 'Parse error'); }
+        if (request?.jsonrpc !== '2.0' || typeof request.method !== 'string') {
+          throw new RpcError(-32600, 'Invalid request');
+        }
+        if (!Object.hasOwn(request, 'id')) continue;
+        id = request.id;
+        payload = { result: await respond(request.method, request.params) };
+      } catch (error) {
+        if (!(error instanceof RpcError)) console.error(error.message);
+        payload = error instanceof RpcError
+          ? { error: { code: error.code, message: error.message } }
+          : { error: { code: -32603, message: 'Internal error' } };
+      }
+      process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', id, ...payload })}\n`);
     }
-    if (!Object.hasOwn(request, 'id')) continue;
-    id = request.id;
-    payload = { result: respond(request.method, request.params) };
-  } catch (error) {
-    if (!(error instanceof RpcError)) console.error(error.message);
-    payload = error instanceof RpcError
-      ? { error: { code: error.code, message: error.message } }
-      : { error: { code: -32603, message: 'Internal error' } };
+  } finally {
+    await worker?.terminate();
   }
-  process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', id, ...payload })}\n`);
+}
+
+if (parentPort) {
+  const cache = new Map();
+  parentPort.on('message', id => {
+    try {
+      const [view = null] = observe(id, cache);
+      parentPort.postMessage({ id, view });
+    } catch (error) {
+      parentPort.postMessage({ id, error: error.message });
+    }
+  });
+} else {
+  await serve();
 }

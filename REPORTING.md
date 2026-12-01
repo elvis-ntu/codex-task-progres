@@ -2,7 +2,7 @@
 
 **English** · **[繁體中文](#繁體中文)**
 
-The custom CLI footer and the Windows panel can show task lists and counts that Codex reports through `progress.mjs`. For automatic reporting on multi-step local work, add the following to your Codex user `AGENTS.md` in `$env:CODEX_HOME` (default `~/.codex`). Replace the example path with the absolute path to this file.
+The custom CLI footer and the Windows panel can show task lists and counts that Codex reports through `progress.mjs`. In local Codex, use the reporter and native plan for checkpoints. Use an inline card when the user explicitly asks for a snapshot in the chat. For automatic reporting on multi-step local work, add the following to your Codex user `AGENTS.md` in `$env:CODEX_HOME` (default `~/.codex`). Replace the example path with the absolute path to this file.
 
 ```text
 Progress: For multi-step local work, follow C:/path/to/codex-task-progres/REPORTING.md to report countable milestones and retain the native plan when available.
@@ -20,13 +20,13 @@ node $reporter report in_progress 'Check input files' 0/3 pending 'Build the res
 node $reporter report completed 'Check input files' in_progress 'Build the result' 1/4
 ```
 
-Give each task a short title. Updates merge by title within the turn. Use the same title when reporting completed files or checks. An `in_progress` task needs `done/total`. An indivisible task starts at `0/1` and becomes `completed` when verified. Group reports with regular shell work at meaningful milestones. Use `report --reset` before a replacement list if the task plan changes substantially within the turn.
+Give each task a short title. Updates merge by title within the turn. Use the same title when reporting completed files or checks. An `in_progress` task needs `done/total`. If a completed task includes a count, report the full verified count. An indivisible task starts at `0/1` and becomes `completed` when verified. Group reports with regular shell work at meaningful milestones. Use `report --reset` before a replacement list if the task plan changes substantially within the turn.
 
 If the project already uses Codex's `update_plan`, keep using it. Add a ` [done/total]` suffix to an active step when reporting a known count and relying on the native plan. If the reporter is unavailable, continue with normal Codex updates.
 
 ## 繁體中文
 
-若想請 Codex 在多步驟的本機工作中回報細項進度，可把下面這行加到 Codex 使用者的 `AGENTS.md`。該檔案位於 `$env:CODEX_HOME` 指定的資料夾，預設為 `~/.codex`。請把範例路徑換成本檔案的絕對路徑。
+本機 Codex 透過回報程式和原生計畫更新進度。使用者明確要求在聊天中顯示快照時才使用內嵌卡片。若要啟用多步驟工作的細項回報，可把下面這行加到 Codex 使用者的 `AGENTS.md`。該檔案位於 `$env:CODEX_HOME` 指定的資料夾，預設為 `~/.codex`。請把範例路徑換成本檔案的絕對路徑。
 
 ```text
 Progress: 本機多步驟工作請依照 C:/path/to/codex-task-progres/REPORTING.md 回報可計數的里程碑。有原生計畫時，也請保留原生計畫。
@@ -44,6 +44,6 @@ node $reporter report in_progress '檢查輸入檔案' 0/3 pending '建立成果
 node $reporter report completed '檢查輸入檔案' in_progress '建立成果' 1/4
 ```
 
-同一輪的回報會依任務標題合併，更新時請沿用原本的標題。進行中任務 (`in_progress`) 須有「已完成數/總數」，例如已檢查的檔案數。不能再細分的任務可從 `0/1` 開始，驗證後改成 `completed`。在有實際進展時回報，並盡量與原有的 shell 操作一起執行。如果同一輪內需要更換整份清單，可在 `report` 後加上 `--reset` 再傳新清單。
+同一輪的回報會依任務標題合併，更新時請沿用原本的標題。進行中任務 (`in_progress`) 須有「已完成數/總數」，例如已檢查的檔案數。若完成的任務附帶計數，請回報已驗證的完整數量。不能再細分的任務可從 `0/1` 開始，驗證後改成 `completed`。在有實際進展時回報，並盡量與原有的 shell 操作一起執行。如果同一輪內需要更換整份清單，可在 `report` 後加上 `--reset` 再傳新清單。
 
 原本使用 Codex `update_plan` 的專案可以照常使用。如果只靠內建計畫回報，在進行中的任務標題末尾加 ` [已完成數/總數]` 即可帶入可計數進度。回報程式無法使用時，照常以 Codex 的方式更新進度即可。

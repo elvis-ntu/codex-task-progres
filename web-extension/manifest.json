@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "name": "Task Progress — Composer Panel",
+  "version": "0.1.0",
+  "description": "An opt-in persistent progress panel for paired ChatGPT conversations; no conversation scraping.",
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://127.0.0.1/*"
+  ],
+  "action": {
+    "default_title": "Task Progress settings",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.mjs",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "composer-progress.css",
+        "dock.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "composer-progress.mjs",
+        "progress-theme.mjs",
+        "progress-math.mjs",
+        "thread.mjs",
+        "dock.mjs"
+      ],
+      "matches": [
+        "https://chatgpt.com/*"
+      ]
+    }
+  ]
+}

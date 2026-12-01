@@ -10,8 +10,8 @@ Task Progress 在 Codex 或 ChatGPT 工作期間顯示已驗證的里程碑與�
 
 | 介面 | 顯示位置 |
 | --- | --- |
-| Codex CLI | 自訂頁腳沿用 Claude 的 14 格綠黃色塊和深灰斜線底紋。原生 `/statusline task-progress` 顯示已完成階段數。 |
-| ChatGPT 桌面 App | 本機 Codex 在原生任務側欄顯示里程碑。支援 MCP Apps 的對話可內嵌糖果卡片。 |
+| Codex CLI | 自訂頁腳固定在輸入框下方，顯示即時計時、實測進度條，以及版面容得下的任務明細。原生 `/statusline task-progress` 顯示已完成階段數。 |
+| ChatGPT 桌面 App（Windows） | Windows 進度視窗可置頂、跟隨指定的桌面視窗，並顯示所選本機對話的進度。 |
 | ChatGPT 網頁的 Chat 或 Work | 糖果卡片需要可連線的 HTTPS MCP 服務。支援中途訊息的對話也可用文字回報里程碑。 |
 
 ## 全域安裝到 Codex 使用者帳戶
@@ -28,13 +28,31 @@ codex features enable tui_extensions_statusline
 
 重開 Codex，在 `/statusline` 選擇 **Choose a status line provider**，再選 **Task Progress**。Codex 會記住這個選擇。若要讓新的本機對話自動回報里程碑，請將進度指引加入使用者的 `AGENTS.md`。 [回報設定](REPORTING.md#繁體中文) · [全域安裝細節](docs/in-conversation.md#codex-cli-與桌面-app)
 
+### CLI 頁腳的顯示方式
+
+Codex 開始工作就會計時，即使尚未建立任務。第一列顯示總用時、已完成的里程碑數、可計算的整體百分比，以及目前或最相關的任務。版面有空間時，下方會顯示其他任務。各任務會顯示狀態，以及已回報的完成數／總數和量到的用時。
+
+本輪結束後，頁腳保留最後的任務與停止的計時。同一對話開始新一輪時，頁腳會重置。`100%` 只在所有里程碑都已完成時顯示。若有進行中的任務尚無總數，頁腳會省略整體百分比和進度條。
+
+Codex 0.172.0 的頁腳支援多列，實際可用列數由宿主分配。版面較小時可能只剩一列，宿主的互動畫面也可能遮住頁腳。第一列即是精簡摘要。若偏好只顯示摘要，可在既有的 `[mcp_servers.task-progress.env]` 設定表加入 `CODEX_TASK_PROGRESS_LAYOUT = "compact"`，再重開 Codex。完整清單可用 `node progress.mjs snapshot <thread-id>` 查看。 [CLI 行為與驗證](docs/platform-research.md#codex-cli)
+
+執行 `node --test progress.test.mjs` 可測試提供者及回報程式。
+
+## 輸入框上方的進度元件
+
+`mountComposerProgress(composer)` 會在呼叫端管理的對話頁面中，把一個進度區放到輸入框正上方。對話歷史與輸入區應分開排版，讓歷史可單獨捲動。載入 `composer-progress.css` 後，用 `update(snapshot)` 傳入 `observe()` 的目前回合快照，離開對話時呼叫 `dispose()`。
+
+本機開發可執行 `node composer-preview.mjs <本機對話 UUID>`，再開啟命令印出的本機網址。唯讀預覽會讀取指定對話的真實回合紀錄，以及這份專案目錄存放的回報。已有 Playwright 和 Chromium 的環境可執行 `node composer-progress.browser.mjs`，驗證捲動和回合切換。官方 Codex 桌面 App 仍需提供輸入區掛載點才能使用此元件。 [桌面整合狀態](docs/platform-research.md#輸入框正上方的常駐進度)
+
 ## 預覽糖果卡片
 
-執行 `npm ci` 和 `npm run card`，再開啟 `http://127.0.0.1:8787/demo`。CLI 頁腳與 MCP 卡片資源已在本機驗證。雲端外掛後端回報已安裝，ChatGPT 網頁目錄回報「找不到外掛程式」。網頁對話內的卡片尚未驗證。 [桌面與網頁連線](docs/in-conversation.md#桌面與網頁的糖果卡片) · [跨平台查證](docs/platform-research.md)
+糖果卡片是隨對話捲動的快照，僅在使用者明確要求時回報。
 
-## 選用的 Windows 浮動面板
+執行 `npm ci` 和 `npm run card`，再開啟 `http://127.0.0.1:8787/demo`。雲端外掛後端回報已安裝，ChatGPT 網頁目錄回報「找不到外掛程式」。網頁對話內的卡片尚未驗證。 [桌面與網頁連線](docs/in-conversation.md#桌面與網頁的糖果卡片) · [跨平台查證](docs/platform-research.md)
 
-延續我們的 [Claude Code 任務進度](https://github.com/elvis-ntu/claude-code-task-progress) 專案，在 Codex 工作時用浮動面板顯示每個任務的進度、用時，以及預估剩餘時間。面板可以置頂，拖到輸入框旁邊就能一邊工作一邊看進度。
+## Windows 桌面進度視窗
+
+桌面版可用獨立的 Windows 視窗持續顯示本機 Codex 的進度。面板可以置頂，或跟隨選定的視窗一起移動。官方桌面 App 的原生掛載需求另由 [openai/codex #64925](https://github.com/openai/codex/issues/64925) 追蹤。
 
 ![Windows 上的 Codex 任務進度示範。四項任務已完成一項，整體進度為 40%，進行中的任務已完成 3/5。](docs/desktop-demo.png)
 
@@ -72,6 +90,8 @@ cd codex-task-progres
 .\Start-Codex-Progress.cmd
 ```
 
+若要讓面板跟隨 Codex，點 **跟隨視窗** 後切回 Codex，再拖曳進度視窗的標題列，把它放到輸入框上方或旁邊。面板會跟著選定的視窗移動，切換到其他程式或最小化時會隱藏。重新開啟面板後可再選一次目標視窗，載入上次保存的間距。
+
 ### 使用浮動面板
 
 #### 先試示範畫面
@@ -84,7 +104,7 @@ cd codex-task-progres
 
 #### 顯示實際進度
 
-開啟面板後，在 Codex 桌面版或本機 CLI 開始一項多步驟工作。面板預設會跟隨近期有活動的對話。也可以用下拉選單指定對話，或在啟動時用 `-ThreadId` 加上對話的 UUID。
+開啟面板後，在 Codex 桌面版開始工作。面板預設會跟隨近期有活動的本機對話。可以用下拉選單鎖定特定對話，或啟動時用 `-ThreadId` 加上對話的 UUID。
 
 | 資料來源 | 面板顯示什麼 |
 | --- | --- |
@@ -96,7 +116,7 @@ cd codex-task-progres
 
 #### 進度怎麼算
 
-等待中的任務是 `0%`，已完成的任務是 `100%`。進行中的任務用「已完成數 ÷ 總數」計算，Codex 標記完成前最高顯示 `99%`。沒有已知總數的進行中任務顯示 `—`，整體百分比只平均有數值的任務。Codex 回報時，數值就會更新。兩次回報之間，底部計時仍會繼續。
+等待中的任務是 `0%`，已完成的任務是 `100%`。進行中的任務用「已完成數 ÷ 總數」計算，Codex 標記完成前最高顯示 `99%`。有進行中任務的總數仍未知時，面板會顯示狀態和用時，等總數確認後再顯示整體百分比。
 
 預估剩餘時間等於已量到用時的完成任務平均用時乘以未完成任務數。至少有一項已完成任務的用時可用時，面板才會顯示估算。
 
@@ -111,4 +131,8 @@ cd codex-task-progres
 - **顯示的是另一個對話。** 用下拉選單選擇要追蹤的對話。選單會顯示專案資料夾名稱和本機對話 ID 的前八個字元。
 - **找不到遠端或雲端工作的進度。** 這台 Windows 電腦上需要有對應的工作階段記錄。
 
-面板與啟動程式已在 Windows 11 驗證。使用本機 Codex CLI 時，面板也從本機工作階段記錄讀取進度。
+在 Windows 執行 `./Panel-Placement.test.ps1` 可驗證面板定位的計算。CLI 的常駐頁腳以 `/statusline` 設定，會在同一個終端內使用。
+
+## 網頁版常駐進度面板（實驗性）
+
+另提供 Chrome/Edge 擴充套件及配對 MCP 回報服務，將單一進度元件掛於網頁輸入框旁，不插入重複對話卡片。這不等同於官方桌面 App 原生整合，實際 ChatGPT 網頁尚未驗收。請參考 [安裝、隱私及驗收清單](docs/web-persistent-progress.md)。

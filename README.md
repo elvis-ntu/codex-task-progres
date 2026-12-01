@@ -10,8 +10,8 @@ Task Progress shows verified milestones and counts while Codex or ChatGPT works.
 
 | Surface | Where progress appears |
 | --- | --- |
-| Codex CLI | The custom footer uses Claude's 14-cell solid bar, green and yellow fills, and gray diagonal hatching. The built-in `/statusline task-progress` shows completed milestones. |
-| ChatGPT desktop app | Local Codex shows milestones in its native task sidebar. Supported conversations can render the inline Candy card through MCP Apps. |
+| Codex CLI | The custom footer stays under the prompt. It shows a live timer, a solid bar for measured progress, and task details within the space available. The built-in `/statusline task-progress` shows completed milestones. |
+| ChatGPT desktop app on Windows | An independent progress window can stay on top and follow a selected desktop window while tracking a local conversation. |
 | ChatGPT Chat or Work in a browser | The Candy card requires a connected HTTPS MCP server. The skill can post text checkpoints in conversations that support interim messages. |
 
 ## Install for your Codex user
@@ -28,13 +28,35 @@ codex features enable tui_extensions_statusline
 
 Restart Codex. In `/statusline`, select **Choose a status line provider**, then **Task Progress**. Codex saves the choice. To enable automatic milestone reporting in new local conversations, add the progress instruction to your user `AGENTS.md`. [Reporting setup](REPORTING.md) · [User-level setup details](docs/in-conversation.md#codex-cli-與桌面-app)
 
+### What the CLI footer shows
+
+The timer starts when Codex is working, including before a task is reported. The first row shows the elapsed time, completed milestones, the overall percentage when known, and the current or most relevant task. Additional space shows the other tasks. Each task shows its status, reported units when available, and its measured duration.
+
+The final timer and task snapshot stay in the footer after the turn ends. A new turn in the same conversation starts fresh. `100%` requires every displayed milestone to be complete. An unknown active total leaves the overall percentage and bar blank.
+
+Codex controls the space below the prompt. On 0.172.0, the footer supports multiple rows but can shrink to one row or be obscured by host views. The same summary works in a single row. To request summary-only output, set `CODEX_TASK_PROGRESS_LAYOUT=compact` in the existing `[mcp_servers.task-progress.env]` table and restart Codex. `node progress.mjs snapshot <thread-id>` returns the complete recorded list. [CLI behavior and verification](docs/platform-research.md#codex-cli)
+
+Run the provider and reporter tests with `node --test progress.test.mjs`.
+
+## Composer progress component
+
+`mountComposerProgress(composer)` mounts one region immediately before the composer in a conversation layout owned by the caller. The chat history and composer need separate layout rows so scrolling the history leaves the region visible. Call `update(snapshot)` with the current view from `observe()` and `dispose()` when the conversation view closes. Include `composer-progress.css` in the host layout.
+
+For local development, run `node composer-preview.mjs <local-thread-id>` and open the printed loopback URL. The read-only preview uses the current local turn log and the reports saved by this checkout for that thread. It provides a layout for verification. With Playwright and Chromium available, run `node composer-progress.browser.mjs` to verify scrolling and turn transitions. The official Codex desktop App would need a host-provided composer entrypoint to mount this component. [Desktop integration status](docs/platform-research.md#輸入框正上方的常駐進度)
+
+## Experimental browser composer panel
+
+A Chrome/Edge extension and an explicitly paired MCP progress relay mount one live panel next to the ChatGPT web composer instead of adding snapshots to the conversation. Build with `node web-extension/build.mjs`; run the relay with `node live-server.mjs`. This is not yet verified in the official ChatGPT web UI and does not modify the official desktop app. [Setup, privacy, and acceptance checklist](docs/web-persistent-progress.md).
+
 ## Preview the Candy card
 
-Run `npm ci` and `npm run card`, then open `http://127.0.0.1:8787/demo`. The CLI footer and MCP resource were verified locally. The hosted plugin backend reported an installation, while the ChatGPT web catalog returned “Plugin not found.” In-chat rendering on the web remains unverified. [Desktop and Web setup](docs/in-conversation.md#桌面與網頁的糖果卡片) · [Platform research](docs/platform-research.md)
+The Candy card is an opt-in snapshot that scrolls with the conversation.
 
-## Optional Windows floating panel
+Run `npm ci` and `npm run card`, then open `http://127.0.0.1:8787/demo`. The hosted plugin backend reported an installation, while the ChatGPT web catalog returned “Plugin not found.” In-chat rendering on the web remains unverified. [Desktop and Web setup](docs/in-conversation.md#桌面與網頁的糖果卡片) · [Platform research](docs/platform-research.md)
 
-A floating task progress panel for Codex, inspired by our [Claude Code Task Progress](https://github.com/elvis-ntu/claude-code-task-progress) project. Follow each task, see how long it has taken, and get an estimate of the time left. Drag the window near the prompt and leave it on top while you work.
+## Windows desktop progress window
+
+Use a separate Windows window to see local Codex progress while you work. Keep the panel on top or attach it to a selected window. The official desktop composer entrypoint is tracked in [openai/codex #64925](https://github.com/openai/codex/issues/64925).
 
 ![Codex Task Progress demo on Windows. One of four tasks is complete, overall progress is 40%, and the active task is at 3 of 5 units.](docs/desktop-demo.png)
 
@@ -72,6 +94,8 @@ Double-click `Start-Codex-Progress.cmd` in the extracted folder or clone. You ca
 .\Start-Codex-Progress.cmd
 ```
 
+Select **跟隨視窗** (Follow window), switch back to Codex, and drag the progress window by its title bar to place it above or beside the composer. The panel follows the target as it moves. It hides when the target is minimized or another app is active. After restarting the panel, select the target again to use your saved spacing.
+
 ### Use the floating panel
 
 #### Try the demo
@@ -84,7 +108,7 @@ The demo opens the four sample tasks shown above. Close that window and launch a
 
 #### Track real work
 
-Open the panel and start a multi-step task in the Codex desktop app or local CLI. The panel follows the most recently active local turn. Use the drop-down to track a specific conversation, or pass `-ThreadId` followed by its UUID at launch.
+Open the panel and start work in the Codex desktop app. The panel follows the most recently active local turn. Use the drop-down to track a specific conversation, or pass `-ThreadId` followed by its UUID at launch.
 
 | Source | What appears |
 | --- | --- |
@@ -96,7 +120,7 @@ To enable counted progress across future conversations, follow the [reporting se
 
 #### How progress is calculated
 
-Pending tasks are `0%` and completed tasks are `100%`. An active task uses its reported `done ÷ total`, capped at `99%` until Codex reports completion. When its total is unavailable, the panel shows `—` and excludes that row from the overall average. Counts move when Codex reports them. The turn timer continues between updates.
+Pending tasks are `0%` and completed tasks are `100%`. An active task uses its reported `done ÷ total`, capped at `99%` until Codex reports completion. If any active task has an unknown total, the panel shows statuses and elapsed time. The overall percentage appears once the totals are known.
 
 The remaining-time estimate uses the average duration of finished tasks with known timings, multiplied by the number of unfinished tasks. It first appears after a timed task completes.
 
@@ -111,4 +135,4 @@ The watcher reads local Codex session logs under `$env:CODEX_HOME\sessions`, def
 - **A different conversation is showing.** Choose the conversation in the drop-down. The list shows the project folder and the first eight characters of the local thread ID.
 - **A remote or cloud turn is missing.** The watcher needs a corresponding session log on this Windows machine.
 
-The panel and launcher were verified on Windows 11. Follow the same setup for a locally logged Codex CLI conversation.
+Run `./Panel-Placement.test.ps1` on Windows to test panel placement. The CLI's persistent progress display is configured through `/statusline` in the terminal.

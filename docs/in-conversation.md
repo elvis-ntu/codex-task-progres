@@ -12,7 +12,7 @@ codex plugin add task-progress@codex-task-progress
 ```
 
 - **CLI** 在對話內輸入 `/statusline task-progress`，頁腳就能顯示 `Tasks 1/4`。如果還想顯示模型或工作目錄，可以在 `/statusline` 選單保留相應項目。
-- **桌面 App** 在 Codex 對話開啟任務側欄。任務會以原生計畫顯示，例如 `驗證測試 [2/5]`。Work 若提供中途更新也可使用同一套回報方式。原生側欄的樣式與位置由 App 控制。
+- **桌面 App** 在 Windows 啟動獨立的進度視窗，並用 **跟隨視窗** 將面板放在 Codex 的輸入區附近。面板使用本機回合紀錄和回報。原生任務側欄也可查看原生計畫，例如 `驗證測試 [2/5]`。 [Windows 桌面進度視窗](../README.zh-TW.md#windows-桌面進度視窗)
 
 ### CLI 自訂進度條
 
@@ -33,14 +33,17 @@ status_line_provider = { server = "task-progress", tool = "task_progress_statusl
 若使用自訂 `CODEX_HOME`，在註冊命令的 `--` 前加入 `--env "CODEX_HOME=$env:CODEX_HOME"`，讓 MCP 程序使用同一份本機紀錄。自訂頁腳能讀取原生計畫的 `[done/total]`，也能讀取同一份 repo 內 `.reports/` 的主動回報。若要讓本機對話自動回報里程碑，請設定使用者的 `AGENTS.md`。 [回報設定](../REPORTING.md#繁體中文)
 
 ```text
-Tasks 1/4  [5 格黃色、9 格灰色斜線]  35%  ● 驗證測試 2/5  Working 1m22s
+Working 1m22s · Tasks 1/4 · 35% · ● 驗證測試 2/5 18s · █████╱╱╱╱╱╱╱╱╱
+✓ 檢查輸入 1/1 12s · ○ 審查 · ○ 交付
 ```
 
-原生計畫與自訂頁腳各自顯示對話的最新進度。若進行中的工作總數未知，頁腳仍會顯示階段和經過時間。若提供者讀取逾時，可從 `/statusline` 重新選取。 [官方頁腳指南](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/skills/src/assets/samples/create-statusline/SKILL.md)
+`✓` 表示完成，`●` 表示進行中，`○` 表示待做。任務尚未回報時，頁腳會顯示 `Working` 和用時。回合結束後保留最後結果，下一輪開始時清除前一輪。結束的記錄尚未寫入時，頁腳會先凍結在觀測到的停止時間，再以本機記錄校正。當進行中任務總數未知時，整體百分比與進度條會省略。
+
+自訂進度顯示在 Codex 的輸入框下方。第一列為摘要，宿主有空間才會顯示後續明細。若只想輸出摘要，請在既有的 `[mcp_servers.task-progress.env]` 設定表加入 `CODEX_TASK_PROGRESS_LAYOUT = "compact"`。若提供者讀取逾時，可從 `/statusline` 重新選取。 [官方頁腳指南](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/skills/src/assets/samples/create-statusline/SKILL.md)
 
 ## 桌面與網頁的糖果卡片
 
-糖果卡片沿用 Claude 版的黃色閃電、灰色暫停、綠色鑽石和帶高光的圓角進度條。每個重要里程碑由 `show_task_progress` 產生一張當時的卡片。在 repo 根目錄預覽時，先啟動 MCP 服務。
+糖果卡片是隨對話捲動的進度快照。使用者明確要求在聊天中顯示快照時，可透過 `show_task_progress` 回報。本機 Codex 透過原生計畫和回報程式更新進度。在 repo 根目錄預覽卡片時，先啟動 MCP 服務。
 
 ```powershell
 npm ci

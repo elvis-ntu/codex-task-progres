@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Task Progress</title><style>
+body{font:14px system-ui,sans-serif;width:310px;padding:14px;color-scheme:light dark}
+h1{font-size:16px;margin:0 0 10px}label,input,textarea,button{display:block;box-sizing:border-box;width:100%;margin:7px 0}
+textarea{min-height:100px}button{padding:6px}p{line-height:1.5}
+</style></head>
+<body>
+<h1>Task Progress · 常駐面板</h1>
+<p id="status" role="status"></p>
+<label for="origin">進度服務網址（HTTPS）</label>
+<input id="origin" type="url" placeholder="https://your-progress-server.example">
+<button id="pair">建立／重新配對本對話</button>
+<label for="instruction">配對指令（只在本對話貼一次）</label>
+<textarea id="instruction" readonly></textarea>
+<button id="copy">複製配對指令</button>
+<button id="unlink">取消本對話的配對</button>
+<p>這是一次性設定，不會開啟獨立進度視窗。僅連接你明確選擇的服務；請不要把配對金鑰分享給他人。</p>
+<script type="module" src="popup.mjs"></script></body></html>

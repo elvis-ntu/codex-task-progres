@@ -31,9 +31,16 @@ export function parseReport(args) {
     if (!status || !title || title.length > 240 || /[\r\n]/.test(title)) {
       throw new Error('Expected a status and a quoted task title (up to 240 characters).');
     }
-    const count = tally.test(args[i] ?? '') ? units(args[i++]) : null;
+    const countArg = tally.test(args[i] ?? '') ? args[i++] : null;
+    const count = units(countArg);
+    if (countArg && !count) {
+      throw new Error('Use a valid done/total count with a positive total.');
+    }
     if (status === 'in_progress' && !count) {
       throw new Error('In-progress steps require a valid done/total count, for example 1/4.');
+    }
+    if (status === 'completed' && count && count.done < count.total) {
+      throw new Error('A completed task must have all counted units verified.');
     }
     if (steps.some(step => step.title === title)) throw new Error('Each task title must be unique.');
     steps.push({ title, status, count });
@@ -57,10 +64,12 @@ function updateSteps(previous, updates, time, replace) {
   const retained = replace ? new Map() : new Map(previous);
   for (const step of updates) {
     const old = previous.get(step.title);
-    const started = step.status === 'pending' ? null : old?.started ??
-      (step.status === 'in_progress' ? time : null);
-    const ended = step.status === 'completed' ? old?.ended ?? time : null;
-    retained.set(step.title, { ...step, started, ended });
+    const status = step.status === 'completed' && step.count && step.count.done < step.count.total
+      ? 'in_progress' : step.status;
+    const started = status === 'pending' ? null : old?.started ??
+      (status === 'in_progress' ? time : null);
+    const ended = status === 'completed' ? old?.ended ?? time : null;
+    retained.set(step.title, { ...step, status, started, ended });
   }
   return retained;
 }
@@ -85,7 +94,7 @@ export function readEvent(state, event) {
     if (!payload.turn_id || (payload.root_turn_id && payload.root_turn_id !== payload.turn_id)) return;
     if (state.turn?.id === payload.turn_id) return;
     state.turn = { id: payload.turn_id, started: time, touched: time, ended: null, status: 'running',
-      native: new Map(), reported: new Map(), reportOffset: 0, hasReports: false };
+      native: new Map(), planCalls: new Map(), reported: new Map(), reportOffset: 0, hasReports: false };
     return;
   }
   const turn = state.turn;
@@ -94,15 +103,25 @@ export function readEvent(state, event) {
   if (['task_complete', 'turn_complete', 'turn_aborted'].includes(eventType)) {
     turn.ended = time;
     turn.status = eventType === 'turn_aborted' ? 'interrupted' : 'ended';
+    turn.failed = turn.status === 'ended' && Boolean(payload.error);
+    turn.planCalls.clear();
     return;
   }
 
   let plan = null;
   if (eventType === 'plan_update') plan = nativePlan(payload.plan);
-  if (event.type === 'response_item' && payload.type === 'function_call' && payload.name === 'update_plan') {
-    plan = nativePlan(json(payload.arguments)?.plan);
+  if (event.type === 'response_item' && payload.type === 'function_call' &&
+      payload.name === 'update_plan' && payload.call_id) {
+    const proposed = nativePlan(json(payload.arguments)?.plan);
+    if (proposed) turn.planCalls.set(payload.call_id, proposed);
   }
-  if (eventType === 'item_completed' && ['mcp_tool_call', 'dynamic_tool_call'].includes(payload.item?.type) &&
+  if (event.type === 'response_item' && payload.type === 'function_call_output' &&
+      payload.output === 'Plan updated') {
+    plan = turn.planCalls.get(payload.call_id);
+    turn.planCalls.delete(payload.call_id);
+  }
+  if (eventType === 'item_completed' &&
+      ['McpToolCall', 'DynamicToolCall', 'mcp_tool_call', 'dynamic_tool_call'].includes(payload.item?.type) &&
       (payload.item.tool === 'update_plan' || payload.item.tool?.endsWith('__update_plan')) &&
       payload.item.status === 'completed' && !payload.item.result?.isError) {
     const args = payload.item.arguments;
@@ -145,7 +164,8 @@ export function summarize(turn, now = Date.now()) {
   const eta = running && remaining && finishedTimes.length
     ? Math.round(finishedTimes.reduce((a, b) => a + b, 0) / finishedTimes.length * remaining)
     : null;
-  return { tasks: rows, completed, percent: known ? Math.round(sum / known) : null,
+  const percent = known ? Math.min(completed === tasks.length ? 100 : 99, Math.round(sum / known)) : null;
+  return { tasks: rows, completed, percent,
     hasUnknown: known < tasks.length, eta, status: turn.status, elapsed: elapsed(turn.started) };
 }
 
@@ -189,7 +209,7 @@ function discover(onlyId) {
   catch (error) { if (error.code === 'ENOENT') return files; throw error; }
   for (const entry of entries) {
     if (!entry.isFile()) continue;
-    const id = rolloutName.exec(entry.name)?.[1];
+    const id = rolloutName.exec(entry.name)?.[1].toLowerCase();
     if (!id || (onlyId && onlyId !== id)) continue;
     const file = path.join(entry.parentPath, entry.name);
     const stat = fs.statSync(file, { throwIfNoEntry: false });
@@ -199,11 +219,11 @@ function discover(onlyId) {
 }
 
 function poll(file, old = {}) {
-  const state = file.size < (old.offset ?? 0) ? {} : old;
+  const state = file.file !== old.file || file.size < (old.offset ?? 0) ? { file: file.file } : old;
   const offset = state.offset ?? 0;
   if (file.size > offset && file.size !== state.size) {
     state.offset = consume(file.file, offset, line => {
-      if (/"(?:session_meta|task_started|turn_started|task_complete|turn_complete|turn_aborted|plan_update|update_plan)"|__update_plan"/.test(line)) {
+      if (/"(?:session_meta|task_started|turn_started|task_complete|turn_complete|turn_aborted|plan_update|update_plan|Plan updated)"|__update_plan"/.test(line)) {
         readEvent(state, json(line));
       } else if (state.turn && state.turn.ended === null) {
         const timestamp = /^\{"timestamp"\s*:\s*"([^"]+)"/.exec(line)?.[1];
@@ -221,8 +241,11 @@ function reportFile(thread, turn) {
 }
 
 export function observe(onlyId, cache) {
+  onlyId = onlyId?.toLowerCase();
   const now = Date.now();
-  const files = discover(onlyId);
+  const cachedFile = onlyId && cache.get(onlyId)?.file;
+  const stat = cachedFile && fs.statSync(cachedFile, { throwIfNoEntry: false });
+  const files = stat ? [{ id: onlyId, file: cachedFile, modified: stat.mtimeMs, size: stat.size }] : discover(onlyId);
   const days = 3 * 86400_000;
   const candidates = files.filter((file, index) => onlyId || index < 12 ||
     now - file.modified < days || cache.get(file.id)?.size !== file.size && cache.has(file.id));
@@ -237,7 +260,8 @@ export function observe(onlyId, cache) {
     }
     const progress = summarize(turn, now);
     const stale = turn.ended === null && now - turn.touched >= 30 * 60_000;
-    views.push({ id: file.id, project: state.project, touched: turn.touched, stale, ...progress });
+    views.push({ id: file.id, project: state.project, touched: turn.touched, stale, ...progress,
+      turnId: turn.id, startedAt: turn.started, endedAt: turn.ended, failed: Boolean(turn.failed) });
   }
   return views.sort((a, b) => Number(b.status === 'running' && !b.stale) -
     Number(a.status === 'running' && !a.stale) || b.touched - a.touched);
@@ -245,7 +269,7 @@ export function observe(onlyId, cache) {
 
 function writeReport(args) {
   const report = parseReport(args);
-  const thread = process.env.CODEX_THREAD_ID;
+  const thread = process.env.CODEX_THREAD_ID?.toLowerCase();
   if (!validId.test(thread ?? '')) throw new Error('Run this command inside a local Codex task.');
   const file = discover(thread)[0];
   const turn = file ? poll(file).turn : null;
