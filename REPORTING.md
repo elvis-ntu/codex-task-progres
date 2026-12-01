@@ -2,7 +2,7 @@
 
 **English** · **[繁體中文](#繁體中文)**
 
-The custom CLI footer and the Windows panel can show task lists and counts that Codex reports through `progress.mjs`. For automatic reporting on multi-step local work, add the following to your Codex user `AGENTS.md` in `$env:CODEX_HOME` (default `~/.codex`). Replace the example path with the absolute path to this file.
+The custom CLI footer and the Windows panel can show task lists and counts that Codex reports through `progress.mjs`. In local Codex, use the reporter and native plan for checkpoints. Use an inline card when the user explicitly asks for a snapshot in the chat. For automatic reporting on multi-step local work, add the following to your Codex user `AGENTS.md` in `$env:CODEX_HOME` (default `~/.codex`). Replace the example path with the absolute path to this file.
 
 ```text
 Progress: For multi-step local work, follow C:/path/to/codex-task-progres/REPORTING.md to report countable milestones and retain the native plan when available.
@@ -26,7 +26,7 @@ If the project already uses Codex's `update_plan`, keep using it. Add a ` [done/
 
 ## 繁體中文
 
-若想請 Codex 在多步驟的本機工作中回報細項進度，可把下面這行加到 Codex 使用者的 `AGENTS.md`。該檔案位於 `$env:CODEX_HOME` 指定的資料夾，預設為 `~/.codex`。請把範例路徑換成本檔案的絕對路徑。
+本機 Codex 透過回報程式和原生計畫更新進度。使用者明確要求在聊天中顯示快照時才使用內嵌卡片。若要啟用多步驟工作的細項回報，可把下面這行加到 Codex 使用者的 `AGENTS.md`。該檔案位於 `$env:CODEX_HOME` 指定的資料夾，預設為 `~/.codex`。請把範例路徑換成本檔案的絕對路徑。
 
 ```text
 Progress: 本機多步驟工作請依照 C:/path/to/codex-task-progres/REPORTING.md 回報可計數的里程碑。有原生計畫時，也請保留原生計畫。

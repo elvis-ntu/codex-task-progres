@@ -11,8 +11,8 @@ Task Progress shows verified milestones and counts while Codex or ChatGPT works.
 | Surface | Where progress appears |
 | --- | --- |
 | Codex CLI | The custom footer stays under the prompt. It shows a live timer, a solid bar for measured progress, and task details within the space available. The built-in `/statusline task-progress` shows completed milestones. |
-| ChatGPT desktop app | Local Codex shows milestones in its native task sidebar. Supported conversations can render the inline Candy card through MCP Apps. |
-| ChatGPT Chat or Work in a browser | The Candy card requires a connected HTTPS MCP server. The skill can post text checkpoints in conversations that support interim messages. |
+| ChatGPT desktop app | Local Codex shows milestones in its native task sidebar. On Windows, the separate progress window can sit above the input and follow the desktop window. |
+| ChatGPT Chat or Work in a browser | Inline Candy snapshot cards are opt-in. They require a connected HTTPS MCP server and scroll with the conversation. |
 
 ## Install for your Codex user
 
@@ -42,9 +42,9 @@ Run the provider and reporter tests with `node --test progress.test.mjs`.
 
 Run `npm ci` and `npm run card`, then open `http://127.0.0.1:8787/demo`. The hosted plugin backend reported an installation, while the ChatGPT web catalog returned “Plugin not found.” In-chat rendering on the web remains unverified. [Desktop and Web setup](docs/in-conversation.md#桌面與網頁的糖果卡片) · [Platform research](docs/platform-research.md)
 
-## Optional Windows floating panel
+## Windows progress window
 
-A floating task progress panel for Codex, inspired by our [Claude Code Task Progress](https://github.com/elvis-ntu/claude-code-task-progress) project. Follow each task, see how long it has taken, and get an estimate of the time left. Drag the window near the prompt and leave it on top while you work.
+The desktop window keeps task status, verified counts, and elapsed time visible as the chat scrolls. Position it above the composer and attach it to the Codex window. It is a separate Windows window with user-controlled placement. Codex's public plugin extensions provide conversation side panels and composer mentions. [Public extensions](https://developers.openai.com/plugins/build/extensions)
 
 ![Codex Task Progress demo on Windows. One of four tasks is complete, overall progress is 40%, and the active task is at 3 of 5 units.](docs/desktop-demo.png)
 
@@ -82,6 +82,10 @@ Double-click `Start-Codex-Progress.cmd` in the extracted folder or clone. You ca
 .\Start-Codex-Progress.cmd
 ```
 
+1. Select **跟隨視窗** (Follow window), then switch back to Codex.
+2. Drag the progress window by its title bar so its bottom edge sits above the composer. The panel follows the target window when it moves. It hides when the target is minimized or another app is active.
+3. Select a conversation in the progress window if several are active. Select the target window again after restarting the panel. The saved alignment will be applied.
+
 ### Use the floating panel
 
 #### Try the demo
@@ -106,7 +110,7 @@ To enable counted progress across future conversations, follow the [reporting se
 
 #### How progress is calculated
 
-Pending tasks are `0%` and completed tasks are `100%`. An active task uses its reported `done ÷ total`, capped at `99%` until Codex reports completion. When its total is unavailable, the panel shows `—` and excludes that row from the overall average. Counts move when Codex reports them. The turn timer continues between updates.
+Pending tasks are `0%` and completed tasks are `100%`. An active task uses its reported `done ÷ total`, capped at `99%` until Codex reports completion. If any active total is unknown, the overall bar and percentage are omitted. The panel still shows status and elapsed time. Counts move when Codex reports them. The turn timer continues between updates.
 
 The remaining-time estimate uses the average duration of finished tasks with known timings, multiplied by the number of unfinished tasks. It first appears after a timed task completes.
 
@@ -121,4 +125,4 @@ The watcher reads local Codex session logs under `$env:CODEX_HOME\sessions`, def
 - **A different conversation is showing.** Choose the conversation in the drop-down. The list shows the project folder and the first eight characters of the local thread ID.
 - **A remote or cloud turn is missing.** The watcher needs a corresponding session log on this Windows machine.
 
-The panel and launcher were verified on Windows 11. Follow the same setup for a locally logged Codex CLI conversation.
+Run `./Panel-Placement.test.ps1` on Windows to check the placement calculations. The panel follows locally logged conversations from Codex desktop or CLI.
