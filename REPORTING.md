@@ -8,17 +8,17 @@ The local CLI footer and optional Windows window read native plans and local rep
 
 | Mode | Local Codex policy |
 | --- | --- |
-| Eco | Passive native `update_plan` and timing; no additional reporter or reporting guidance. |
+| Eco | Native plans and timing without additional progress reports. |
 | Balanced (recommended) | Reuse the existing plan and verified `[done/total]`; if unavailable, use local `set_tasks` deltas at major milestones. No duplicate reporter calls. |
 | Detailed | Optional local reporter for meaningful, verified subtask count/status changes. |
 
-Local modes are reporting strategies, not a host-enforced setting. For Balanced, add or replace the progress line in your user `AGENTS.md` under `$env:CODEX_HOME` (default `~/.codex`):
+Choose **Eco**, **Balanced**, or **Detailed** under **回報模式** in the [local preview](README.md#composer-progress-component). The selection is saved under `$env:CODEX_HOME` (default `~/.codex`). Add the following to your user `AGENTS.md` once, using the absolute path to your checkout:
 
 ```text
-Progress: For multi-step work, reuse native update_plan when available; otherwise use local MCP task-progress.set_tasks at major milestones, reset once then changed rows only. No inline cards or extra reports for simple questions.
+For local multi-step work, run node "C:/path/to/codex-task-progres/progress-mode.mjs" at the start and follow the mode in the adjacent REPORTING.md. Eco uses existing native plans only. Balanced and Detailed start with a milestone list and record final status. Balanced updates at major milestones. Detailed also reports verified subtask changes. Use update_plan if available, then local task-progress.set_tasks, then progress.mjs report as needed. Use one reporting method per checkpoint.
 ```
 
-Start a new Codex conversation. For Eco, remove extra reporting guidance and deselect optional Task Progress reporting tools/skill; keep the footer if desired. For Detailed, replace the line with a reference to this file's absolute path and request the Detailed reporting policy below. A loaded reporting tool or skill can still add definition tokens.
+Start a new Codex conversation to load this guidance. Later choices apply to subsequent work. If the shell and preview use different Codex homes, add `--codex-home <absolute-path>` to the mode command and use the preview's Codex home. Loaded reporting tools or skills can still add definition tokens.
 
 ### Detailed mode: local shell reporter
 
@@ -40,17 +40,17 @@ For web pairing, mode switching, delta protocol and measurement, see [web setup]
 
 | 模式 | 本機 Codex 回報策略 |
 | --- | --- |
-| Eco 極省模式 | 被動讀取原生 `update_plan` 及計時，不另外呼叫 reporter 或加入額外回報指引。 |
+| Eco 極省模式 | 沿用原生計畫和計時，省去額外進度回報。 |
 | Balanced 平衡模式（建議） | 優先沿用原生計畫與已驗證的 `[done/total]`；若無原生計畫工具，使用本機 `set_tasks` 增量回報，不重複呼叫 reporter。 |
 | Detailed 詳細模式 | 需要有意義且已驗證的子項計數／狀態變更時，選用本機 reporter。 |
 
-本機模式是回報策略，並非宿主強制的模式設定。若使用 Balanced，請在 `$env:CODEX_HOME`（預設 `~/.codex`）下的使用者 `AGENTS.md` 加入或替換既有進度指引：
+在[本機預覽](README.zh-TW.md#輸入框上方的進度元件)的「回報模式」點選 **Eco**、**Balanced** 或 **Detailed**。偏好儲存在 `$env:CODEX_HOME`（預設 `~/.codex`）。請在使用者的 `AGENTS.md` 加入以下指引，並換成專案的絕對路徑：
 
 ```text
-Progress: 多步驟工作優先沿用原生 update_plan；若無此工具，改用本機 MCP task-progress 的 set_tasks，在主要里程碑回報（首次 reset=true，之後只傳變更任務）。不要呼叫內嵌卡片；簡單問答不額外回報。
+本機多步驟工作開始時執行 node "C:/path/to/codex-task-progres/progress-mode.mjs"，依同目錄 REPORTING.md 使用目前模式。Eco 沿用原生計畫。Balanced 與 Detailed 先回報完整清單，結束前回報最後狀態。Balanced 在主要里程碑更新。Detailed 也更新已驗證的子項進度。優先使用 update_plan，再依序使用本機 task-progress.set_tasks 或 progress.mjs report。每個里程碑使用一種回報方式。
 ```
 
-開啟新 Codex 對話。Eco 請移除額外指引並取消選用 Task Progress 回報工具／Skill，頁腳可保持啟用。Detailed 請用本文件的絕對路徑取代上述指引，並要求依照下方 Detailed 策略回報。工具或 Skill 仍載入時，可能還有定義 Token 成本。
+開一個新的 Codex 對話載入指引。之後在預覽切換模式，接下來的多步驟工作會讀取最新選擇。如果命令列與預覽使用不同的 Codex 資料夾，請在讀取指令加上 `--codex-home <絕對路徑>`，指定預覽使用的資料夾。已載入的工具或 Skill 仍可能有定義 Token 成本。
 
 ### Detailed 模式：從 Codex shell 回報
 

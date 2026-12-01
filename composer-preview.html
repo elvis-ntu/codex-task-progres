@@ -20,6 +20,35 @@
   .history { overflow-y: auto; }
   h1 { margin: 0 0 8px; font-size: 1.2rem; }
   p { margin: 0 0 8px; color: #bec2cb; }
+  .modes { min-width: 0; margin: 16px 0 0; padding: 0; border: 0; }
+  .modes legend { padding: 0; font-size: .875rem; font-weight: 650; }
+  .mode-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    margin-block: 8px;
+    padding: 4px;
+    border: 1px solid #4a4e55;
+    border-radius: 10px;
+    background: #25272a;
+  }
+  .mode-options label { position: relative; min-width: 0; }
+  .mode-options input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .mode-options span {
+    display: block;
+    padding: 7px 2px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: #d9dde4;
+    font-size: .8125rem;
+    text-align: center;
+  }
+  .mode-options input:checked + span { border-color: #527d6a; background: #29483d; color: #e4ffef; font-weight: 650; }
+  .mode-options input:focus-visible + span { outline: 2px solid #96dcba; outline-offset: 1px; }
+  .mode-options input:disabled { cursor: default; }
+  .mode-help, .mode-status { margin: 4px 0 0; font-size: .75rem; }
+  .mode-status { color: #a8dcc0; }
+  .mode-status[data-error] { color: #ffb5af; }
   .usage {
     margin: 16px 0 0;
     padding: 4px 12px;
@@ -54,8 +83,17 @@
 <main>
   <div class="history" aria-label="對話內容區">
     <h1>對話進度預覽</h1>
-    <p>此頁讀取指定的本機 Codex 回合。下方輸入區供版面預覽。</p>
     <p data-preview-status role="status">等候回合開始</p>
+    <fieldset class="modes" data-mode-picker aria-describedby="mode-help" disabled>
+      <legend>回報模式</legend>
+      <div class="mode-options">
+        <label><input type="radio" name="mode" value="eco"><span>Eco</span></label>
+        <label><input type="radio" name="mode" value="balanced"><span>Balanced</span></label>
+        <label><input type="radio" name="mode" value="detailed"><span>Detailed</span></label>
+      </div>
+      <p class="mode-help" id="mode-help"></p>
+      <p class="mode-status" data-mode-status role="status">讀取設定中…</p>
+    </fieldset>
     <dl class="usage" aria-label="Codex 用量與額度">
       <div>
         <dt>上下文用量</dt><dd data-context>尚無資料</dd>

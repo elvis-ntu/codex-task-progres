@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -10,6 +10,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const script = fileURLToPath(new URL('./composer-preview.mjs', import.meta.url));
+const modeScript = fileURLToPath(new URL('./progress-mode.mjs', import.meta.url));
 const thread = '33333333-3333-3333-3333-333333333333';
 const other = '44444444-4444-4444-4444-444444444444';
 const firstTurn = '11111111-1111-1111-1111-111111111111';
@@ -19,8 +20,9 @@ test('the local composer preview tracks one thread through the turn lifecycle', 
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-composer-test-'));
   const sessions = path.join(temp, 'sessions');
   fs.mkdirSync(sessions);
+  const env = { ...process.env, CODEX_HOME: temp, PORT: '0' };
   const server = spawn(process.execPath, [script, thread], {
-    env: { ...process.env, CODEX_HOME: temp, PORT: '0' },
+    env,
     windowsHide: true,
   });
   const closed = once(server, 'close');
@@ -54,6 +56,29 @@ test('the local composer preview tracks one thread through the turn lifecycle', 
     }).on('error', reject);
   });
   assert.equal(otherHost, 403);
+  const mode = async () => (await fetch(address + '/mode')).json();
+  const setting = value => JSON.stringify({ mode: value });
+  const saveMode = (body, headers = {}) => fetch(address + '/mode', {
+    method: 'POST', body,
+    headers: { Origin: address, 'Content-Type': 'application/json', 'X-Task-Progress-Mode': '1', ...headers },
+  });
+  assert.deepEqual(await mode(), { mode: 'balanced' });
+  assert.equal((await saveMode(setting('eco'), { Origin: 'https://external.example' })).status, 403);
+  assert.equal((await saveMode(setting('eco'), { 'X-Task-Progress-Mode': '' })).status, 403);
+  assert.equal((await saveMode(setting('eco'), { 'Content-Type': 'text/plain' })).status, 415);
+  assert.equal((await saveMode(setting('x'.repeat(300)))).status, 413);
+  assert.equal((await saveMode(setting('unknown'))).status, 400);
+  assert.deepEqual(await mode(), { mode: 'balanced' });
+  for (const selection of ['eco', 'detailed', 'balanced']) {
+    const response = await saveMode(setting(selection));
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { mode: selection });
+    assert.deepEqual(await mode(), { mode: selection });
+    const output = execFileSync(process.execPath, [modeScript, '--codex-home', temp], {
+      env: { ...env, CODEX_HOME: path.join(temp, 'other-home') }, encoding: 'utf8', windowsHide: true,
+    });
+    assert.equal(output.trim(), selection);
+  }
   const progress = async () => (await fetch(address + '/progress')).json();
   assert.equal(await progress(), null);
   const now = Date.now();

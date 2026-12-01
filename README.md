@@ -26,7 +26,7 @@ The timer, drawing, and snapshot polling do not call the model. Extra AI usage c
 | Balanced (recommended) | Add verified counts to the existing plan at major milestones; if unavailable, use local `set_tasks` deltas. No duplicate reporter calls. | Initial plan, major milestone deltas, and final report. |
 | Detailed | Optional local reporter for meaningful verified subtask counts. | Delta reports when verified counts or task status meaningfully change. |
 
-Balanced is the default when opting in to browser pairing. Local Codex modes are reporting guidance in the user `AGENTS.md`, not a native mode switch. For Eco, remove extra reporting instructions and deselect the reporting plugin/tools; keeping a tool loaded can still incur schema overhead. The footer can remain enabled. Simple questions require no additional reporting.
+Balanced is the default when opting in to browser pairing. For local Codex, choose a mode in the local preview after adding the reporting setup to your user `AGENTS.md`. The footer can stay enabled in Eco. Loaded tools can still incur schema overhead. Simple questions require no additional reporting.
 
 In the deterministic 10-task × 5-unit benchmark, full snapshots used 53 reports / 49,029 JSON argument bytes, Detailed deltas used 52 / 13,866 (71.7% less), and Balanced used 12 / 4,222 (91.4% less). Eco sent no reporting payloads. These are **payload measurements, not measured model-token savings or subscription usage**. Real A/B token measurement and full host integration remain unverified. [Modes, protocol, benchmark, and A/B instructions](docs/token-efficiency.en.md) · [CLI reporting setup](REPORTING.md#english).
 
@@ -64,11 +64,11 @@ Run `npm run test:cli` for all 16 CLI tests, including the combined-statusline a
 
 `mountComposerProgress(composer)` mounts one region immediately before the composer in a conversation layout owned by the caller. The chat history and composer need separate layout rows so scrolling the history leaves the region visible. Call `update(snapshot)` with the current view from `observe()` and `dispose()` when the conversation view closes. Include `composer-progress.css` in the host layout.
 
-<img src="docs/composer-preview.png" width="380" alt="Local preview in Traditional Chinese showing context usage, five-hour quota and reset time, weekly quota, and one of three tasks complete at 33%.">
+<img src="docs/composer-preview.en.png" width="380" alt="English-localized screenshot of the local preview showing Balanced mode, context usage, five-hour and weekly limits, and four of four tasks complete.">
 
-*The local preview shows context usage (上下文用量), five-hour quota and reset time (5 小時額度), weekly quota (每週額度), and the task list above the preview input.*
+*English-localized screenshot of the local preview. Balanced is selected, and the completed turn shows all four tasks, context usage, five-hour quota and reset time, and weekly quota.*
 
-Run `node composer-preview.mjs <local-thread-id>` and open the printed loopback URL. The read-only preview uses the selected conversation's local turn log and progress reports saved by this checkout. Usage and quotas update when Codex records new values. The task count appears when Codex reports a plan or milestone list. [Reporting setup](REPORTING.md#english)
+Run `node composer-preview.mjs <local-thread-id>` and open the printed loopback URL. The preview reads that conversation's local turn log and progress reports. Select **Eco**, **Balanced**, or **Detailed** under **回報模式** (Reporting mode) to save a preference for subsequent local work. Connect the preference to Codex using the [reporting setup](REPORTING.md#english). Usage and quotas update when Codex records new values. The task count appears when Codex reports a plan or milestone list.
 
 With Playwright and Chromium available, run `node composer-progress.browser.mjs` to verify scrolling and turn transitions. The official Codex desktop app would need a host-provided composer entrypoint to mount this component. [Desktop integration status](docs/platform-research.md#輸入框正上方的常駐進度)
 

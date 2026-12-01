@@ -26,7 +26,7 @@ Task Progress 在 Codex 或 ChatGPT 工作期間顯示已驗證的里程碑與�
 | Balanced 平衡模式（建議） | 沿用原生計畫附上已驗證計數；若無原生工具，使用本機 `set_tasks` 增量回報，不重複呼叫 reporter。 | 初始清單、主要里程碑增量回報及結束回報。 |
 | Detailed 詳細模式 | 需要時選用本機 reporter，回報有意義的已驗證子項計數。 | 已驗證計數或任務狀態有意義地改變時增量回報。 |
 
-Balanced 為網頁配對的預設模式。本機 Codex 透過使用者 `AGENTS.md` 選擇回報策略，並非宿主內建模式開關。Eco 請移除額外回報指引並取消選用回報外掛／工具；工具仍載入時可能有定義成本。頁腳可以保持啟用。簡單問答不額外回報。
+Balanced 為網頁配對的預設模式。本機 Codex 只需在使用者 `AGENTS.md` 設定一次回報指引，之後即可在本機預覽切換。Eco 仍可保留頁腳。已載入的工具可能有定義成本。簡單問答不額外回報。
 
 在固定的 10 項任務 × 5 個工作單位基準測試中，舊版完整清單為 53 次／49,029 JSON 參數 bytes；Detailed 增量為 52 次／13,866 bytes（減少 71.7%）；Balanced 為 12 次／4,222 bytes（減少 91.4%）；Eco 無額外回報資料。以上是**回報資料量，不是實測 AI Token 節省率或訂閱額度**。真實模型 A/B 與完整宿主整合尚未驗證。[模式、協定、基準與 A/B 說明](docs/token-efficiency.md) · [CLI 回報設定](REPORTING.md#繁體中文)。
 
@@ -64,11 +64,11 @@ Codex 0.172.0 的頁腳支援多列，實際可用列數由宿主分配。版面
 
 `mountComposerProgress(composer)` 會在呼叫端管理的對話頁面中，把一個進度區放到輸入框正上方。對話歷史與輸入區應分開排版，讓歷史可單獨捲動。載入 `composer-progress.css` 後，用 `update(snapshot)` 傳入 `observe()` 的目前回合快照，離開對話時呼叫 `dispose()`。
 
-<img src="docs/composer-preview.png" width="380" alt="本機對話進度預覽顯示上下文用量、5 小時剩餘額度及重置時間、每週剩餘額度，以及三項任務已完成一項、整體進度 33%。">
+<img src="docs/composer-preview.zh-TW.png" width="380" alt="本機對話進度預覽選用 Balanced，顯示上下文用量、5 小時與每週剩餘額度，以及四項任務全數完成。">
 
-*本機預覽上方顯示上下文用量、5 小時剩餘額度與重置時間，以及每週剩餘額度。任務清單顯示在預覽輸入框上方。*
+*本機預覽的繁體中文原圖。畫面已選用 Balanced，可查看四項已完成任務、上下文用量、5 小時剩餘額度與重置時間，以及每週剩餘額度。*
 
-執行 `node composer-preview.mjs <本機對話 UUID>`，再開啟命令印出的本機網址。唯讀預覽會讀取指定對話的本機回合紀錄，以及這份專案存放的進度回報。用量和額度會隨 Codex 新增的紀錄更新。Codex 回報計畫或里程碑清單後，面板就會顯示任務總數。 [回報設定](REPORTING.md#繁體中文)
+執行 `node composer-preview.mjs <本機對話 UUID>`，再開啟命令印出的本機網址。預覽會讀取指定對話的本機回合紀錄和進度回報。點選「回報模式」下的 **Eco**、**Balanced** 或 **Detailed**，可儲存後續本機工作的偏好。依照[回報設定](REPORTING.md#繁體中文)讓 Codex 讀取偏好。用量和額度會隨 Codex 新增的紀錄更新。Codex 回報計畫或里程碑清單後，面板就會顯示任務總數。
 
 已有 Playwright 和 Chromium 的環境可執行 `node composer-progress.browser.mjs`，驗證捲動和回合切換。官方 Codex 桌面 App 仍需提供輸入區掛載點才能使用此元件。 [桌面整合狀態](docs/platform-research.md#輸入框正上方的常駐進度)
 
