@@ -11,8 +11,23 @@ Task Progress 在 Codex 或 ChatGPT 工作期間顯示已驗證的里程碑與�
 | 介面 | 顯示位置 |
 | --- | --- |
 | Codex CLI | 自訂頁腳固定在輸入框下方，顯示即時計時、實測進度條，以及版面容得下的任務明細。原生 `/statusline task-progress` 顯示已完成階段數。 |
-| ChatGPT 桌面 App（Windows） | Windows 進度視窗可置頂、跟隨指定的桌面視窗，並顯示所選本機對話的進度。 |
-| ChatGPT 網頁的 Chat 或 Work | 糖果卡片需要可連線的 HTTPS MCP 服務。支援中途訊息的對話也可用文字回報里程碑。 |
+| ChatGPT 桌面 App（Windows） | 選配獨立視窗，可跟隨指定桌面視窗；並非輸入框原生整合。 |
+| ChatGPT 網頁（Chrome/Edge） | 實驗性擴充套件把面板掛在輸入框旁，不開啟獨立進度視窗；官方網頁實際帳戶尚未完成定位驗收。 |
+| ChatGPT Chat 或 Work 內嵌卡片 | 選用的 HTTPS MCP 糖果快照，仍會隨對話捲動。 |
+
+## Token 省量模式
+
+計時、繪圖及快照輪詢皆不呼叫模型。額外的 AI 用量來自載入回報指引／工具，以及模型主動回報的內容，而非經過時間。Plugin v0.3.0 與瀏覽器擴充套件 v0.2.0 提供以下回報策略：
+
+| 模式 | 本機 Codex | ChatGPT 網頁擴充套件 |
+| --- | --- | --- |
+| Eco 極省模式 | 沿用原生計畫與本機計時，不加額外回報指引、不呼叫 reporter。 | 僅觀測工作計時，不輪詢遠端服務，不顯示任務計數。 |
+| Balanced 平衡模式（建議） | 在原本的計畫於主要里程碑附上已驗證計數，不重複呼叫 reporter。 | 初始清單、主要里程碑增量回報及結束回報。 |
+| Detailed 詳細模式 | 需要時選用本機 reporter，回報有意義的已驗證子項計數。 | 已驗證計數或任務狀態有意義地改變時增量回報。 |
+
+Balanced 為網頁配對的預設模式。本機 Codex 透過使用者 `AGENTS.md` 選擇回報策略，並非宿主內建模式開關。Eco 請移除額外回報指引並取消選用回報外掛／工具；工具仍載入時可能有定義成本。頁腳可以保持啟用。簡單問答不額外回報。
+
+在固定的 10 項任務 × 5 個工作單位基準測試中，舊版完整清單為 53 次／49,029 JSON 參數 bytes；Detailed 增量為 52 次／13,866 bytes（減少 71.7%）；Balanced 為 12 次／4,222 bytes（減少 91.4%）；Eco 無額外回報資料。以上是**回報資料量，不是實測 AI Token 節省率或訂閱額度**。真實模型 A/B 與完整宿主整合尚未驗證。[模式、協定、基準與 A/B 說明](docs/token-efficiency.md) · [CLI 回報設定](REPORTING.md#繁體中文)。
 
 ## 全域安裝到 Codex 使用者帳戶
 
@@ -43,6 +58,10 @@ Codex 0.172.0 的頁腳支援多列，實際可用列數由宿主分配。版面
 `mountComposerProgress(composer)` 會在呼叫端管理的對話頁面中，把一個進度區放到輸入框正上方。對話歷史與輸入區應分開排版，讓歷史可單獨捲動。載入 `composer-progress.css` 後，用 `update(snapshot)` 傳入 `observe()` 的目前回合快照，離開對話時呼叫 `dispose()`。
 
 本機開發可執行 `node composer-preview.mjs <本機對話 UUID>`，再開啟命令印出的本機網址。唯讀預覽會讀取指定對話的真實回合紀錄，以及這份專案目錄存放的回報。已有 Playwright 和 Chromium 的環境可執行 `node composer-progress.browser.mjs`，驗證捲動和回合切換。官方 Codex 桌面 App 仍需提供輸入區掛載點才能使用此元件。 [桌面整合狀態](docs/platform-research.md#輸入框正上方的常駐進度)
+
+## 網頁版常駐進度面板（實驗性）
+
+Chrome/Edge 擴充套件將單一進度面板掛在 ChatGPT 網頁輸入框旁，而非反覆插入卡片。執行 `npm run build:web-extension` 建置擴充套件。Eco 不需要回報服務；Balanced 與 Detailed 使用明確配對的回報服務（`npm run live`，另需安全的 HTTPS 端點供 ChatGPT 連線）。官方 ChatGPT 網頁尚未完成實機驗收，且不會修改官方桌面 App。[安裝、模式切換、隱私及驗收清單](docs/web-persistent-progress.md)。
 
 ## 預覽糖果卡片
 
@@ -133,10 +152,6 @@ cd codex-task-progres
 
 在 Windows 執行 `./Panel-Placement.test.ps1` 可驗證面板定位的計算。CLI 的常駐頁腳以 `/statusline` 設定，會在同一個終端內使用。
 
-## 網頁版常駐進度面板（實驗性）
+## 測試與更新
 
-另提供 Chrome/Edge 擴充套件及配對 MCP 回報服務，將單一進度元件掛於網頁輸入框旁，不插入重複對話卡片。這不等同於官方桌面 App 原生整合，實際 ChatGPT 網頁尚未驗收。請參考 [安裝、隱私及驗收清單](docs/web-persistent-progress.md)。
-
-### Token 省量模式
-
-Eco（原生／觀測計時，不另外回報）、Balanced（配對預設，里程碑增量）及 Detailed（已驗證計數增量）。[模式設定、實測資料量與真實 Token A/B](docs/token-efficiency.md)。
+已有乾淨的 main 工作目錄時，執行 `git pull --ff-only`，再重啟已設定的 CLI 提供者。若宿主仍載入舊版外掛，請透過外掛管理介面更新或重新安裝。網頁擴充套件執行 `npm run build:web-extension`，在瀏覽器的擴充套件管理頁重新載入後，重新整理 ChatGPT；若使用回報服務，也從更新後的工作目錄重啟服務。請替換舊的回報指引。執行 `npm test` 與 `npm run benchmark:progress`，實際 Codex A/B 方式見[省 Token 文件](docs/token-efficiency.md)。更新原始碼或通過基準測試，均不代表已通過官方桌面或網頁實機驗收。

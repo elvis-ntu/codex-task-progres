@@ -1,5 +1,7 @@
 # 在 Codex 和 ChatGPT 使用任務進度
 
+**[English](in-conversation.en.md)** · **繁體中文**
+
 沿用 Claude 版的里程碑、完成狀態和已驗證計數。CLI 自訂頁腳採用 `solid` 樣式，桌面與網頁對話卡採用 `candy` 樣式。每次完成一個可驗證的單位才增加計數。總數未知時，顯示目前階段與已完成的里程碑數。 [Claude Code 版樣式](https://github.com/elvis-ntu/claude-code-task-progress#configuring-styles)
 
 ## Codex CLI 與桌面 App
@@ -30,7 +32,7 @@ codex features enable tui_extensions_statusline
 status_line_provider = { server = "task-progress", tool = "task_progress_statusline" }
 ```
 
-若使用自訂 `CODEX_HOME`，在註冊命令的 `--` 前加入 `--env "CODEX_HOME=$env:CODEX_HOME"`，讓 MCP 程序使用同一份本機紀錄。自訂頁腳能讀取原生計畫的 `[done/total]`，也能讀取同一份 repo 內 `.reports/` 的主動回報。若要讓本機對話自動回報里程碑，請設定使用者的 `AGENTS.md`。 [回報設定](../REPORTING.md#繁體中文)
+若使用自訂 `CODEX_HOME`，在註冊命令的 `--` 前加入 `--env "CODEX_HOME=$env:CODEX_HOME"`，讓 MCP 程序使用同一份本機紀錄。自訂頁腳能讀取原生計畫的 `[done/total]`，也能讀取同一份 repo 內 `.reports/` 的主動回報。預設建議 Balanced：在使用者 `AGENTS.md` 依照[回報設定](../REPORTING.md#繁體中文)加入精簡指引，沿用原生計畫並避免重複呼叫。Eco 移除額外指引，Detailed 才選用 reporter。
 
 ```text
 Working 1m22s · Tasks 1/4 · 35% · ● 驗證測試 2/5 18s · █████╱╱╱╱╱╱╱╱╱
@@ -40,6 +42,10 @@ Working 1m22s · Tasks 1/4 · 35% · ● 驗證測試 2/5 18s · █████
 `✓` 表示完成，`●` 表示進行中，`○` 表示待做。任務尚未回報時，頁腳會顯示 `Working` 和用時。回合結束後保留最後結果，下一輪開始時清除前一輪。結束的記錄尚未寫入時，頁腳會先凍結在觀測到的停止時間，再以本機記錄校正。當進行中任務總數未知時，整體百分比與進度條會省略。
 
 自訂進度顯示在 Codex 的輸入框下方。第一列為摘要，宿主有空間才會顯示後續明細。若只想輸出摘要，請在既有的 `[mcp_servers.task-progress.env]` 設定表加入 `CODEX_TASK_PROGRESS_LAYOUT = "compact"`。若提供者讀取逾時，可從 `/statusline` 重新選取。 [官方頁腳指南](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/skills/src/assets/samples/create-statusline/SKILL.md)
+
+## 網頁常駐面板與省 Token 模式
+
+Chrome/Edge 擴充套件 v0.2.0 為獨立的實驗性網頁方案。Eco 只顯示觀測計時，不需 MCP；Balanced 與 Detailed 使用配對的即時回報服務，僅回報有變更的任務。安裝、更新與模式切換見[網頁版操作](web-persistent-progress.md)，實測回報資料量和真實 A/B 方法見[省 Token 文件](token-efficiency.md)。目前未完成官方網頁實機驗收，不能視為官方桌面 App 原生掛載方案。CLI 的頁腳仍位於輸入框下方。
 
 ## 桌面與網頁的糖果卡片
 
@@ -68,7 +74,7 @@ codex mcp add task-progress-card -- node (Join-Path (Get-Location).Path 'card-se
 
 ## 試用
 
-選用 `Task Progress` 並提供一個實際的多步驟任務。也可以把下面的文字放在任務描述前面。
+使用 Balanced 或 Detailed 並提供一個實際的多步驟任務。簡單問答與 Eco 不另外回報；以下為原生計畫或文字回報的選用指引。網頁常駐面板則使用配對後產生的模式指令。
 
 > 請在這一輪追蹤任務進度。開始時列出可驗證的里程碑，有原生任務計畫時就更新計畫，並在目前階段標上 `[完成數/總數]`。若用對話訊息顯示，請在每次實際達成里程碑時用一行顯示完成階段數和目前計數，總數已知時加上文字進度條。結束時回報尚未完成的工作。
 

@@ -1,18 +1,28 @@
-# Counted task progress
+# Counted task progress / 任務進度回報
 
-**English** · **[繁體中文](#繁體中文)**
+**[English](#english)** · **[繁體中文](#繁體中文)**
 
-The custom CLI footer and the Windows panel can show task lists and counts that Codex reports through `progress.mjs`. Use the existing native plan first. Use an inline card only when explicitly requested. For Balanced mode, add the short instruction below to your Codex user `AGENTS.md` in `$env:CODEX_HOME` (default `~/.codex`); the local reporter is optional for Detailed mode.
+## English
+
+The local CLI footer and optional Windows window read native plans and local reports. Timers and UI updates are model-free. Use inline snapshots only when explicitly requested.
+
+| Mode | Local Codex policy |
+| --- | --- |
+| Eco | Passive native `update_plan` and timing; no additional reporter or reporting guidance. |
+| Balanced (recommended) | Reuse the existing plan; add verified `[done/total]` at major milestones. No duplicate reporter calls. |
+| Detailed | Optional local reporter for meaningful, verified subtask count/status changes. |
+
+Local modes are reporting strategies, not a host-enforced setting. For Balanced, add or replace the progress line in your user `AGENTS.md` under `$env:CODEX_HOME` (default `~/.codex`):
 
 ```text
 Progress: For multi-step work, reuse the native plan; append verified [done/total] at major milestones. No extra reports for simple questions or duplicate reporter calls.
 ```
 
-Start a new Codex conversation to pick up the guidance. Remove the line to stop prompting Codex for reports.
+Start a new Codex conversation. For Eco, remove extra reporting guidance and deselect optional Task Progress reporting tools/skill; keep the footer if desired. For Detailed, replace the line with a reference to this file's absolute path and request the Detailed reporting policy below. A loaded reporting tool or skill can still add definition tokens.
 
-## Detailed mode: reporting from a Codex shell
+### Detailed mode: local shell reporter
 
-Use `progress.mjs` from the directory that contains this file. The reporter discovers the active turn using `CODEX_THREAD_ID`. In these examples, replace the path with your actual installation folder.
+Run the reporter from a durable checkout. It discovers the active turn from `CODEX_THREAD_ID`. Replace the example path with the actual installation location.
 
 ```powershell
 $reporter = 'C:\path\to\codex-task-progres\progress.mjs'
@@ -20,23 +30,31 @@ node $reporter report in_progress 'Check input files' 0/3 pending 'Build the res
 node $reporter report completed 'Check input files' in_progress 'Build the result' 1/4
 ```
 
-Give each task a short title. Updates merge by title within the turn. Use the same title when reporting completed files or checks. An `in_progress` task needs `done/total`. If a completed task includes a count, report the full verified count. An indivisible task starts at `0/1` and becomes `completed` when verified. Group reports with regular shell work at meaningful milestones. Use `report --reset` before a replacement list if the task plan changes substantially within the turn.
+Updates merge by title within the same turn; keep titles stable. Active reporter tasks require `done/total`; when a completed task includes a count it must reflect the full verified total. A genuinely indivisible task may use 0/1 until verified. Group meaningful changes with normal shell work; do not duplicate the same progress in native plans and reporter calls. Use `report --reset` to replace a substantially changed plan. If the reporter is unavailable, continue with native Codex updates. With the native plan, append a verified ` [done/total]` to the active step when known, otherwise omit it.
 
-If the project already uses Codex's `update_plan`, keep using it. Add a ` [done/total]` suffix to an active step when reporting a known count and relying on the native plan. If the reporter is unavailable, continue with normal Codex updates.
+For web pairing, mode switching, delta protocol and measurement, see [web setup](docs/web-persistent-progress.en.md) and [Token efficiency](docs/token-efficiency.en.md).
 
 ## 繁體中文
 
-本機 Codex 優先沿用原生計畫；僅在 Detailed 模式需要細項回報時使用 reporter。若要啟用 Balanced 模式，可把下面這行加到 Codex 使用者的 `AGENTS.md`。該檔案位於 `$env:CODEX_HOME` 指定的資料夾，預設為 `~/.codex`。
+本機 CLI 頁腳及選配的 Windows 視窗讀取原生計畫與本機回報。計時及 UI 更新不呼叫模型。只有使用者明確要求時才使用內嵌快照。
+
+| 模式 | 本機 Codex 回報策略 |
+| --- | --- |
+| Eco 極省模式 | 被動讀取原生 `update_plan` 及計時，不另外呼叫 reporter 或加入額外回報指引。 |
+| Balanced 平衡模式（建議） | 沿用原本的計畫，在主要里程碑附上已驗證的 `[done/total]`，不重複呼叫 reporter。 |
+| Detailed 詳細模式 | 需要有意義且已驗證的子項計數／狀態變更時，選用本機 reporter。 |
+
+本機模式是回報策略，並非宿主強制的模式設定。若使用 Balanced，請在 `$env:CODEX_HOME`（預設 `~/.codex`）下的使用者 `AGENTS.md` 加入或替換既有進度指引：
 
 ```text
 Progress: 多步驟工作優先沿用原生 update_plan，在主要里程碑附上已驗證的 [done/total]；簡單問答不額外回報、不重複呼叫 reporter。
 ```
 
-新開的 Codex 對話會讀到這行指引。想停用主動回報時，移除這行即可。
+開啟新 Codex 對話。Eco 請移除額外指引並取消選用 Task Progress 回報工具／Skill，頁腳可保持啟用。Detailed 請用本文件的絕對路徑取代上述指引，並要求依照下方 Detailed 策略回報。工具或 Skill 仍載入時，可能還有定義 Token 成本。
 
 ### Detailed 模式：從 Codex shell 回報
 
-使用本檔案旁的 `progress.mjs`。回報程式會用 `CODEX_THREAD_ID` 找到目前的工作輪次。請把下方的範例路徑換成你安裝的實際位置。
+使用長期保留的專案目錄中的 reporter。它透過 `CODEX_THREAD_ID` 找到目前回合。請把範例路徑換成實際安裝位置。
 
 ```powershell
 $reporter = 'C:\path\to\codex-task-progres\progress.mjs'
@@ -44,20 +62,6 @@ node $reporter report in_progress '檢查輸入檔案' 0/3 pending '建立成果
 node $reporter report completed '檢查輸入檔案' in_progress '建立成果' 1/4
 ```
 
-同一輪的回報會依任務標題合併，更新時請沿用原本的標題。進行中任務 (`in_progress`) 須有「已完成數/總數」，例如已檢查的檔案數。若完成的任務附帶計數，請回報已驗證的完整數量。不能再細分的任務可從 `0/1` 開始，驗證後改成 `completed`。在有實際進展時回報，並盡量與原有的 shell 操作一起執行。如果同一輪內需要更換整份清單，可在 `report` 後加上 `--reset` 再傳新清單。
+同一回合依任務標題合併更新，請沿用標題。Reporter 的進行中任務需提供已完成數／總數；完成任務若附計數，必須是已驗證的完整總數。不可再細分的任務可用 0/1，驗證後才完成。只有實際有意義的進度才回報，盡量與既有 shell 工作一起執行；不將相同進度重複回報至原生計畫和 reporter。若計畫大幅改變，使用 `report --reset` 替換清單。Reporter 無法使用時，照常使用 Codex 原生更新；原生計畫的進行中任務若有已驗證計數，在標題末尾加 ` [done/total]`，未知時省略。
 
-原本使用 Codex `update_plan` 的專案可以照常使用。如果只靠內建計畫回報，在進行中的任務標題末尾加 ` [已完成數/總數]` 即可帶入可計數進度。回報程式無法使用時，照常以 Codex 的方式更新進度即可。
-
-## Token 使用模式 / Reporting modes
-
-| Mode | Local Codex policy |
-| --- | --- |
-| Eco | 不加入額外進度指引，也不呼叫 reporter；Footer 被動讀取現有 native `update_plan`。沒有計畫時只顯示計時。 |
-| Balanced (default when opting in) | 只更新原本的 native plan，在主要里程碑附上已驗證的 `[done/total]`；不重複呼叫 reporter。 |
-| Detailed | 需子項計數時，使用本地 reporter，僅在可驗證計數或狀態改變時合併回報；與正常 shell 工作同批處理，避免額外呼叫。 |
-
-若希望以 Balanced 運作，請以這行取代先前放入使用者 `AGENTS.md` 的進度回報指引：
-
-> 多步驟工作優先沿用原生 update_plan，在主要里程碑有已驗證計數時附上 [done/total]；簡單問答不額外回報、不重複呼叫 reporter。
-
-Eco 請移除先前的指引，不選用 Task Progress skill／回報工具；原生 Footer 可保持啟用。若選 Detailed，將 Balanced 指引替換為「多步驟工作依照本機 REPORTING.md 的 Detailed 模式回報」並附上該檔案絕對路徑。上述為模型回報策略，不是強制宿主的設定；CLI 仍可選擇是否使用原生計畫。實際模型的呼叫及費用因宿主而異。
+網頁配對、模式切換、增量協定及量測方式見[網頁設定](docs/web-persistent-progress.md)與[省 Token 技術文件](docs/token-efficiency.md)。
