@@ -29,6 +29,8 @@ Codex 桌面 App 在這個位置內建 `/goal` 的進度列，供目標模式控
 
 專案內的 `composer-progress.mjs` 可供能控制對話版面的客戶端掛載。本機預覽讀取指定對話的工作紀錄和回報，自回合開始事件起計時。以無頭 Chromium 在兩種視窗寬度驗證捲動定位、任務計數、未知總數、結束保留及新回合重置。測試範圍是專案管理的預覽版面。
 
+Windows 桌面使用者可先使用獨立進度視窗，跟隨指定的 Codex 視窗，並從本機紀錄更新計時與任務。官方桌面 App 的原生掛載需求另外追蹤。 [Windows 桌面進度視窗](../README.zh-TW.md#windows-桌面進度視窗) · [openai/codex #64925](https://github.com/openai/codex/issues/64925)
+
 ## ChatGPT 網頁與 Codex Cloud
 
 - Codex Cloud 可從網頁或桌面選擇 **Work in → Cloud** 啟動和回到同一個雲端工作。每個雲端任務有獨立工作環境。對有程式庫的任務，把回報規則放在程式庫的 `AGENTS.md` 可隨專案提供給 Codex。原生對話中的階段訊息也適用於純 Chat 或 Work，可依已驗證的工作量印出目前計數與文字進度條。[Codex Cloud](https://learn.chatgpt.com/docs/cloud)、[AGENTS.md 指南](https://learn.chatgpt.com/docs/agent-configuration/agents-md)

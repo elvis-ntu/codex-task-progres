@@ -12,7 +12,7 @@ codex plugin add task-progress@codex-task-progress
 ```
 
 - **CLI** 在對話內輸入 `/statusline task-progress`，頁腳就能顯示 `Tasks 1/4`。如果還想顯示模型或工作目錄，可以在 `/statusline` 選單保留相應項目。
-- **桌面 App** 在 Codex 對話開啟任務側欄。任務會以原生計畫顯示，例如 `驗證測試 [2/5]`。Work 若提供中途更新也可使用同一套回報方式。原生側欄的樣式與位置由 App 控制。
+- **桌面 App** 在 Windows 啟動獨立的進度視窗，並用 **跟隨視窗** 將面板放在 Codex 的輸入區附近。面板使用本機回合紀錄和回報。原生任務側欄也可查看原生計畫，例如 `驗證測試 [2/5]`。 [Windows 桌面進度視窗](../README.zh-TW.md#windows-桌面進度視窗)
 
 ### CLI 自訂進度條
 
