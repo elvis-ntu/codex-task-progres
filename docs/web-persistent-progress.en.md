@@ -1,43 +1,25 @@
-# Persistent web task progress (experimental)
+# Persistent web progress sidebar (experimental)
 
 **English** · **[繁體中文](web-persistent-progress.md)**
 
-**Target:** one panel immediately above the composer in the official ChatGPT web window, outside the scrolling message history. This opt-in Chrome/Edge Manifest V3 extension is not a new native ChatGPT plugin mounting point. Real account UI acceptance is still required. The official Windows desktop app does not support installing this browser extension; native integration is tracked in [openai/codex #64925](https://github.com/openai/codex/issues/64925). The CLI retains its native footer below the prompt.
+Extension v0.3.0 uses the official Chrome/Edge Side Panel API: a browser-owned sidebar in the same window, not a message card, floating window or native ChatGPT mount. It replaces v0.2.0's composer DOM insertion. Real-account acceptance remains required.
 
-## Architecture
+## Setup
 
-`report_task_progress` MCP → latest snapshot protected by a pairing capability (one Node service) → extension background polling → update the same composer-adjacent DOM component.
+1. Keep an existing Task Progress Live MCP connection, local `npm run live`, and Secure MCP Tunnel client if used. No new tunnel, API key or plugin registration is needed.
+2. Update a clean checkout and run `npm run build:web-extension`. Enable developer mode in `chrome://extensions` or `edge://extensions`, then load unpacked `dist/web-extension` (reload an existing installation). Do not bypass managed-browser policies. Refresh ChatGPT.
+3. Open an existing `https://chatgpt.com/c/<id>` conversation and click the Task Progress toolbar icon. The browser opens its native side panel; choose the right-hand side in browser settings if necessary.
+4. Choose Balanced and use `http://127.0.0.1:8789` as the relay origin when the browser and tunnel point to the same local Node process. Save and grant the requested local permission. For a secured remote relay enter its HTTPS origin, without /mcp.
+5. Copy the pairing instruction into that conversation once and select Task Progress Live's `report_task_progress` tool. Do not draw progress cards in messages. The pairing capability is not an OpenAI API key.
 
-- Begin each multi-step turn with a unique `turnId`, sequence 0, running status and an initial list (empty if unknown). Subsequent reports use increasing sequence numbers. With `patch=true`, only changed tasks are merged by title; with false or omitted, the full list replaces the old plan. Retired turns and stale sequences cannot overwrite the current turn.
-- Server timing starts when it receives the first report. The extension may observe a visible host stop control before the first report to show a timer; it does not infer task counts. Ending or interrupting a reported turn stops its clock and retains its tasks; a new turn resets the state. Pairing capabilities isolate conversations. Unknown counts suppress the overall percentage; 100% requires every tracked task to be complete.
-- The extension looks for the visible form containing `#prompt-textarea` and the stop control. It does not read chat history, intercept network traffic, read cookies or inject scripts into the page's JavaScript execution environment. Host DOM changes require re-testing selectors.
-- The panel is inserted before the form in normal layout flow, not a fixed overlay or separate progress window. Anchoring depends on the real host composer dock and is not yet accepted there. The browser toolbar popup is for setup only.
+## Data and limits
 
-## Installation and upgrade (Windows PowerShell)
+ChatGPT → existing secured MCP channel → `report_task_progress` → paired snapshot → browser sidebar polls `/progress-state` once a second. Local reading does not require public HTTP exposure. Eco needs no relay; remote deployments need authentication and rate limits. Never expose an unprotected development server.
 
-1. From the checkout, run `npm run build:web-extension`. Open `edge://extensions` or `chrome://extensions`, enable developer mode, and load the unpacked extension from `dist/web-extension`. Do not bypass managed-browser policies. For a clean existing main checkout, run `git pull --ff-only` first, rebuild, reload the extension, and refresh ChatGPT.
-2. Open an existing `https://chatgpt.com/c/<id>` conversation and click Task Progress in the browser toolbar. To use Eco, select it and save the mode; neither an MCP connection nor a relay is needed. If the conversation previously used a relay, deselect the MCP tool and paste the generated stop-reporting instruction.
-3. For Balanced or Detailed, run `npm ci` and `npm run live`. The relay listens on `http://127.0.0.1:8789` by default. Cloud ChatGPT calls require a user-managed, reachable HTTPS reverse proxy or secure tunnel exposing both `/mcp` and `/progress-state` on the same Node process. Production deployment needs service-layer authentication and rate limits. Never expose the unprotected development service directly. Restart the relay after updating.
-4. Connect the HTTPS `/mcp` endpoint as a custom MCP service in ChatGPT (account permission required; it writes short-lived progress state). Confirm it provides `report_task_progress`, not merely `show_task_progress`. With plugin upload permissions, `python package-plugin.py --mcp-url <HTTPS>/mcp` can package a connected plugin; packaging does not deploy the relay.
-5. Return to the toolbar popup and select Balanced (default when pairing) or Detailed. Enter the same service origin, without `/mcp`, save the mode and pair, and grant access to that service. Copy the generated instruction into this conversation once. Save and paste the new instruction when switching modes. An existing same-origin pairing can be reused; returning from Eco may create a new capability. Switching to Eco does not revoke previously shared capabilities. The popup and generated instructions currently use Traditional Chinese.
-6. Test a turn with at least three verifiable tasks. Observe the timer, scroll to older messages while working, check counts, retention after completion, reset on the next turn, and isolation on thread switching. Record Chat and Work separately. Only existing regular conversation URLs are supported; not all Work routes or Codex Cloud interfaces are supported.
+Balanced reports the initial list, major milestones and the final state; Detailed reports verified count changes as deltas. Start each turn with a new turnId, sequence=0, running; then increment sequence, use patch=true for deltas and an empty final patch for ended/interrupted. Unknown progress remains unknown. The last report persists; navigation clears old thread data immediately; disconnected reports are labeled. Switching modes requires saving and pasting the instruction, which cannot force automatic tool invocation.
 
-## Reporting modes
+The extension observes only a visible stop control for timing, never message text, cookies or network traffic. Web Chat context and quota metrics lack a verified source here; never substitute local Codex metrics. Pairing capabilities are short-lived progress-channel credentials; the server hashes them, expires them after 24h without reports, and clears them on restart. Local unlink does not revoke shared capabilities. Do not report sensitive task names.
 
-| Mode | Behavior |
-| --- | --- |
-| Eco | Browser-local observed timer only; no remote polling, task list, or percentage. Stop previous reporting and deselect additional MCP tools to avoid their schema overhead. |
-| Balanced | Initial plan, major milestone changes, and final report; deltas after initialization. |
-| Detailed | Meaningful changes in verified counts or task state; combine simultaneous changes and send deltas. |
+## Acceptance
 
-To end a reported turn without changing tasks, send `patch=true`, `tasks=[]` with the appropriate ended/interrupted status. Use a full replacement to reorder or remove rows. Mode instructions guide model behavior; they cannot force the host to call a reporting tool. Eco's extension does not poll the remote relay, but a loaded tool may still add model overhead. The web has no public native task-plan event source available to this implementation, so Eco never guesses tasks. See [Token efficiency](token-efficiency.en.md).
-
-## Privacy and known limits
-
-The browser creates and stores a capability for this short-lived progress channel. It is not a ChatGPT account credential. The user pastes it once into the conversation for the reporting tool. The server stores only its hash and minimum state in memory: at most 128 channels, expiring after 24 hours without a report; restarting the process clears state. Avoid sensitive task titles. Removing pairing only removes the local connection; it does not revoke a shared capability. Re-pairing with a new capability stops reading the old channel. This is a personal self-hosted prototype, not a production multi-tenant service.
-
-There is no native desktop composer API for this component. Browser-extension or self-owned preview tests are not evidence of official desktop acceptance. Actual host DOM compatibility, MCP write permissions and automatic model reporting still need real-account verification. On relay connection failure the panel labels the last report as disconnected rather than claiming live progress.
-
-## Verification
-
-Run `npm test`, `npm run benchmark:progress`, and `npm run build:web-extension`. With Playwright and Chromium installed, `node composer-progress.browser.mjs` tests the self-owned preview. The core tests reported in PR #2 do not establish real browser/MCP integration. Real UI acceptance must include history scrolling, multiple window widths, composer recreation, thread switching, interruption, final snapshot retention, and reset on a new turn.
+Run `npm test` and `npm run build:web-extension`. Passing tests, self-owned previews and tool success are not live account acceptance. Verify a separate right sidebar, scrolling independence, at least three actually verified milestones, final retention, new-turn reset, thread isolation, Chrome/Edge, narrow widths, refresh, disconnect and Eco. Only existing regular Chat URLs are supported; not all Work routes or the official desktop app.

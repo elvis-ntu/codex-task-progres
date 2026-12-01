@@ -13,12 +13,12 @@ Task Progress 在 Codex 或 ChatGPT 工作期間顯示已驗證的里程碑與�
 | Codex CLI | 自訂頁腳固定在輸入框下方，整合即時計時、實測任務進度及原本選取的模型、Context、額度、Token、Git 分支等資訊，依宿主可用空間顯示。原生 `/statusline task-progress` 顯示已完成階段數。 |
 | ChatGPT 桌面 App（Windows） | 選配獨立視窗，可跟隨指定桌面視窗；並非輸入框原生整合。 |
 | [本機瀏覽器預覽](#輸入框上方的進度元件) | 唯讀追蹤指定的本機對話，顯示任務進度、上下文用量與已回報的額度。 |
-| ChatGPT 網頁（Chrome/Edge） | 實驗性擴充套件把面板掛在輸入框旁，不開啟獨立進度視窗；官方網頁實際帳戶尚未完成定位驗收。 |
+| ChatGPT 網頁（Chrome/Edge） | 實驗性擴充套件使用瀏覽器原生 Side Panel API，獨立於對話的常駐側欄；真實帳戶尚待驗收。 |
 | ChatGPT Chat 或 Work 內嵌卡片 | 選用的 HTTPS MCP 糖果快照，仍會隨對話捲動。 |
 
 ## Token 省量模式
 
-計時、繪圖及快照輪詢皆不呼叫模型。額外的 AI 用量來自載入回報指引／工具，以及模型主動回報的內容，而非經過時間。Plugin v0.4.0 與瀏覽器擴充套件 v0.2.0 提供以下回報策略：
+計時、繪圖及快照輪詢皆不呼叫模型。額外的 AI 用量來自載入回報指引／工具，以及模型主動回報的內容，而非經過時間。Plugin v0.4.0 與瀏覽器擴充套件 v0.3.0 提供以下回報策略：
 
 | 模式 | 本機 Codex | ChatGPT 網頁擴充套件 |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ Codex 0.172.0 的頁腳支援多列，實際可用列數由宿主分配。版面
 
 ## 網頁版常駐進度面板（實驗性）
 
-Chrome/Edge 擴充套件將單一進度面板掛在 ChatGPT 網頁輸入框旁，而非反覆插入卡片。執行 `npm run build:web-extension` 建置擴充套件。Eco 不需要回報服務；Balanced 與 Detailed 使用明確配對的回報服務（`npm run live`，另需安全的 HTTPS 端點供 ChatGPT 連線）。官方 ChatGPT 網頁尚未完成實機驗收，且不會修改官方桌面 App。[安裝、模式切換、隱私及驗收清單](docs/web-persistent-progress.md)。
+Chrome/Edge 擴充套件使用瀏覽器原生右側欄，不在對話內插入進度卡。執行 `npm run build:web-extension` 建置後點工具列圖示。Eco 不需要回報服務；Balanced 與 Detailed 沿用已配對的 `npm run live` 與 Secure MCP Tunnel，本機側欄讀取 `http://127.0.0.1:8789`。官方 ChatGPT 網頁尚未完成實機驗收，且不會修改官方桌面 App。[安裝、模式切換、隱私及驗收清單](docs/web-persistent-progress.md)。
 
 ## 預覽糖果卡片
 

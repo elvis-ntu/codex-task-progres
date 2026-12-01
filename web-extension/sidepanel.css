@@ -1,0 +1,25 @@
+html { color-scheme: light dark; font: 14px/1.5 system-ui, sans-serif; }
+body { margin: 0; color: #24272b; background: #f7f7f8; }
+main { min-height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 14px; }
+h1 { font-size: 1.1rem; margin: 0; }
+p { margin: 5px 0; overflow-wrap: anywhere; }
+details { border: 1px solid #9b9da2; border-radius: 10px; padding: 10px; }
+summary { font-weight: 650; cursor: pointer; }
+label, input, select, textarea, button { display: block; box-sizing: border-box; width: 100%; margin-top: 8px; font: inherit; }
+input, select, button { min-height: 34px; }
+textarea { min-height: 88px; resize: vertical; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+.muted { color: #5b6168; font-size: .8rem; }
+.spacer { flex: 1 1 auto; }
+.ctp-progress { --ctp-border: #c6c8cd; --ctp-background: #fff; --ctp-foreground: #24272b; --ctp-muted: #5b6168; --ctp-accent: #398c65; --ctp-active: #8c650f; }
+.ctp-list { max-height: 55vh; }
+.ctp-status, .ctp-task-title { white-space: normal; overflow-wrap: anywhere; }
+.ctp-task { grid-template-columns: 1rem minmax(0, 1fr) minmax(24px, 48px) 4ch auto; gap: 4px; }
+.ctp-task .ctp-time { display: none; }
+@media (prefers-color-scheme: dark) {
+  body { background: #18191b; color: #f2f4f6; }
+  details { border-color: #4a4e55; }
+  .muted { color: #bec2cb; }
+  .ctp-progress { --ctp-border: #4a4e55; --ctp-background: #25272a; --ctp-foreground: #f2f4f6; --ctp-muted: #bec2cb; --ctp-accent: #83c6a7; --ctp-active: #edc569; }
+}

@@ -1,26 +1,42 @@
 <!doctype html>
 <html lang="zh-Hant">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Task Progress</title><style>
-body{font:14px system-ui,sans-serif;width:310px;padding:14px;color-scheme:light dark}
-h1{font-size:16px;margin:0 0 10px}label,input,select,textarea,button{display:block;box-sizing:border-box;width:100%;margin:7px 0}
-textarea{min-height:100px}button{padding:6px}p{line-height:1.5}
-</style></head>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Task Progress</title>
+<link rel="stylesheet" href="composer-progress.css">
+<link rel="stylesheet" href="sidepanel.css">
+</head>
 <body>
-<h1>Task Progress · 常駐面板</h1>
-<p id="status" role="status"></p>
-<label for="mode">Token 使用模式</label>
-<select id="mode">
-<option value="eco">Eco · 僅本機計時、不需 MCP</option>
-<option value="balanced" selected>Balanced · 里程碑增量回報（預設）</option>
-<option value="detailed">Detailed · 已驗證子項增量回報</option>
-</select>
-<label for="origin">進度服務網址（HTTPS）</label>
-<input id="origin" type="url" placeholder="https://your-progress-server.example">
-<button id="pair">儲存模式／建立配對</button>
-<label for="instruction">模式指令（配對或切換模式時貼一次）</label>
-<textarea id="instruction" readonly></textarea>
-<button id="copy">複製配對指令</button>
-<button id="unlink">停用本對話的面板</button>
-<p>Eco 不讀取遠端服務；切換後請停用 MCP 外掛或貼上停止回報指令。其他模式僅連接你選擇的服務。請勿分享配對金鑰。</p>
-<script type="module" src="popup.mjs"></script></body></html>
+<main>
+  <header>
+    <h1>Task Progress · 即時進度</h1>
+    <p id="context" role="status">請開啟已建立的 ChatGPT 對話。</p>
+  </header>
+  <details id="settings" open>
+    <summary>回報模式與配對</summary>
+    <label for="mode">回報模式</label>
+    <select id="mode">
+      <option value="eco">Eco · 僅計時</option>
+      <option value="balanced" selected>Balanced · 主要里程碑</option>
+      <option value="detailed">Detailed · 已驗證子項</option>
+    </select>
+    <label for="origin">進度服務根網址</label>
+    <input id="origin" type="url" placeholder="http://127.0.0.1:8789">
+    <button id="pair">儲存模式／建立配對</button>
+    <p id="status" role="status"></p>
+    <label for="instruction">首次配對或切換模式時，貼到對話一次</label>
+    <textarea id="instruction" readonly></textarea>
+    <button id="copy">複製配對指令</button>
+    <button id="unlink">停用本對話的進度</button>
+    <p class="muted">請勿分享配對金鑰。它不是 OpenAI API Key。</p>
+  </details>
+  <p class="muted">Web Chat 的 Context 與額度目前沒有可驗證的資料來源，不顯示 Codex 本機數字。</p>
+  <div class="spacer"></div>
+  <section aria-label="即時進度區">
+    <p id="live-status" role="status">等待配對</p>
+    <div id="anchor"></div>
+  </section>
+</main>
+<script type="module" src="popup.mjs"></script>
+</body></html>

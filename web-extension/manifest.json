@@ -1,19 +1,18 @@
 {
   "manifest_version": 3,
-  "name": "Task Progress — Composer Panel",
-  "version": "0.2.0",
-  "description": "An opt-in persistent progress panel for paired ChatGPT conversations; no conversation scraping.",
+  "name": "Task Progress — Sidebar",
+  "version": "0.3.0",
+  "description": "Persistent browser sidebar for explicitly paired ChatGPT conversations; no conversation scraping.",
   "permissions": [
     "storage",
-    "activeTab"
+    "sidePanel"
   ],
   "optional_host_permissions": [
     "https://*/*",
     "http://127.0.0.1/*"
   ],
   "action": {
-    "default_title": "Task Progress settings",
-    "default_popup": "popup.html"
+    "default_title": "Open Task Progress sidebar"
   },
   "background": {
     "service_worker": "background.mjs",
@@ -27,25 +26,23 @@
       "js": [
         "content.js"
       ],
-      "css": [
-        "composer-progress.css",
-        "dock.css"
-      ],
       "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
     {
       "resources": [
-        "composer-progress.mjs",
-        "progress-theme.mjs",
-        "progress-math.mjs",
-        "thread.mjs",
-        "dock.mjs"
+        "thread.mjs"
       ],
       "matches": [
         "https://chatgpt.com/*"
       ]
     }
-  ]
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*"
+  ],
+  "side_panel": {
+    "default_path": "popup.html"
+  }
 }

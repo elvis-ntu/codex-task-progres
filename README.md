@@ -13,12 +13,12 @@ Task Progress shows verified milestones and counts while Codex or ChatGPT works.
 | Codex CLI | The custom footer stays under the prompt. It combines a live timer and measured task progress with the user's selected host statusline information (model, context, limits, tokens, Git branch, etc.) within the space available. The built-in `/statusline task-progress` shows completed milestones. |
 | ChatGPT desktop app on Windows | Optional separate window that can follow a selected desktop window; not native composer integration. |
 | [Local browser preview](#composer-progress-component) | A read-only view of a selected local conversation, with task progress, context usage, and recorded quotas. |
-| ChatGPT web (Chrome/Edge) | Experimental extension mounts a panel next to the composer, without a separate progress window. Official web UI anchoring has not been accepted in a live account. |
+| ChatGPT web (Chrome/Edge) | Experimental extension uses the browser-native Side Panel API, separate from conversation messages. Live-account acceptance remains pending. |
 | ChatGPT Chat or Work inline card | Optional Candy snapshot through HTTPS MCP; scrolls with the conversation. |
 
 ## Token-efficient reporting modes
 
-The timer, drawing, and snapshot polling do not call the model. Extra AI usage comes from loaded reporting instructions/tools and model-generated reports, not elapsed wall-clock time. Plugin v0.4.0 and browser extension v0.2.0 support these reporting strategies:
+The timer, drawing, and snapshot polling do not call the model. Extra AI usage comes from loaded reporting instructions/tools and model-generated reports, not elapsed wall-clock time. Plugin v0.4.0 and browser extension v0.3.0 support these reporting strategies:
 
 | Mode | Local Codex | ChatGPT web extension |
 | --- | --- | --- |
@@ -72,9 +72,9 @@ Run `node composer-preview.mjs <local-thread-id>` and open the printed loopback 
 
 With Playwright and Chromium available, run `node composer-progress.browser.mjs` to verify scrolling and turn transitions. The official Codex desktop app would need a host-provided composer entrypoint to mount this component. [Desktop integration status](docs/platform-research.md#輸入框正上方的常駐進度)
 
-## Experimental browser composer panel
+## Experimental browser sidebar
 
-A Chrome/Edge extension mounts one progress panel next to the ChatGPT web composer, rather than adding snapshots to the conversation. Build with `npm run build:web-extension`. Eco requires no relay; Balanced and Detailed use an explicitly paired relay (`npm run live` plus a secured HTTPS endpoint for ChatGPT). The extension has not been accepted in the official ChatGPT web UI and does not modify the official desktop app. [Setup, mode switching, privacy, and acceptance checklist](docs/web-persistent-progress.en.md).
+The Chrome/Edge extension uses a browser-native sidebar rather than message cards. Build with `npm run build:web-extension`, then click the toolbar icon. Eco requires no relay; Balanced and Detailed can reuse `npm run live` and an existing Secure MCP Tunnel, with the local sidebar reading `http://127.0.0.1:8789`. The extension has not been accepted in the official ChatGPT web UI and does not modify the official desktop app. [Setup, mode switching, privacy, and acceptance checklist](docs/web-persistent-progress.en.md).
 
 ## Preview the Candy card
 
