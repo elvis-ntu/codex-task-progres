@@ -7,15 +7,13 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
-. (Join-Path $PSScriptRoot 'Panel-Placement.ps1')
 
 $xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Codex 進度" Width="530" SizeToContent="Height" MinWidth="440"
         WindowStyle="None" ResizeMode="NoResize" Background="#121720" Foreground="#EDF2F8"
-        Topmost="True" ShowActivated="False" WindowStartupLocation="Manual"
-        UseLayoutRounding="True" FontFamily="Segoe UI, Microsoft JhengHei UI">
+        Topmost="True" ShowActivated="False" UseLayoutRounding="True" FontFamily="Segoe UI, Microsoft JhengHei UI">
   <Window.Resources>
     <SolidColorBrush x:Key="Muted" Color="#A6B5C9" />
     <LinearGradientBrush x:Key="Mint" StartPoint="0,0" EndPoint="1,1">
@@ -111,14 +109,11 @@ $xaml = @'
           <TextBlock FontSize="15" FontWeight="SemiBold" Text="Codex 進度" />
         </StackPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-          <Button x:Name="Follow" Content="跟隨視窗" ToolTip="按一下後切換到要跟隨的視窗" />
           <Button x:Name="Pin" Content="置頂" ToolTip="切換置頂" AutomationProperties.Name="切換置頂" />
           <Button x:Name="Minimize" Content="−" ToolTip="最小化" AutomationProperties.Name="最小化" />
           <Button x:Name="Close" Content="×" ToolTip="關閉" AutomationProperties.Name="關閉" />
         </StackPanel>
       </DockPanel>
-      <TextBlock x:Name="PlacementHint" FontSize="11" Foreground="{StaticResource Muted}"
-                 Visibility="Collapsed" Margin="0,0,0,8" />
       <ComboBox x:Name="Threads" SelectedValuePath="Tag" FontSize="12" Margin="0,0,0,12"
                 AutomationProperties.Name="Codex 對話" />
       <Border Background="#1C2533" CornerRadius="9" Padding="13,10" Margin="0,0,0,5">
@@ -158,7 +153,7 @@ $xaml = @'
 
 $window = [Windows.Markup.XamlReader]::Parse($xaml)
 $ui = @{}
-foreach ($name in 'TitleBar','Threads','Follow','PlacementHint','Pin','Minimize','Close','Heading','Percent','Overall','Note','TaskScroll','Tasks','Working','Elapsed') {
+foreach ($name in 'TitleBar','Threads','Pin','Minimize','Close','Heading','Percent','Overall','Note','TaskScroll','Tasks','Working','Elapsed') {
     $ui[$name] = $window.FindName($name)
 }
 $colors = @{
@@ -171,12 +166,6 @@ $script:views = @()
 $script:threadOptions = ''
 $script:displayed = $null
 $script:refreshing = $false
-$script:following = $null
-$script:chooseUntil = $null
-$script:dragging = $false
-$script:panelHidden = $false
-$script:windowHandle = [IntPtr]::Zero
-$placementFile = Join-Path $PSScriptRoot '.panel-position.json'
 
 function Format-Duration([int]$Seconds) {
     $hours = [Math]::Floor($Seconds / 3600)
@@ -189,108 +178,6 @@ function Format-Duration([int]$Seconds) {
 function Set-Visible($Element, [bool]$Show) {
     if ($Show) { $Element.Visibility = 'Visible' }
     else { $Element.Visibility = 'Collapsed' }
-}
-
-function Save-Placement {
-    if ($Demo -or $PreviewImage -or $script:panelHidden) { return }
-    try {
-        @{
-            left = $window.Left
-            top = $window.Top
-            anchor = $script:savedAnchor
-        } | ConvertTo-Json -Compress | Set-Content -LiteralPath $placementFile -Encoding UTF8
-    } catch {
-        Write-Warning '無法儲存進度視窗位置。'
-    }
-}
-
-function Restore-Placement {
-    $area = [Windows.SystemParameters]::WorkArea
-    $window.Left = $area.Left + ($area.Width - $window.Width) / 2
-    $window.Top = [Math]::Max($area.Top, $area.Bottom - 420)
-    $script:savedAnchor = [pscustomobject]@{ OffsetX = 0; BottomGap = 168 }
-    if ($Demo -or $PreviewImage -or !(Test-Path -LiteralPath $placementFile -PathType Leaf)) { return }
-    try {
-        $saved = Get-Content -Raw -LiteralPath $placementFile | ConvertFrom-Json
-        $left = [double]$saved.left
-        $top = [double]$saved.top
-        if ($null -ne $saved.left -and $null -ne $saved.top -and
-            $left -ge $area.Left -and ($left + $window.MinWidth) -le $area.Right -and
-            $top -ge $area.Top -and $top -le ($area.Bottom - 72)) {
-            $window.Left = $left
-            $window.Top = $top
-        }
-        if ($null -ne $saved.anchor.OffsetX -and $null -ne $saved.anchor.BottomGap -and
-            [Math]::Abs([double]$saved.anchor.OffsetX) -lt 10000 -and
-            [double]$saved.anchor.BottomGap -ge 0 -and [double]$saved.anchor.BottomGap -lt 10000) {
-            $script:savedAnchor = $saved.anchor
-        }
-    } catch {
-        Write-Warning '無法載入進度視窗位置。'
-    }
-}
-
-function Set-DockHint([string]$Text) {
-    $ui.PlacementHint.Text = $Text
-    Set-Visible $ui.PlacementHint ([bool]$Text)
-}
-
-function Set-PanelShown([bool]$Show) {
-    if ($script:panelHidden -eq !$Show) { return }
-    [TaskProgress.WindowApi]::ShowPanel($script:windowHandle, $Show)
-    $script:panelHidden = !$Show
-}
-
-function Stop-Following {
-    $script:following = $null
-    $script:chooseUntil = $null
-    $ui.Follow.Content = '跟隨視窗'
-    $ui.TaskScroll.MaxHeight = 312
-    $ui.Pin.IsEnabled = $true
-    Set-DockHint ''
-    Set-PanelShown $true
-}
-
-function Update-Placement {
-    if ($script:dragging -or $script:windowHandle -eq [IntPtr]::Zero) { return }
-    if (!$script:chooseUntil -and !$script:following) { return }
-    $foreground = [TaskProgress.WindowApi]::GetForegroundWindow()
-    $foregroundPid = [TaskProgress.WindowApi]::ProcessId($foreground)
-    if ($script:chooseUntil) {
-        if ([datetime]::UtcNow -gt $script:chooseUntil) {
-            Stop-Following
-            return
-        }
-        if (!$foregroundPid -or $foregroundPid -eq $PID) { return }
-        $target = [TaskProgress.WindowApi]::Bounds($foreground)
-        if (!$target -or ($target.Bottom - $target.Top) -lt 240) { return }
-        $script:following = @{ handle = $foreground; processId = $foregroundPid }
-        $script:chooseUntil = $null
-        $ui.Follow.Content = '解除跟隨'
-        $ui.TaskScroll.MaxHeight = 138
-        $window.Topmost = $true
-        $ui.Pin.Content = '置頂'
-        $ui.Pin.IsEnabled = $false
-        Set-DockHint ''
-    }
-    $handle = $script:following.handle
-    $target = [TaskProgress.WindowApi]::Bounds($handle)
-    if (!$target -or [TaskProgress.WindowApi]::ProcessId($handle) -ne $script:following.processId) {
-        Stop-Following
-        return
-    }
-    $show = ($foreground -eq $handle -or $foregroundPid -eq $PID) -and
-        [TaskProgress.WindowApi]::IsWindowVisible($handle) -and ![TaskProgress.WindowApi]::IsIconic($handle)
-    Set-PanelShown $show
-    if (!$show) { return }
-
-    $panel = [TaskProgress.WindowApi]::Bounds($script:windowHandle)
-    if (!$panel) { return }
-    $scale = [Math]::Max(96, [TaskProgress.WindowApi]::GetDpiForWindow($script:windowHandle)) / 96.0
-    $position = Get-ProgressDockPosition $target $panel $script:savedAnchor $scale
-    if ($panel.Left -ne $position.X -or $panel.Top -ne $position.Y) {
-        [TaskProgress.WindowApi]::MovePanel($script:windowHandle, $position.X, $position.Y)
-    }
 }
 
 function Add-Text($Grid, [int]$Column, [string]$Text, $Brush, [switch]$Numeric) {
@@ -325,8 +212,7 @@ function Add-Task($Task) {
     $bar.Height = 7
     $bar.Margin = '5,0,0,0'
     $bar.Foreground = $brush
-    if ($null -eq $Task.percent) { Set-Visible $bar $false }
-    else { $bar.Value = $Task.percent }
+    $bar.Value = $Task.percent
     [Windows.Controls.Grid]::SetColumn($bar, 2)
     [void]$grid.Children.Add($bar)
     $metric = if ($Task.count) { "$($Task.count.done)/$($Task.count.total)" }
@@ -348,39 +234,28 @@ function Render-Progress {
 
     $running = $null -ne $view -and $view.status -eq 'running'
     $count = if ($view) { $view.tasks.Count } else { 0 }
-    $percent = if ($view -and !$view.hasUnknown -and $null -ne $view.percent) {
-        if ($view.completed -lt $count) { [Math]::Min(99, $view.percent) }
-        else { $view.percent }
-    } else { $null }
     $ui.Tasks.Children.Clear()
     Set-Visible $ui.TaskScroll ($count -gt 0)
     Set-Visible $ui.Working ($running -and !$view.stale)
-    Set-Visible $ui.Overall ($null -ne $percent)
+    Set-Visible $ui.Overall ($null -ne $view.percent)
 
     if ($count -gt 0) {
         $ui.Heading.Text = "$($view.completed) / $count 項完成"
     } elseif ($running) {
-        $ui.Heading.Text = '等候任務回報'
-    } elseif ($view.status -eq 'interrupted') {
-        $ui.Heading.Text = '本輪已中斷'
-    } elseif ($view.failed) {
-        $ui.Heading.Text = '本輪失敗'
-    } elseif ($view.status -eq 'ended') {
-        $ui.Heading.Text = '本輪已結束'
+        $ui.Heading.Text = '等待任務回報'
     } else {
         $ui.Heading.Text = '等待 Codex 開始工作'
     }
-    $ui.Percent.Text = if ($null -eq $percent) { '' } else { "$percent%" }
-    if ($null -ne $percent) { $ui.Overall.Value = $percent }
+    $ui.Percent.Text = if ($null -eq $view.percent) { '—' } else { "$($view.percent)%" }
+    if ($null -ne $view.percent) { $ui.Overall.Value = $view.percent }
 
     $notes = @()
     if ($count -eq 0 -and $running) { $notes += '已偵測到這輪工作。工作計時已開始。' }
-    if ($view.hasUnknown) { $notes += '有任務的總數尚待確認' }
+    if ($view.hasUnknown) { $notes += '整體百分比只計入有進度數值的任務' }
     if ($null -ne $view.eta -and !$view.stale) { $notes += ('預估剩餘 ' + (Format-Duration $view.eta)) }
     if ($view.stale) { $notes += '最近 30 分鐘未收到新事件' }
-    if ($view.status -in 'ended','interrupted') { $notes += ('本輪用時 ' + (Format-Duration $view.elapsed)) }
+    if ($view.status -eq 'ended' -and $count -gt 0) { $notes += ('本輪用時 ' + (Format-Duration $view.elapsed)) }
     if ($view.status -eq 'interrupted') { $notes += '本輪已中斷' }
-    if ($view.failed -and $count -gt 0) { $notes += '本輪失敗' }
     $ui.Note.Text = $notes -join '  ·  '
     Set-Visible $ui.Note ($notes.Count -gt 0)
 
@@ -420,28 +295,7 @@ function Set-Views([string]$Line) {
 $ui.Threads.Add_SelectionChanged({ Render-Progress })
 $ui.TitleBar.Add_MouseLeftButtonDown({
     param($sender, $eventArgs)
-    if ($eventArgs.Handled) { return }
-    $script:dragging = $true
-    try {
-        $window.DragMove()
-        if ($script:following) {
-            $handle = $script:following.handle
-            $target = [TaskProgress.WindowApi]::Bounds($handle)
-            $panel = [TaskProgress.WindowApi]::Bounds($script:windowHandle)
-            $scale = [Math]::Max(96, [TaskProgress.WindowApi]::GetDpiForWindow($script:windowHandle)) / 96.0
-            if ($target -and $panel) { $script:savedAnchor = Get-ProgressDockAnchor $target $panel $scale }
-        }
-        Save-Placement
-    } finally { $script:dragging = $false }
-})
-$ui.Follow.Add_Click({
-    if ($script:following -or $script:chooseUntil) {
-        Stop-Following
-        return
-    }
-    $script:chooseUntil = [datetime]::UtcNow.AddSeconds(15)
-    $ui.Follow.Content = '取消'
-    Set-DockHint '請切換到要跟隨的視窗，再拖動進度視窗到輸入框上方。'
+    if (!$eventArgs.Handled) { $window.DragMove() }
 })
 $ui.Pin.Add_Click({
     $window.Topmost = !$window.Topmost
@@ -449,7 +303,6 @@ $ui.Pin.Add_Click({
 })
 $ui.Minimize.Add_Click({ $window.WindowState = 'Minimized' })
 $ui.Close.Add_Click({ $window.Close() })
-$window.Add_Closing({ Save-Placement })
 
 if ($ThreadId -and $ThreadId -notmatch '^[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$') {
     throw 'ThreadId must be a UUID.'
@@ -488,7 +341,9 @@ $timer.Add_Tick({
 
 try {
     Set-Views '[]'
-    Restore-Placement
+    $workArea = [Windows.SystemParameters]::WorkArea
+    $window.Left = $workArea.Right - $window.Width - 24
+    $window.Top = $workArea.Top + 32
     if ($PreviewImage) {
         if (!$script:read.Wait(5000)) { throw 'Preview data timed out.' }
         Set-Views $script:read.GetAwaiter().GetResult()
@@ -504,20 +359,11 @@ try {
         $stream = [IO.File]::Create($PreviewImage)
         try { $encoder.Save($stream) } finally { $stream.Dispose() }
     } else {
-        Initialize-ProgressWindowApi
-        $window.Add_SourceInitialized({
-            $script:windowHandle = ([Windows.Interop.WindowInteropHelper]::new($window)).Handle
-        })
-        $placementTimer = New-Object Windows.Threading.DispatcherTimer
-        $placementTimer.Interval = [TimeSpan]::FromMilliseconds(200)
-        $placementTimer.Add_Tick({ Update-Placement })
-        $placementTimer.Start()
         $timer.Start()
         [void]$window.ShowDialog()
     }
 } finally {
     $timer.Stop()
-    if ($placementTimer) { $placementTimer.Stop() }
     if (!$worker.HasExited) { $worker.Kill() }
     $worker.Dispose()
 }

@@ -20,7 +20,12 @@ Claude Code 版把面板放在輸入區上方，從 `TodoWrite`、`TaskCreate`�
 
 - 官方版本記錄指出，Codex 工作期間可在原生任務側欄查看計畫。`/goal` 有獨立的目標狀態列與暫停／恢復控制。使用 `update_plan` 回報步驟是在 Codex 對話中顯示任務進度的途徑，已驗證的子項數可保留在步驟名稱中。[桌面版版本記錄](https://learn.chatgpt.com/docs/changelog?type=chatgpt-desktop-app)、[長時間工作](https://learn.chatgpt.com/docs/long-running-work)
 - Codex App Server 公開 `turn/plan/updated`，項目包含 `step` 與 `pending`、`inProgress` 或 `completed` 狀態。第三方客戶端可以用這個事件更新自己的介面。官方桌面 App 的擴充介面可用 MCP App 內嵌卡片，或在支援的 ChatGPT 對話使用 `thread` 入口開啟側面板。原生 Codex 任務側欄的版面由宿主負責。[App Server 事件](https://learn.chatgpt.com/docs/app-server#turn-events)、[外掛擴充介面](https://developers.openai.com/plugins/build/extensions)、[ChatGPT 與 Codex 的外掛支援](https://learn.chatgpt.com/docs/plugins)
-- 公開的輸入框擴充功能支援提及外掛與附加內容。對話面板位於側邊，內嵌卡片跟著聊天捲動。桌面 App 自己把 `/goal` 進度列放在輸入框上方。公開外掛規格未列出可將自訂任務進度掛到該位置的入口。Windows 進度視窗以使用者選定的視窗邊界定位，使用同一份本機工作記錄更新任務，可在不捲動而留在輸入區附近。[桌面擴充介面](https://developers.openai.com/plugins/build/extensions)、[內嵌顯示規格](https://developers.openai.com/plugins/concepts/ui-guidelines#inline)、[目標進度列](https://learn.chatgpt.com/docs/long-running-work)
+
+### 輸入框正上方的常駐進度
+
+桌面版的驗收位置是同一個聊天視窗內、輸入框正上方。面板在捲動歷史時應保持原位，尚無任務時顯示工作計時，收到計畫或回報後顯示任務明細與實際完成數。結束後保留結果，下次送出提示並開始新回合時重置。
+
+Codex 桌面 App 在這個位置內建 `/goal` 的進度列，供目標模式控制與顯示。OpenAI 的公開 MCP 擴充規格提供側面板、內嵌內容及輸入框提及功能，目前未列出可將外掛任務進度掛到輸入框正上方的入口。專案尚未實作這個原生位置。 [OpenAI MCP 擴充規格](https://github.com/openai/mcp-extensions/blob/main/typescript/README.md#ui-entrypoints) · [桌面目標進度列](https://learn.chatgpt.com/docs/long-running-work#steer-a-running-goal)
 
 ## ChatGPT 網頁與 Codex Cloud
 

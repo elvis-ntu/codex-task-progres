@@ -12,7 +12,7 @@ codex plugin add task-progress@codex-task-progress
 ```
 
 - **CLI** 在對話內輸入 `/statusline task-progress`，頁腳就能顯示 `Tasks 1/4`。如果還想顯示模型或工作目錄，可以在 `/statusline` 選單保留相應項目。
-- **桌面 App** 在 Codex 對話開啟任務側欄，查看原生計畫和已回報計數，例如 `驗證測試 [2/5]`。Windows 本機可啟動進度視窗，點選 **跟隨視窗** 後拉到輸入框上方。此視窗的位置由 Windows 使用者設定。 [Windows 進度視窗](../README.zh-TW.md#windows-常駐進度視窗)
+- **桌面 App** 在 Codex 對話開啟任務側欄。任務會以原生計畫顯示，例如 `驗證測試 [2/5]`。Work 若提供中途更新也可使用同一套回報方式。原生側欄的樣式與位置由 App 控制。
 
 ### CLI 自訂進度條
 
@@ -43,7 +43,7 @@ Working 1m22s · Tasks 1/4 · 35% · ● 驗證測試 2/5 18s · █████
 
 ## 桌面與網頁的糖果卡片
 
-糖果卡片是隨對話捲動的進度快照，可在使用者要求時透過 `show_task_progress` 顯示。本機桌面 Codex 用原生計畫和回報程式更新進度。在 repo 根目錄預覽卡片時，先啟動 MCP 服務。
+糖果卡片是隨對話捲動的進度快照。使用者明確要求在聊天中顯示快照時，可透過 `show_task_progress` 回報。本機 Codex 透過原生計畫和回報程式更新進度。在 repo 根目錄預覽卡片時，先啟動 MCP 服務。
 
 ```powershell
 npm ci
