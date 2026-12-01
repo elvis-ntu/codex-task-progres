@@ -44,6 +44,52 @@ Close Codex, update the existing registered checkout, run `npm run test:cli`, an
 
 關閉 Codex、更新原本註冊的 repo，執行 `npm run test:cli`，以一般權限重啟 Codex。沿用原本的 Provider ID、工具、資源 URI 與 MCP 註冊，已可運作的 v0.3.1 不必修改 config.toml、AGENTS.md 或重新安裝。讀取原有 `[tui] status_line` 清單及順序，Provider 仍為 **Task Progress**。想調整選項時改既有的狀態列選項或原 `status_line` 陣列，不要覆蓋整份設定。若要退回只顯示原生資訊，選 **Default status line**。
 
+### Existing Windows installation / 既有 Windows 安裝
+
+Run the following in a **normal PowerShell terminal, not the Codex chat input**, after closing Codex. It locates the registered `statusline.mjs` checkout. If that path is not a Git checkout, the branch is not main, or there are local changes, stop and inspect instead of overwriting files.
+
+先關閉 Codex，以下指令貼到**一般權限的 PowerShell 終端機，不是 Codex 對話輸入框**。先找到 MCP 註冊的 `statusline.mjs` 所在專案。若不是 Git 工作目錄、目前不是 main 或有本機修改，先停止檢查，不要覆蓋檔案。
+
+```powershell
+# Locate the existing MCP registration / 找到既有註冊
+$raw = codex mcp get task-progress --json
+if ($LASTEXITCODE -ne 0) { throw 'Cannot read MCP registration' }
+$config = $raw | ConvertFrom-Json
+$entry = $config.transport.args[0]
+if (-not $entry -or -not (Test-Path -LiteralPath $entry -PathType Leaf) -or (Split-Path -Leaf $entry) -ne 'statusline.mjs') { throw 'Check the registered statusline.mjs path' }
+Set-Location -LiteralPath (Split-Path -Parent $entry)
+
+# Avoid overwriting local work / 保護本機修改
+$branch = git branch --show-current
+if ($LASTEXITCODE -ne 0 -or $branch -ne 'main') { throw 'Expected the existing main checkout' }
+$changes = git status --porcelain
+if ($LASTEXITCODE -ne 0 -or $changes) { throw 'Check local changes before updating' }
+
+# Update and test without AI / 更新及零模型測試
+git pull --ff-only origin main
+if ($LASTEXITCODE -ne 0) { throw 'Update failed' }
+npm run test:cli
+if ($LASTEXITCODE -ne 0) { throw 'CLI tests failed; do not claim acceptance' }
+```
+
+For the v0.4.0 release, expect 16 passing CLI tests and zero failures. Then launch Codex normally. If the old provider was already selected, no additional registration or TOML edit is required. If there is a remaining startup warning, inspect F2 rather than repeatedly asking the model to test a bar.
+
+v0.4.0 預期 CLI 測試 16 項通過、0 項失敗，再正常啟動 Codex。若原本已選擇 Task Progress，不必另行註冊或修改 TOML。若仍有啟動警告，按 F2 檢查，不必反覆消耗模型額度測試進度條。
+
+### Acceptance checklist / 實機驗收清單
+
+| Check / 驗收項目 | Expected / 預期 | v0.4.0 evidence / 目前證據 |
+| --- | --- | --- |
+| Idle / 待命 | Selected model, context and other available fields / 顯示已勾選且有資料的欄位 | Provider test; Windows pending / 程式通過、實機待驗 |
+| Working / 執行中 | Timer, known overall progress and selected metadata coexist / 計時、已知總進度、原始資訊共存 | Provider test; Windows pending / 程式通過、實機待驗 |
+| Completion / 結束 | Last task state retained; metadata continues to update / 保留最後任務狀態，原始資訊繼續更新 | Provider test; Windows pending / 程式通過、實機待驗 |
+| Narrow or limited rows / 窄視窗或列數不足 | No independent window; host may clip later fields and details / 不另開視窗；宿主可能截斷後方欄位與明細 | Host source inspected; visual acceptance pending / 原始碼查證、視覺待驗 |
+| Unknown data / 缺值 | Do not invent percentages, limits or costs / 不猜測百分比、額度與費用 | Provider test / 程式通過 |
+
+Use the next ordinary multi-step work turn for visual acceptance. The test suite above does not require model calls. Do not treat a passing tool-call transcript as proof that the actual combined footer was visible.
+
+下一次正常的多步驟工作再觀察畫面。上述測試不需呼叫模型；對話內的工具呼叫紀錄通過，不代表整合式頁腳已實際顯示。
+
 ## Evidence and acceptance / 測試與驗收
 
 Four added stdio regression cases cover idle metadata and order, task progress and metadata coexistence, final retention/new-turn reset, missing/zero usage, and compact ordering. The complete package Node test command (26 tests, including 16 CLI tests) passed in the isolated Linux Node 22.16.0 environment using the committed source files and synthetic host snapshots; the local Git branch test creates a real temporary repository. The old provider failed the original three cases. No model calls or user account quota were used. This verifies provider output, not actual Windows terminal rendering. Official Codex 0.172.0 host layout and wrapping were inspected from source. Real Windows acceptance is still required; do not claim every field or detail row fits.

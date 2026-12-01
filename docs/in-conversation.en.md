@@ -32,12 +32,18 @@ Restart Codex. In `/statusline`, choose **Choose a status line provider**, then 
 status_line_provider = { server = "task-progress", tool = "task_progress_statusline" }
 ```
 
-If using a custom CODEX_HOME, insert `--env "CODEX_HOME=$env:CODEX_HOME"` before the registration command's separator. The footer reads native plan counts and local reports. Balanced is recommended: use the short user AGENTS.md instruction in [REPORTING.md](../REPORTING.md#english) to reuse the existing plan and avoid redundant reporter calls. Eco removes extra guidance and Detailed opts into the reporter.
+If using a custom CODEX_HOME, insert `--env "CODEX_HOME=$env:CODEX_HOME"` before the registration command's separator. The footer reads native plan counts and local reports. Balanced is recommended: use the short user AGENTS.md instruction in [REPORTING.md](../REPORTING.md#english) to reuse the existing plan, or use local `set_tasks` when the native tool is unavailable, without redundant reporter calls. Eco removes extra guidance and Detailed opts into the reporter.
+
+Illustrative v0.4.0 provider output (sample values, not a screenshot; actual visible rows depend on the host):
 
 ```text
-Working 1m22s · Tasks 1/4 · 35% · ● Verify 2/5 18s · █████╱╱╱╱╱╱╱╱╱
-✓ Check input 1/1 12s · ○ Review · ○ Deliver
+Working 1m22s · Tasks 1/3 · 47% · ███████╱╱╱╱╱╱╱ · Model high · main · weekly 15% left
+✓ Check input 1/1 12s · 100% · ██████████████
+● Verify 2/5 18s · 40% · ██████╱╱╱╱╱╱╱╱
+○ Review · 0% · ╱╱╱╱╱╱╱╱╱╱╱╱╱╱
 ```
+
+Already running the previous provider? Follow the [upgrade steps](combined-statusline.md#upgrade--更新), not the fresh registration instructions above.
 
 The timer starts even before a task plan arrives. Final snapshots stay visible until the next turn; missing end events may initially use the observed stop time and later reconcile with logs. Unknown active totals suppress the overall percentage and bar. The native footer is below the composer, not above it; the host controls available rows and can obscure it in interactive views. From v0.4.0, the provider rebuilds available selected host fields in their configured order, even when idle. The combined leading text contains the overall task progress and host metadata; individual task bars follow and can be clipped by the host's row budget. Set `CODEX_TASK_PROGRESS_LAYOUT = "compact"` in the existing `[mcp_servers.task-progress.env]` table to hide individual task bars while retaining host metadata. See [combined statusline](combined-statusline.md). Reselect the provider if reads time out.
 

@@ -49,3 +49,7 @@ Detailed 對比 legacy 在相近回報頻率下降 71.7%；Balanced 下降 91.4%
 PR #2 記錄 7 項核心／模式測試通過，並以合成累計計數測試用量比較工具。固定基準與比較工具已實作；真實模型 A/B、訂閱額度、完整整合測試及官方 ChatGPT 網頁／桌面實機驗收尚未確認。正式驗收前請在適合的本機環境執行 `npm test` 與 `npm run benchmark:progress`。
 
 CLI fallback / CLI 備援：see [cli-fallback.md](cli-fallback.md). The synthetic Web payload benchmark does not measure this CLI fallback's token usage.
+
+### 整合式狀態列（v0.4.0）
+
+新增的宿主資訊顯示不呼叫模型，只讀取宿主快照與有逾時／快取限制的本機 Git 查詢。回報模式及網頁基準測試不變。v0.4.0 Node 測試紀錄為 26 項通過（含 16 項 CLI），採合成宿主快照；真實模型 Token A/B 與 Windows 整合頁腳視覺驗收仍須分開確認。參考[整合式狀態列](combined-statusline.md)。

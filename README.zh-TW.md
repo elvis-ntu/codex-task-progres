@@ -47,13 +47,13 @@ codex features enable tui_extensions_statusline
 
 v0.4.0 起，Provider 讀取宿主的 `statusline_items`，依照原本選取順序重建可取得的資訊：模型／推理等級、對話、本機 Git 分支、批准模式、Context、已知 5 小時／每週額度、Token 用量及宿主回報的費用。總進度與原本資訊共用優先顯示區；個別任務條排在後面，有足夠列數才顯示。待命時仍顯示原本資訊，不會整列消失。不支援或缺少的資料省略，不偽造數值。[整合式狀態列與版面限制](docs/combined-statusline.md)。
 
-Codex 開始工作就會計時，即使尚未建立任務。第一列顯示總用時、已完成的里程碑數、可計算的整體百分比，以及目前或最相關的任務。版面有空間時，下方會顯示其他任務。各任務會顯示狀態，以及已回報的完成數／總數和量到的用時。
+Codex 開始工作就會計時，即使尚未建立任務。優先顯示總用時、已完成的里程碑數、可計算的整體百分比與進度條，以及已勾選的原生資訊。若沒有可取得的原生資訊，摘要也會顯示目前或最相關的任務。一般版面在其後安排個別任務明細，僅在百分比已知時繪製個別進度條。各任務顯示狀態、已回報的完成數／總數與量到的用時。
 
 本輪結束後，頁腳保留最後的任務與停止的計時。同一對話開始新一輪時，頁腳會重置。`100%` 只在所有里程碑都已完成時顯示。若有進行中的任務尚無總數，頁腳會省略整體百分比和進度條。
 
 Codex 0.172.0 的頁腳支援多列，實際可用列數由宿主分配。版面較小時可能只剩一列，宿主的互動畫面也可能遮住頁腳。總進度與原本資訊會優先呈現，終端較窄或宿主提供的列數不足時，後方資訊仍可能被截斷。若要隱藏個別任務條而保留原本資訊，可在既有的 `[mcp_servers.task-progress.env]` 設定表加入 `CODEX_TASK_PROGRESS_LAYOUT = "compact"`，再重開 Codex。完整清單可用 `node progress.mjs snapshot <thread-id>` 查看。 [CLI 行為與驗證](docs/platform-research.md#codex-cli)
 
-執行 `node --test progress.test.mjs` 可測試提供者及回報程式。
+執行 `npm run test:cli` 可跑完 16 項 CLI 測試（包含整合式狀態列及無原生計畫的備援測試）。已正常運作的 v0.3.1 Windows 設定不必重新註冊 Provider：[安全更新與驗收清單](docs/combined-statusline.md#upgrade--更新)。
 
 ## 輸入框上方的進度元件
 
@@ -155,6 +155,8 @@ cd codex-task-progres
 在 Windows 執行 `./Panel-Placement.test.ps1` 可驗證面板定位的計算。CLI 的常駐頁腳以 `/statusline` 設定，會在同一個終端內使用。
 
 ## 測試與更新
+
+**已使用 v0.3.1 CLI 頁腳？** 關閉 Codex，更新已註冊的 MCP Provider 所使用的專案，執行 `npm run test:cli` 再重啟。保留原本的 Provider 選擇與 `[tui] status_line` 清單。參考 [Windows 更新步驟](docs/combined-statusline.md#upgrade--更新)。這項檢查不必呼叫模型。v0.4.0 於隔離環境的套件測試 26/26 通過，Windows 實際繪製與截斷行為仍待驗收。
 
 已有乾淨的 main 工作目錄時，執行 `git pull --ff-only`，再重啟已設定的 CLI 提供者。若宿主仍載入舊版外掛，請透過外掛管理介面更新或重新安裝。網頁擴充套件執行 `npm run build:web-extension`，在瀏覽器的擴充套件管理頁重新載入後，重新整理 ChatGPT；若使用回報服務，也從更新後的工作目錄重啟服務。請替換舊的回報指引。執行 `npm test` 與 `npm run benchmark:progress`，實際 Codex A/B 方式見[省 Token 文件](docs/token-efficiency.md)。更新原始碼或通過基準測試，均不代表已通過官方桌面或網頁實機驗收。
 

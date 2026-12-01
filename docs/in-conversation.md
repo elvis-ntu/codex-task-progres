@@ -32,12 +32,18 @@ codex features enable tui_extensions_statusline
 status_line_provider = { server = "task-progress", tool = "task_progress_statusline" }
 ```
 
-若使用自訂 `CODEX_HOME`，在註冊命令的 `--` 前加入 `--env "CODEX_HOME=$env:CODEX_HOME"`，讓 MCP 程序使用同一份本機紀錄。自訂頁腳能讀取原生計畫的 `[done/total]`，也能讀取同一份 repo 內 `.reports/` 的主動回報。預設建議 Balanced：在使用者 `AGENTS.md` 依照[回報設定](../REPORTING.md#繁體中文)加入精簡指引，沿用原生計畫並避免重複呼叫。Eco 移除額外指引，Detailed 才選用 reporter。
+若使用自訂 `CODEX_HOME`，在註冊命令的 `--` 前加入 `--env "CODEX_HOME=$env:CODEX_HOME"`，讓 MCP 程序使用同一份本機紀錄。自訂頁腳能讀取原生計畫的 `[done/total]`，也能讀取同一份 repo 內 `.reports/` 的主動回報。預設建議 Balanced：在使用者 `AGENTS.md` 依照[回報設定](../REPORTING.md#繁體中文)加入精簡指引，沿用原生計畫；若無原生工具，使用本機 `set_tasks`，避免重複呼叫。Eco 移除額外指引，Detailed 才選用 reporter。
+
+v0.4.0 Provider 輸出示意（範例數值，非實機截圖；可見列數由宿主決定）：
 
 ```text
-Working 1m22s · Tasks 1/4 · 35% · ● 驗證測試 2/5 18s · █████╱╱╱╱╱╱╱╱╱
-✓ 檢查輸入 1/1 12s · ○ 審查 · ○ 交付
+Working 1m22s · Tasks 1/3 · 47% · ███████╱╱╱╱╱╱╱ · Model high · main · weekly 15% left
+✓ 檢查輸入 1/1 12s · 100% · ██████████████
+● 驗證測試 2/5 18s · 40% · ██████╱╱╱╱╱╱╱╱
+○ 審查 · 0% · ╱╱╱╱╱╱╱╱╱╱╱╱╱╱
 ```
+
+已安裝且正常使用舊版 Provider 時，請依[更新步驟](combined-statusline.md#upgrade--更新)操作，不必再執行上方的新安裝指令。
 
 `✓` 表示完成，`●` 表示進行中，`○` 表示待做。任務尚未回報時，頁腳會顯示 `Working` 和用時。回合結束後保留最後結果，下一輪開始時清除前一輪。結束的記錄尚未寫入時，頁腳會先凍結在觀測到的停止時間，再以本機記錄校正。當進行中任務總數未知時，整體百分比與進度條會省略。
 

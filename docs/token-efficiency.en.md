@@ -47,3 +47,7 @@ Detailed uses nearly the same reporting cadence as legacy; Balanced also intenti
 PR #2 reported seven passing core/mode tests and a synthetic-counter smoke test of the comparator. The deterministic benchmark and comparison script are implemented; real model A/B results, subscription usage, full integration tests, and official ChatGPT web/desktop acceptance remain unverified. Run `npm test` and `npm run benchmark:progress` in a suitable local environment before treating a release as validated.
 
 CLI fallback / CLI 備援：see [cli-fallback.md](cli-fallback.md). The synthetic Web payload benchmark does not measure this CLI fallback's token usage.
+
+### Combined statusline (v0.4.0)
+
+The new host-metadata rendering adds no model call; it uses the host snapshot and bounded local Git lookups. Reporting policies and the web benchmark are unchanged. The v0.4.0 Node suite recorded 26 passing tests, including 16 CLI cases, with synthetic host snapshots; real model-token A/B measurements and Windows combined-footer visual acceptance remain separate. See [combined statusline](combined-statusline.md).
