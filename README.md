@@ -11,8 +11,23 @@ Task Progress shows verified milestones and counts while Codex or ChatGPT works.
 | Surface | Where progress appears |
 | --- | --- |
 | Codex CLI | The custom footer stays under the prompt. It shows a live timer, a solid bar for measured progress, and task details within the space available. The built-in `/statusline task-progress` shows completed milestones. |
-| ChatGPT desktop app on Windows | An independent progress window can stay on top and follow a selected desktop window while tracking a local conversation. |
-| ChatGPT Chat or Work in a browser | The Candy card requires a connected HTTPS MCP server. The skill can post text checkpoints in conversations that support interim messages. |
+| ChatGPT desktop app on Windows | Optional separate window that can follow a selected desktop window; not native composer integration. |
+| ChatGPT web (Chrome/Edge) | Experimental extension mounts a panel next to the composer, without a separate progress window. Official web UI anchoring has not been accepted in a live account. |
+| ChatGPT Chat or Work inline card | Optional Candy snapshot through HTTPS MCP; scrolls with the conversation. |
+
+## Token-efficient reporting modes
+
+The timer, drawing, and snapshot polling do not call the model. Extra AI usage comes from loaded reporting instructions/tools and model-generated reports, not elapsed wall-clock time. Plugin v0.3.0 and browser extension v0.2.0 support these reporting strategies:
+
+| Mode | Local Codex | ChatGPT web extension |
+| --- | --- | --- |
+| Eco | Reuse the existing native plan and local timer; no additional reporter or reporting instructions. | Observed working timer only; no remote relay polling or task counts. |
+| Balanced (recommended) | Add verified counts to the existing plan at major milestones; no duplicate reporter calls. | Initial plan, major milestone deltas, and final report. |
+| Detailed | Optional local reporter for meaningful verified subtask counts. | Delta reports when verified counts or task status meaningfully change. |
+
+Balanced is the default when opting in to browser pairing. Local Codex modes are reporting guidance in the user `AGENTS.md`, not a native mode switch. For Eco, remove extra reporting instructions and deselect the reporting plugin/tools; keeping a tool loaded can still incur schema overhead. The footer can remain enabled. Simple questions require no additional reporting.
+
+In the deterministic 10-task × 5-unit benchmark, full snapshots used 53 reports / 49,029 JSON argument bytes, Detailed deltas used 52 / 13,866 (71.7% less), and Balanced used 12 / 4,222 (91.4% less). Eco sent no reporting payloads. These are **payload measurements, not measured model-token savings or subscription usage**. Real A/B token measurement and full host integration remain unverified. [Modes, protocol, benchmark, and A/B instructions](docs/token-efficiency.en.md) · [CLI reporting setup](REPORTING.md#english).
 
 ## Install for your Codex user
 
@@ -26,7 +41,7 @@ codex mcp add task-progress -- node (Join-Path $progressRoot 'statusline.mjs')
 codex features enable tui_extensions_statusline
 ```
 
-Restart Codex. In `/statusline`, select **Choose a status line provider**, then **Task Progress**. Codex saves the choice. To enable automatic milestone reporting in new local conversations, add the progress instruction to your user `AGENTS.md`. [Reporting setup](REPORTING.md) · [User-level setup details](docs/in-conversation.md#codex-cli-與桌面-app)
+Restart Codex. In `/statusline`, select **Choose a status line provider**, then **Task Progress**. Codex saves the choice. To enable automatic milestone reporting in new local conversations, add the progress instruction to your user `AGENTS.md`. [Reporting setup](REPORTING.md#english) · [User-level setup details](docs/in-conversation.en.md#codex-cli-and-desktop)
 
 ### What the CLI footer shows
 
@@ -46,13 +61,13 @@ For local development, run `node composer-preview.mjs <local-thread-id>` and ope
 
 ## Experimental browser composer panel
 
-A Chrome/Edge extension and an explicitly paired MCP progress relay mount one live panel next to the ChatGPT web composer instead of adding snapshots to the conversation. Build with `node web-extension/build.mjs`; run the relay with `node live-server.mjs`. This is not yet verified in the official ChatGPT web UI and does not modify the official desktop app. [Setup, privacy, and acceptance checklist](docs/web-persistent-progress.md).
+A Chrome/Edge extension mounts one progress panel next to the ChatGPT web composer, rather than adding snapshots to the conversation. Build with `npm run build:web-extension`. Eco requires no relay; Balanced and Detailed use an explicitly paired relay (`npm run live` plus a secured HTTPS endpoint for ChatGPT). The extension has not been accepted in the official ChatGPT web UI and does not modify the official desktop app. [Setup, mode switching, privacy, and acceptance checklist](docs/web-persistent-progress.en.md).
 
 ## Preview the Candy card
 
 The Candy card is an opt-in snapshot that scrolls with the conversation.
 
-Run `npm ci` and `npm run card`, then open `http://127.0.0.1:8787/demo`. The hosted plugin backend reported an installation, while the ChatGPT web catalog returned “Plugin not found.” In-chat rendering on the web remains unverified. [Desktop and Web setup](docs/in-conversation.md#桌面與網頁的糖果卡片) · [Platform research](docs/platform-research.md)
+Run `npm ci` and `npm run card`, then open `http://127.0.0.1:8787/demo`. The hosted plugin backend reported an installation, while the ChatGPT web catalog returned “Plugin not found.” In-chat rendering on the web remains unverified. [Desktop and Web setup](docs/in-conversation.en.md#optional-inline-candy-cards) · [Platform research](docs/platform-research.md)
 
 ## Windows desktop progress window
 
@@ -137,6 +152,6 @@ The watcher reads local Codex session logs under `$env:CODEX_HOME\sessions`, def
 
 Run `./Panel-Placement.test.ps1` on Windows to test panel placement. The CLI's persistent progress display is configured through `/statusline` in the terminal.
 
-### Token efficiency
+## Testing and upgrading
 
-Choose Eco (native/observed timing only), Balanced (milestone deltas, default when paired), or Detailed (verified count deltas). [Modes, protocol, benchmark and real usage A/B](docs/token-efficiency.md).
+For an existing clean checkout on `main`, run `git pull --ff-only`, then restart the configured CLI provider. Update or reinstall the plugin through the host's plugin manager if it still loads the old version. For the web extension, run `npm run build:web-extension`, reload it from the browser extensions page, and refresh ChatGPT; restart the relay from the updated checkout if used. Review the new reporting guidance and replace old instructions. Run `npm test` and `npm run benchmark:progress`; real Codex A/B instructions are in the [Token efficiency guide](docs/token-efficiency.en.md). Neither a source update nor a passing benchmark establishes official desktop or web UI acceptance.

@@ -1,5 +1,7 @@
 # 網頁版常駐任務進度（實驗性）
 
+**[English](web-persistent-progress.en.md)** · **繁體中文**
+
 **目標：** 官方 ChatGPT 網頁的同一視窗內、輸入框正上方，獨立於訊息串捲動。此版本為 Chrome/Edge MV3 擴充套件的 opt-in 實作，不是官方 ChatGPT Plugin 新增的原生掛載點。未在真實 ChatGPT 帳戶完成互動式驗收前不得稱為正式支援。官方 Windows Desktop App 不支援安裝這個瀏覽器擴充套件；其原生掛載仍待 [openai/codex #64925](https://github.com/openai/codex/issues/64925)。CLI 保留原生輸入框下方的 Footer。
 
 ## 架構
@@ -11,13 +13,14 @@
 - 只尋找可見 `#prompt-textarea` 所屬的 form 和停止按鈕，不讀取對話歷史、不攔截網站網路請求、不讀取 Cookie、不注入網站的 JavaScript 執行環境。若宿主變更 DOM，必須重新實測選擇器。
 - 面板插在 form 前方的正常版面流，不是 `position:fixed` 浮層、不開啟獨立進度視窗；能否持續隨輸入框定位取決於真實宿主的 composer dock。Chrome 工具列的設定小視窗只用於初次配對。
 
-## 安裝（Windows PowerShell）
+## 安裝與更新（Windows PowerShell）
 
-1. 在此分支 repo 執行 `npm ci`，接著 `node live-server.mjs`。服務預設為本機 `http://127.0.0.1:8789`。需要 ChatGPT 雲端呼叫時，請透過自己管理且可由 ChatGPT 存取的 HTTPS 反向代理／安全通道，同時暴露 `/mcp` 與 `/progress-state`，兩者必須連至同一個 Node 程序。不要直接公開不受保護的開發服務；正式部署須加上服務層驗證及流量限制。
-2. 在 ChatGPT 連接 HTTPS `/mcp` 自訂 MCP server（需要帳戶權限；此工具寫入短期狀態）。確認有 `report_task_progress`。現有只提供 `show_task_progress` 的外掛無法提供即時資料。可使用 repo 的 `package-plugin.py --mcp-url <HTTPS>/mcp` 另行包裝連線外掛，並啟用正確的工具。
-3. 執行 `node web-extension/build.mjs`，在 Edge 的 `edge://extensions` 或 Chrome 的 `chrome://extensions` 啟用開發人員模式，選擇載入未封裝擴充套件，選取 `dist/web-extension`。使用者自己授權連接指定服務。不要在公司受管理瀏覽器繞過管理政策。
-4. 開啟已建立的 `https://chatgpt.com/c/<id>` 對話。按工具列 Task Progress 圖示，輸入同一個服務根網址（不含 `/mcp`），建立配對，複製配對指令並貼入該對話一次。選用具 `report_task_progress` 工具的 Plugin。之後依設定模式由模型按照指令回報；簡單問答不額外回報。宿主沒有保證每一輪自動呼叫外掛的 API。若模型不回報，面板不會捏造進度。
-5. 測試：要求一輪至少三個可驗證的小任務；開始時看到計時，過程中捲到舊訊息確認面板仍貼近輸入框，完成後看到最終快照，再送新要求確認清除舊任務。切換對話確認隔離。測試 Chat 與 Work 時請分開記錄；目前只接受 regular conversation URL，不宣稱所有 Work 路由或 Codex Cloud 介面受支援。
+1. 在專案根目錄執行 `npm run build:web-extension`。在 Edge 的 `edge://extensions` 或 Chrome 的 `chrome://extensions` 啟用開發人員模式，載入未封裝擴充套件，選取 `dist/web-extension`。不要在公司受管理的瀏覽器繞過管理政策。既有乾淨的 main 工作目錄可先執行 `git pull --ff-only`，重新建置、在擴充套件管理頁重新載入，並重新整理 ChatGPT。
+2. 開啟已建立的 `https://chatgpt.com/c/<id>` 對話，點工具列 Task Progress 圖示。若只需要 Eco，選擇 Eco 後按「儲存模式／建立配對」，不必安裝 MCP 或啟動服務；先前已配對的對話請取消選用 MCP 工具，並使用產生的停止回報指令。
+3. 若需要 Balanced 或 Detailed，執行 `npm ci`、`npm run live`。回報服務預設只監聽 `http://127.0.0.1:8789`。ChatGPT 雲端呼叫需透過自己管理且可由 ChatGPT 存取的 HTTPS 反向代理／安全通道，同時暴露 `/mcp` 與 `/progress-state`，兩者須指向同一 Node 程序。正式部署須有服務層驗證及流量限制；不要直接公開無保護的開發服務。更新後應重啟服務。
+4. 在 ChatGPT 連接該 HTTPS `/mcp` 自訂 MCP 服務（需帳戶權限，工具會寫入短期進度狀態），確認提供 `report_task_progress` 而非僅有 `show_task_progress`。如有上傳權限，可用 `python package-plugin.py --mcp-url <HTTPS>/mcp` 包裝連線外掛後安裝；這不是部署服務的指令。
+5. 回到擴充套件，選 Balanced（配對預設）或 Detailed，輸入同一個服務的根網址（不含 `/mcp`），儲存模式／建立配對，允許指定服務連線，複製模式指令並貼到該對話一次。切換模式請重新儲存並貼上新指令。服務相同且原配對仍存在時可保留金鑰；從 Eco 回到需配對模式可能建立新金鑰。切換為 Eco 不會撤銷先前已分享的金鑰。
+6. 測試一輪至少三個可驗證的小任務。觀察計時、捲動歷史時面板是否仍貼近輸入框、任務計數、完成後保留與新回合清除；切換對話確認隔離。測試 Chat 與 Work 應分開記錄。目前只支援已建立的 regular conversation URL，不宣稱支援所有 Work 路由或 Codex Cloud。
 
 ## Token 使用模式
 
@@ -35,4 +38,4 @@
 
 ## 驗證
 
-`node --test live-state.test.mjs web-extension/thread.test.mjs`；`node web-extension/build.mjs`。另執行既有 `node --test progress.test.mjs composer-preview.test.mjs` 與預覽 Chromium 驗證。實機驗收要確認實際 ChatGPT 網頁捲動、不同視窗寬度、輸入框重建、對話切換、停止及新回合，不能只看預覽畫面。
+執行 `npm test`、`npm run benchmark:progress`、`npm run build:web-extension`；已安裝 Playwright／Chromium 時，可另外執行 `node composer-progress.browser.mjs` 測試自建預覽。PR #2 的核心測試通過並不等於已完成真實瀏覽器／MCP 整合驗收。實機驗收要確認實際 ChatGPT 網頁捲動、不同視窗寬度、輸入框重建、對話切換、停止及新回合，不能只看預覽畫面。
