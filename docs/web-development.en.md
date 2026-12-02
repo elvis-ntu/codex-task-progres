@@ -17,14 +17,19 @@ This page is for maintainers. Users should start with the installation guide.
 
 Treat writer channels as private. Do not publish raw task labels or credentials. The development relay is not a production multi-tenant service; do not expose it unprotected.
 
-### New conversations: one-time setup (v0.3.6)
+### New conversations: automatic setup and idle protection (v0.3.7)
 
-Enable and **save** global auto-pairing once in the extension. Select your reporting mode; for automatic preparation while typing, explicitly opt in to visible draft attachment. New regular chats can prepare an independent channel before the conversation URL is assigned. Send the visible reporting setup together with your normal first request; you do not need to send a separate setup message. The extension never submits a message, selects a host tool, or silently changes existing text without this opt-in. If the tool is not available, the draft cannot be prepared in time, or the new thread cannot be safely confirmed, the local timer is the fallback. On navigation, the extension verifies only its own exact pairing marker in the newest just-sent user message; it does not retain that message or scan chat history. Temporary and unsupported routes are excluded. Existing explicit overrides still take precedence. Real ChatGPT first-turn behavior requires browser acceptance testing.
+Enable global auto-pairing, automatic preparation, and opt in to visible attachment while typing; save once. A regular new chat prepares an isolated channel locally, then attaches the visible setup to actual plain-text input on typing, paste or IME completion. No separate setup message is required. Existing consent is preserved; the extension never submits, intercepts sends, or selects the host tool. The local timer remains the fallback if the tool is unavailable or preparation is too late. Temporary chats and unsupported routes are excluded.
+
+**Idle protection:** When the host stop control remains absent for 2.5 seconds while the relay still reports running, the panel freezes the last confirmed snapshot and displays Interrupted, without inventing task completion. A late terminal report is still accepted. This depends on host DOM observations; real Edge/Chrome first-turn and cancellation acceptance remain pending.
+
+**Limit:** This removes manual copying, not the visible setup text; ChatGPT may still require the MCP plugin to be available or selected.
 
 ## Release notes
 
 | Version | Change |
 | --- | --- |
+| 0.3.7 | Local preflight, input-driven attachment and idle protection; 12 focused regression tests passed, real-browser acceptance pending |
 | 0.3.6 | Provisional new-chat binding, confirmed send marker, opt-in visible draft attachment and explicit global diagnostics; real-browser acceptance pending |
 | 0.3.5 | Always-visible running tracks, fixed metric columns, meaningful fallback aggregate, responsive narrow layout, preserved animations |
 | 0.3.4 | Clear retired progress on a recognized new send; suppress late stale snapshots across reloads |

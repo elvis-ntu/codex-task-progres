@@ -103,13 +103,17 @@ In the extension's toolbar popup:
 4. Open a regular ChatGPT conversation with an existing conversation ID. If it has an old explicit pairing, either keep it or choose **Use global settings for this conversation**. Changing the binding can require a new instruction.
 5. Review and send the prepared reporting instruction once in that conversation, with the plugin available. If the draft is not prepared, use the panel's prepare button or copy the instruction from the popup.
 
-Your browser remembers global settings and derives an independent channel per conversation. Ordinary restarts do not require creating a new pairing. A new conversation needs an ID before it can be paired; the first message may not report, and the first reporting instruction still needs your confirmation. The extension never sends a message for you. Enable the MCP plugin again when the host requires it.
+Your browser remembers global settings and derives an independent channel per conversation. Ordinary restarts do not require creating a new pairing. A regular new conversation can prepare a provisional channel before an ID exists; an exceptionally fast first send may still miss setup. The extension never sends a message for you. Enable the MCP plugin again when the host requires it.
 
 **Try it:** ask ChatGPT to inspect a small project, make a checklist of three verifiable steps, then carry out those steps. Observe the initial list, milestone updates and final state above the message box.
 
-### New conversations: one-time setup (v0.3.6)
+### New conversations: automatic setup and idle protection (v0.3.7)
 
-Enable and **save** global auto-pairing once in the extension. Select your reporting mode; for automatic preparation while typing, explicitly opt in to visible draft attachment. New regular chats can prepare an independent channel before the conversation URL is assigned. Send the visible reporting setup together with your normal first request; you do not need to send a separate setup message. The extension never submits a message, selects a host tool, or silently changes existing text without this opt-in. If the tool is not available, the draft cannot be prepared in time, or the new thread cannot be safely confirmed, the local timer is the fallback. On navigation, the extension verifies only its own exact pairing marker in the newest just-sent user message; it does not retain that message or scan chat history. Temporary and unsupported routes are excluded. Existing explicit overrides still take precedence. Real ChatGPT first-turn behavior requires browser acceptance testing.
+Enable global auto-pairing, automatic preparation, and opt in to visible attachment while typing; save once. A regular new chat prepares an isolated channel locally, then attaches the visible setup to actual plain-text input on typing, paste or IME completion. No separate setup message is required. Existing consent is preserved; the extension never submits, intercepts sends, or selects the host tool. The local timer remains the fallback if the tool is unavailable or preparation is too late. Temporary chats and unsupported routes are excluded.
+
+**Idle protection:** When the host stop control remains absent for 2.5 seconds while the relay still reports running, the panel freezes the last confirmed snapshot and displays Interrupted, without inventing task completion. A late terminal report is still accepted. This depends on host DOM observations; real Edge/Chrome first-turn and cancellation acceptance remain pending.
+
+**Limit:** This removes manual copying, not the visible setup text; ChatGPT may still require the MCP plugin to be available or selected.
 
 ## 6. Use it every day
 
