@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Task Progress — Composer Panel",
-  "version": "0.2.0",
-  "description": "An opt-in persistent progress panel for paired ChatGPT conversations; no conversation scraping.",
+  "version": "0.3.5",
+  "description": "Opt-in persistent task progress with global defaults and conversation-isolated automatic pairing.",
   "permissions": [
     "storage",
     "activeTab"
@@ -41,7 +41,8 @@
         "progress-theme.mjs",
         "progress-math.mjs",
         "thread.mjs",
-        "dock.mjs"
+        "dock.mjs",
+        "turn-lifecycle.mjs"
       ],
       "matches": [
         "https://chatgpt.com/*"

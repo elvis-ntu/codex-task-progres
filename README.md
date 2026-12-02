@@ -34,13 +34,12 @@ Whether you code in a terminal, work in the Codex desktop app, or run a long Cha
 
 | Package | Included | Download |
 | --- | --- | --- |
-| **All three desktop surfaces — recommended preview** | CLI v0.4.0, Windows floating panel, Chrome/Edge v0.3.5, Windows login manager | [Source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/windows/live-autostart-20261202.zip) · [Source branch](https://github.com/elvis-ntu/codex-task-progres/tree/windows/live-autostart-20261202) |
-| **Local Codex edition** | CLI v0.4.0 and Windows floating panel | [Source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [Main branch](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
+| **Unified source — all platforms** | CLI v0.4.0, Windows floating panel and login manager, Chrome/Edge v0.3.5, iPhone/Safari preview | [Source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [Main branch](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
 
 Install [Node.js](https://nodejs.org/) 20.12+ and [Git](https://git-scm.com/) if using Git. Keep one checkout in a permanent folder. To get the all-platform preview on a new machine:
 
 ```powershell
-git clone --branch windows/live-autostart-20261202 https://github.com/elvis-ntu/codex-task-progres.git task-progress
+git clone --branch main https://github.com/elvis-ntu/codex-task-progres.git task-progress
 cd task-progress
 ```
 
@@ -59,9 +58,9 @@ npm run build:web-extension
 
 Restart Codex to reload its provider. Restart the Windows floating panel. In Chrome/Edge, reload the same unpacked extension and refresh ChatGPT. Restart managed services from the tray only if the relay or supervisor has changed. Keeping the same checkout and browser extension preserves existing registrations and ordinary pairing settings. If dependencies changed, run `npm ci` first; review local edits before pulling.
 
-ZIP users can download the corresponding branch again and update the existing installation folder while preserving settings and local records. Do not remove a working extension just to upgrade it.
+ZIP users can download the main source ZIP again and update the existing installation folder while preserving settings and local records. Do not remove a working extension just to upgrade it.
 
-[Full local Codex guide](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.en.md) · [Full Web Chat guide](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-persistent-progress.en.md)
+[Full local Codex guide](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.en.md) · [Full Web Chat guide](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-persistent-progress.en.md)
 
 ## Platform setup & features
 
@@ -129,7 +128,7 @@ On Windows, first obtain your own authorized Tunnel ID, runtime API key and offi
 .\Check-Connection.ps1
 ```
 
-The manager installs missing dependencies, sets up login startup, and supervises the local relay and tunnel. Check Relay, TunnelHealth, TunnelReady and AutoStart. Local health alone does not prove a ChatGPT MCP session. See the [step-by-step Tunnel and API setup](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-persistent-progress.en.md) and [OpenAI's custom MCP guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).
+The manager installs missing dependencies, sets up login startup, and supervises the local relay and tunnel. Check Relay, TunnelHealth, TunnelReady and AutoStart. Local health alone does not prove a ChatGPT MCP session. See the [step-by-step Tunnel and API setup](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-persistent-progress.en.md) and [OpenAI's custom MCP guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).
 
 **Step C — Pair ChatGPT.** Create or select Task Progress Live in your authorized ChatGPT workspace; confirm it exposes `report_task_progress`. In the extension, enable global auto-pairing, select Balanced, enter the local service URL `http://127.0.0.1:8789`, and save. Review and send the prepared reporting instruction once per new conversation when the MCP tool is available.
 
@@ -143,7 +142,7 @@ The manager installs missing dependencies, sets up login startup, and supervises
 
 Windows login management keeps the relay and tunnel running while you are logged in and supports supervised recovery. Browser settings persist across ordinary restarts. A new conversation needs a conversation ID before pairing; the first reporting instruction and any required tool selection still need your confirmation. Reboot/watchdog acceptance is separate from ordinary live reporting.
 
-**[Full Web Chat installation, MCP and API setup, automatic startup, update and troubleshooting →](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-persistent-progress.en.md)**
+**[Full Web Chat installation, MCP and API setup, automatic startup, update and troubleshooting →](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-persistent-progress.en.md)**
 
 ## Token usage
 
@@ -183,9 +182,9 @@ The provided Web Chat screenshot verifies real v0.3.5 live output in one user's 
 
 ### iPhone / Safari preview
 
-<img src="https://github.com/elvis-ntu/codex-task-progres/blob/codex/iphone-progress/docs/mobile-progress.en.png?raw=true" width="280" alt="Mobile WebKit preview of the private progress viewer">
+<img src="https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/mobile-progress.en.png?raw=true" width="280" alt="Mobile WebKit preview of the private progress viewer">
 
-A separate mobile preview offers a responsive Safari viewer, private read-only links and an optional live card in supported ChatGPT hosts. It requires a separately deployed secured HTTPS relay from the mobile branch. It is not a native iPhone composer extension; physical-device and hosted-service acceptance are pending. [Mobile setup](https://github.com/elvis-ntu/codex-task-progres/blob/codex/iphone-progress/docs/mobile-progress.en.md) · [Source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/codex/iphone-progress.zip).
+The mobile preview in the same repository offers a responsive Safari viewer, private read-only links and an optional live card in supported ChatGPT hosts. It requires a secured HTTPS relay with a configured public origin. It is not a native iPhone composer extension; physical-device and hosted-service acceptance are pending. [Mobile setup](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/mobile-progress.en.md) · [Source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip).
 
 ### Composer progress component
 
@@ -193,6 +192,6 @@ For a local browser preview of a Codex conversation, run `node composer-preview.
 
 ### Documentation & support
 
-[Local reporting](REPORTING.md#english) · [CLI provider details](docs/combined-statusline.md) · [Web developer reference, release notes and tests](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-development.en.md) · [Mobile verification](https://github.com/elvis-ntu/codex-task-progres/blob/codex/iphone-progress/docs/mobile-verification.md) · [Issues](https://github.com/elvis-ntu/codex-task-progres/issues)
+[Local reporting](REPORTING.md#english) · [CLI provider details](docs/combined-statusline.md) · [Web developer reference, release notes and tests](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-development.en.md) · [Mobile verification](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/mobile-verification.md) · [Issues](https://github.com/elvis-ntu/codex-task-progres/issues)
 
 Inspired by [Claude Code Task Progress](https://github.com/elvis-ntu/claude-code-task-progress).

@@ -5,4 +5,33 @@
   flex: 0 0 auto;
   max-height: min(36vh, 220px);
   overflow-y: auto;
+  position: static;
+  --ctp-border: #4a4e55;
+  --ctp-background: #25272a;
+  --ctp-foreground: #f2f4f6;
 }
+@media (prefers-color-scheme: light) {
+  .ctp-extension-dock {
+    --ctp-border: #d4d4d8;
+    --ctp-background: #f5f5f5;
+    --ctp-foreground: #222;
+    --ctp-muted: #60646b;
+  }
+}
+
+.ctp-setup-notice:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.ctp-setup-notice span { flex: 1; min-width: 180px; }
+.ctp-setup-notice button {
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font: inherit;
+}
+.ctp-setup-notice button:disabled { opacity: .5; cursor: not-allowed; }

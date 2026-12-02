@@ -104,7 +104,7 @@ The local watcher reads `CODEX_HOME/sessions` (default `~/.codex/sessions`). Exp
 
 ## Persistent web panel and Token efficiency
 
-For actual ChatGPT in Chrome/Edge, use the separate [v0.3.5 web installation guide](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-persistent-progress.en.md). The main checkout contains the older v0.2.0 extension, not the Windows login manager or global automatic pairing. See [reporting modes and payload benchmark](token-efficiency.en.md).
+For actual ChatGPT in Chrome/Edge, use the [v0.3.5 web installation guide](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-persistent-progress.en.md). The same main checkout contains the current extension, Windows login manager and global automatic pairing. See [reporting modes and payload benchmark](token-efficiency.en.md).
 
 ## Optional inline Candy cards
 
@@ -123,7 +123,7 @@ codex mcp add task-progress-card -- node (Join-Path (Get-Location).Path 'card-se
 
 Cloud ChatGPT requires a reachable secured HTTPS endpoint or authorized tunnel and account/workspace permission. For custom MCP connection, follow [OpenAI's instructions](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt). The snapshot server advertises `show_task_progress`, not the live panel's `report_task_progress`. If you have an existing HTTPS MCP endpoint and an eligible plugin upload workflow, `python package-plugin.py --mcp-url https://YOUR_HOST/mcp` creates `dist/task-progress-connected.zip`; it packages the connection, not a deployment. `python package-plugin.py` packages the skill only. `npm run build:site` builds the snapshot-card server for a separately configured Sites deployment.
 
-Real in-chat card rendering depends on host support; do not treat a successful local demo as native ChatGPT verification. For an iPhone-oriented live viewer, see the [mobile guide](https://github.com/elvis-ntu/codex-task-progres/blob/codex/iphone-progress/docs/mobile-progress.en.md).
+Real in-chat card rendering depends on host support; do not treat a successful local demo as native ChatGPT verification. For an iPhone-oriented live viewer, see the [mobile guide](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/mobile-progress.en.md).
 
 ## Developer reference
 

@@ -1,43 +1,150 @@
-# 網頁版常駐任務進度（實驗性）
+# 在 ChatGPT 網頁安裝 Task Progress
 
-> **想安裝新版網頁面板？** 此分支包含較舊的 v0.2.0 擴充套件。v0.3.5、全域自動配對與 Windows 登入管理請使用[新版網頁安裝手冊](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-persistent-progress.md)。以下只保留舊版設定供既有安裝參考。
+[← 產品首頁](../README.zh-TW.md) · [English](web-persistent-progress.en.md) · 繁體中文
 
-**[English](web-persistent-progress.en.md)** · **繁體中文**
+把即時進度放在 ChatGPT 輸入框正上方。AI 執行研究、程式開發或長篇文件時，不用捲動對話找進度，也不必反覆詢問做到哪裡。
 
-**目標：** 官方 ChatGPT 網頁的同一視窗內、輸入框正上方，獨立於訊息串捲動。此版本為 Chrome/Edge MV3 擴充套件的 opt-in 實作，不是官方 ChatGPT Plugin 新增的原生掛載點。未在真實 ChatGPT 帳戶完成互動式驗收前不得稱為正式支援。官方 Windows Desktop App 不支援安裝這個瀏覽器擴充套件；其原生掛載仍待 [openai/codex #64925](https://github.com/openai/codex/issues/64925)。CLI 保留原生輸入框下方的 Footer。
+**版本：** 瀏覽器擴充套件 v0.3.5 預覽版。**下載分支：** `main`。這是未封裝的 Chrome／Edge 擴充套件，並非 ChatGPT 官方功能或 Chrome 線上應用程式商店的套件。
 
-## 架構
+## 1. 選擇你的使用方式
 
-`report_task_progress` MCP → 受配對金鑰保護的最新快照（單一 Node 服務）→ 擴充套件背景程序輪詢 → 輸入框旁同一個 DOM 元件更新。
+| 模式 | 可以看到什麼 | 安裝需求 |
+| --- | --- | --- |
+| Eco 極省 | 本機觀測計時，不顯示虛構的任務數與百分比 | Chrome／Edge、擴充套件 |
+| Balanced 平衡（推薦） | 任務清單、里程碑、對齊的進度條、計時及最終結果 | 擴充套件、即時回報服務、具寫入權限的 ChatGPT MCP |
+| Detailed 詳細 | 同上，並更頻繁回報已驗證的細項計數 | 同 Balanced |
 
-- 多步驟的新回合以 sequence=0、獨特 turnId、running 和初始清單（尚未知時可空白）開始。後續 sequence 遞增；patch=true 只傳變更的任務（依標題覆寫／追加，保留其餘），patch=false 或省略時替換完整清單。舊回合及舊序號不能覆寫新回合。伺服器自實際收到回報時計時。若可辨識到宿主停止按鈕，擴充套件也可在第一筆回報前顯示觀測到的工作時間，不推測工作百分比。
-- 最後一次回報結束／中斷會停止時鐘並保留任務。每個配對金鑰隔離；新回合重置。未知計數不顯示百分比，只有全數完成才顯示 100%。
-- 只尋找可見 `#prompt-textarea` 所屬的 form 和停止按鈕，不讀取對話歷史、不攔截網站網路請求、不讀取 Cookie、不注入網站的 JavaScript 執行環境。若宿主變更 DOM，必須重新實測選擇器。
-- 面板插在 form 前方的正常版面流，不是 `position:fixed` 浮層、不開啟獨立進度視窗；能否持續隨輸入框定位取決於真實宿主的 composer dock。Chrome 工具列的設定小視窗只用於初次配對。
+Windows 可另外安裝登入自動啟動及服務監控，讓 Relay 和 Secure MCP Tunnel 自動運作。其他作業系統可手動執行服務或自行部署。繪製進度條不需額外呼叫 AI API；Tunnel Runtime API Key 是另一種連線憑證。
 
-## 安裝與更新（Windows PowerShell）
+## 2. 安裝瀏覽器擴充套件
 
-1. 在專案根目錄執行 `npm run build:web-extension`。在 Edge 的 `edge://extensions` 或 Chrome 的 `chrome://extensions` 啟用開發人員模式，載入未封裝擴充套件，選取 `dist/web-extension`。不要在公司受管理的瀏覽器繞過管理政策。既有乾淨的 main 工作目錄可先執行 `git pull --ff-only`，重新建置、在擴充套件管理頁重新載入，並重新整理 ChatGPT。
-2. 開啟已建立的 `https://chatgpt.com/c/<id>` 對話，點工具列 Task Progress 圖示。若只需要 Eco，選擇 Eco 後按「儲存模式／建立配對」，不必安裝 MCP 或啟動服務；先前已配對的對話請取消選用 MCP 工具，並使用產生的停止回報指令。
-3. 若需要 Balanced 或 Detailed，執行 `npm ci`、`npm run live`。回報服務預設只監聽 `http://127.0.0.1:8789`。ChatGPT 雲端呼叫需透過自己管理且可由 ChatGPT 存取的 HTTPS 反向代理／安全通道，同時暴露 `/mcp` 與 `/progress-state`，兩者須指向同一 Node 程序。正式部署須有服務層驗證及流量限制；不要直接公開無保護的開發服務。更新後應重啟服務。
-4. 在 ChatGPT 連接該 HTTPS `/mcp` 自訂 MCP 服務（需帳戶權限，工具會寫入短期進度狀態），確認提供 `report_task_progress` 而非僅有 `show_task_progress`。如有上傳權限，可用 `python package-plugin.py --mcp-url <HTTPS>/mcp` 包裝連線外掛後安裝；這不是部署服務的指令。
-5. 回到擴充套件，選 Balanced（配對預設）或 Detailed，輸入同一個服務的根網址（不含 `/mcp`），儲存模式／建立配對，允許指定服務連線，複製模式指令並貼到該對話一次。切換模式請重新儲存並貼上新指令。服務相同且原配對仍存在時可保留金鑰；從 Eco 回到需配對模式可能建立新金鑰。切換為 Eco 不會撤銷先前已分享的金鑰。
-6. 測試一輪至少三個可驗證的小任務。觀察計時、捲動歷史時面板是否仍貼近輸入框、任務計數、完成後保留與新回合清除；切換對話確認隔離。測試 Chat 與 Work 應分開記錄。目前只支援已建立的 regular conversation URL，不宣稱支援所有 Work 路由或 Codex Cloud。
+準備 Git、[Node.js](https://nodejs.org/) 20.12 以上，將專案放在不會任意移動或刪除的固定目錄。
 
-## Token 使用模式
+```powershell
+git clone --branch main https://github.com/elvis-ntu/codex-task-progres.git task-progress-live
+cd task-progress-live
+npm run build:web-extension
+```
 
-- Eco：在擴充套件選 Eco、儲存即可；不需 MCP 或服務網址。僅從可見停止控制項觀測計時，不顯示任務或百分比。停用已選用的 MCP 並貼上停止回報指令，才可避免額外模型回報；工具若仍載入，仍可能有定義成本。
-- Balanced（配對預設）：初始清單、主要里程碑改變與結束才回報，後續使用增量更新。
-- Detailed：已驗證子項計數或任務狀態有意義地變更時增量回報；將同時改變的任務合併。結束使用 patch=true、tasks=[] 即可保留未變更的任務。若需重排或移除任務，使用完整替換。
+也可以[下載 v0.3.5 預覽版原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip)，解壓縮後在該目錄開啟終端機，執行建置指令。
 
-切換模式後貼上新模式指令一次。模式選擇不會強制模型遵循；Eco 的瀏覽器端保證不輪詢遠端服務，但已載入工具可能仍造成模型費用。Web 的原生計畫無公開事件來源，因此 Eco 不猜測任何任務。
+1. 在瀏覽器網址列輸入 `edge://extensions` 或 `chrome://extensions`。
+2. 啟用開發人員模式（須符合瀏覽器及公司管理政策）。
+3. 點選「載入未封裝的擴充功能」，選取剛產生的 `dist/web-extension` 資料夾，不是專案根目錄。
+4. 將 Task Progress 固定在瀏覽器工具列，重新整理 ChatGPT。
 
-## 隱私與已知限制
+**只想使用 Eco？** 開啟擴充套件，選 Eco、勾選全域自動配對並儲存即可。不需要 Relay、Tunnel 或 MCP。若原本有使用回報工具，請停止舊回報指令並取消選用該工具。可跳過第 3～5 節。
 
-配對金鑰僅允許讀寫這個短期進度通道，不是 ChatGPT 帳戶憑證。金鑰由瀏覽器產生、保留於擴充套件本機儲存，並由使用者一次性貼入對話供工具回報。伺服器只保留其雜湊及最少量的狀態於記憶體，最多 128 通道，未收到回報滿 24 小時即失效，程序重啟也會清除狀態。請勿回報敏感任務名稱。設定中的取消配對只移除本機連線，不會撤銷已分享金鑰；用新金鑰重新配對後不再讀取舊通道。此為個人自架原型，不是多租戶正式服務。
+## 3. 建立即時回報連線（Balanced／Detailed）
 
-目前沒有原生桌面 composer API；不要把瀏覽器擴充套件或預覽網頁的測試當作官方桌面驗收。實際網站 DOM、MCP 寫入許可及模型的自動回報都還需要真人驗收。服務連線失敗顯示最後回報及連線中斷，不宣稱資料仍是即時的。
+瀏覽器從 `http://127.0.0.1:8789` 取得資料；ChatGPT 雲端透過 MCP（Model Context Protocol）將任務進度寫入同一個 Relay（回報中繼服務）。ChatGPT 無法直接連到你的電腦 localhost，因此需要安全通道或受保護的 HTTPS 服務。
 
-## 驗證
+### 方式 A — Windows 登入自動啟動（推薦）
 
-執行 `npm test`、`npm run benchmark:progress`、`npm run build:web-extension`；已安裝 Playwright／Chromium 時，可另外執行 `node composer-progress.browser.mjs` 測試自建預覽。PR #2 的核心測試通過並不等於已完成真實瀏覽器／MCP 整合驗收。實機驗收要確認實際 ChatGPT 網頁捲動、不同視窗寬度、輸入框重建、對話切換、停止及新回合，不能只看預覽畫面。
+**首次使用前：** 確認帳號／工作區允許自訂 MCP 寫入工具。OpenAI Platform 的 Tunnel 權限與 ChatGPT 工作區權限是兩回事。按照 [OpenAI 官方 Secure MCP Tunnel 指南](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)，在正確的 Platform 組織建立或選擇通道，取得 `tunnel_id` 與具通道使用權限的 Runtime API Key，從 [官方 Tunnel Client 下載頁](https://github.com/openai/tunnel-client/releases/latest) 取得 Windows 的 `tunnel-client.exe`。若 Platform 介面有變動，請以官方步驟為準。初次 Windows 連線曾以 v0.0.21 測試；換版本須確認相容性。
+
+先在原本的終端機停止手動執行的 Relay 與 Tunnel Client，避免占用相同連接埠。不要任意終止其他 Node.js 程序。
+
+```powershell
+# 在固定的 task-progress-live 專案目錄執行
+.\Install-AutoStart.cmd
+```
+
+安裝工具會補齊缺少的 Node 套件，找不到 Tunnel Client 時要求執行檔路徑，接著輸入原有的 Tunnel ID 與 Runtime API Key（金鑰輸入不顯示明文）。金鑰使用 Windows DPAPI 加密，不寫入 Git，也不要貼到 ChatGPT。安裝程式會設定目前 Windows 使用者登入自啟、啟動 Relay 和 Tunnel，並提供右下角系統匣管理選單。
+
+```powershell
+.\Check-Connection.ps1
+```
+
+正常時應看到 `Relay: True`、`TunnelHealth: True`、`TunnelReady: True`、`AutoStart: True`。剛啟動可能需要幾秒。`McpSession: Not verified; test in ChatGPT` 並不是錯誤，這個指令無法證明雲端工作階段有效。
+
+### 方式 B — 手動啟動或自行部署
+
+在同一個 main 分支的專案目錄執行：
+
+```bash
+npm ci
+npm run live
+```
+
+預設監聽 `127.0.0.1:8789`。保留程序執行，使用具權限的 Secure MCP Tunnel 連到 `http://127.0.0.1:8789/mcp`，或自行提供具驗證和請求限制的 HTTPS 部署。各作業系統的 Tunnel 設定請參考[官方指南](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)。不要將未受保護的開發用 Relay 直接公開至網際網路。若瀏覽器使用遠端 Relay，也須能存取同一個程序的 `/progress-state`。Windows 自啟管理工具不適用於 macOS／Linux。
+
+## 4. 在 ChatGPT 加入 Task Progress Live
+
+請在 ChatGPT 網頁操作。[OpenAI 官方自訂 MCP 說明](https://help.openai.com/zh-hant/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)指出，完整自訂 MCP 寫入能力適用於符合權限的 Business 與 Enterprise/Edu 工作區，須遵循帳號與管理政策。僅能讀取的 MCP 不足以回報進度。
+
+1. 開啟「外掛程式（Plugins）」，選擇「+」及「新增自訂 MCP 伺服器」，或使用工作區提供的自訂應用程式設定。
+2. 名稱填寫 **Task Progress Live**。方式 A 選擇 Tunnel 並指定已建立的通道；方式 B 填寫受保護的 HTTPS `/mcp` 網址。依部署需求設定驗證。
+3. 檢查連線及風險提示，建立並安裝外掛程式；必要時請工作區管理員核准。
+4. 確認工具清單中有 `report_task_progress`。若只有 `show_task_progress`，表示你連的是獨立的快照卡片服務，而非即時 Relay。
+5. 回到對話，使用 `@` 選取 Task Progress Live，送出需要進度回報的工作。若有動作確認請依提示操作。工具是否可選用與核准，由 ChatGPT 控制，擴充套件無法替你啟用。
+
+管理權限、舊版選單及更新工具清單方式請參考[官方連線說明](https://help.openai.com/zh-hant/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)。
+
+## 5. 全域配對，開始使用
+
+開啟瀏覽器工具列的 Task Progress：
+
+1. 勾選「自動配對所有未個別設定的對話」。
+2. 選擇 Balanced（或 Detailed）；本機服務根網址填 `http://127.0.0.1:8789`，不要加 `/mcp`。
+3. 可勾選自動準備回報指令，再按「儲存全域設定」並授權服務連線。
+4. 開啟已有對話 ID 的一般 ChatGPT 對話。原本已有個別配對時，可沿用舊設定，或按「此對話改用全域設定」；更換配對可能需要新指令。
+5. 確認輸入框準備好的回報指令後送出一次，並確保 MCP 工具可用。若未自動填入，使用面板的「準備回報指令」或設定內的複製按鈕。
+
+瀏覽器會保留全域設定，為各對話自動產生獨立通道。正常重新開機不必重建配對。新對話必須先取得對話 ID，所以第一則訊息不保證有回報；每個新對話首次回報指令仍須由你確認送出，擴充套件不會代送訊息。ChatGPT 若要求重新選用 MCP，請依提示操作。
+
+**試試看：** 請 ChatGPT 檢查一個小型專案、列出三個可以驗證的步驟，再逐一完成。觀察輸入框上方的初始清單、中途更新與最終結果。
+
+## 6. 每天使用
+
+| 畫面 | 代表什麼 |
+| --- | --- |
+| 綠色進度條與勾號 | 已回報完成的任務 |
+| 移動中的金色區塊 | 任務正在執行，但未取得可信總量，不代表百分比 |
+| 有數字的個別進度條 | 已驗證的完成數／總數 |
+| `50% tasks` | 四項任務中完成兩項，不等於總工作量已完成一半 |
+| 僅計時／未收到回報 | 模型尚未提供任務資料，計時可依可觀測的工作狀態顯示 |
+| 連線中斷 | 最後一次已知結果，不是即時資料 |
+
+送出新訊息時重置上一輪任務及計時；僅輸入草稿不會重置。工作完成後保留結果，直到下一次送出訊息。Balanced 模式的簡單問答不需要額外回報。
+
+## 7. 更新與移除
+
+已有 Git 版本時，在原專案目錄執行：
+
+```powershell
+git pull --ff-only
+npm run build:web-extension
+```
+
+到瀏覽器擴充套件管理頁重新載入**原本那個**擴充套件，再重新整理 ChatGPT，檢查版本。不要先移除舊擴充套件，否則可能清除配對設定。若更新包含 Relay 程式，從系統匣選擇 Restart managed services，或重啟手動執行的服務。只更新擴充套件時不必重啟 Relay。
+
+| Windows 常駐管理 | 在專案目錄執行 |
+| --- | --- |
+| 啟動 | `.\Start-Live.ps1` |
+| 停止 | `.\Stop-Live.ps1` |
+| 檢查連線 | `.\Check-Connection.ps1` |
+| 更換 Runtime API Key | `.\Install-AutoStart.ps1 -Reconfigure` |
+| 取消登入自動啟動 | `.\Uninstall-AutoStart.ps1` |
+| 同時清除憑證 | `.\Uninstall-AutoStart.ps1 -RemoveCredentials` |
+
+若不再使用面板，可另外在瀏覽器停用／移除擴充套件，並在 ChatGPT 外掛程式設定中中斷不再需要的 MCP。
+
+## 常見問題
+
+| 現象 | 如何處理 |
+| --- | --- |
+| Open extension to pair | 儲存全域設定，使用該對話的配對指令 |
+| Relay 或 Tunnel 顯示 False | 檢查系統匣及日誌，確認執行檔路徑、權限與憑證，重啟管理服務 |
+| `Session terminated` | 先確認本機服務與 Tunnel 就緒，再重新整理或重連 ChatGPT MCP，實際測試一次工具呼叫 |
+| MCP 回傳 OK，但沒有面板 | 重新整理網頁，開啟擴充套件「進度面板診斷」，按「重新檢查」與「複製診斷結果」，檢查 Relay、掛載與可見性 |
+| 只有計時，沒有任務 | 確認這則工作已啟用正確 MCP 且送過回報指令；簡單問答可能本來就不回報 |
+| 電腦睡眠或關機 | 本機無法提供服務；需要持續開機，或改用受保護的常駐主機 |
+
+## 隱私與相容性
+
+擴充套件觀察輸入框與可見控制項，不讀取對話歷史或 Cookie。Relay 僅於記憶體保留必要的進度資料，最後回報後最長 24 小時，重啟會清除。配對碼是私人進度通道憑證，不是帳號密碼；避免在任務名稱放敏感內容。Windows 金鑰儲存在本機，瀏覽器設定依使用者設定檔保存。取消配對不等於撤銷已分享出去的配對碼。
+
+v0.3.3 已在一個真實 ChatGPT 網頁對話驗證 MCP 到面板的顯示；v0.3.5 的對齊與活動條已通過本機 Chromium 渲染測試。v0.3.5 實際 Edge 畫面、重開機及 Watchdog 完整驗收仍待確認，不能保證所有 ChatGPT 版面相容。此擴充套件不會安裝進 Windows 或 iPhone 的原生 ChatGPT App 輸入框。
+
+[開發者技術文件與測試](web-development.md) · [回報模式與省量測試](token-efficiency.md)

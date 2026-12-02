@@ -34,13 +34,12 @@
 
 | 版本 | 包含功能 | 下載 |
 | --- | --- | --- |
-| **三平台整合預覽版（推薦試用）** | CLI v0.4.0、Windows 浮動面板、Chrome／Edge v0.3.5、Windows 登入自啟管理 | [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/windows/live-autostart-20261202.zip) · [原始碼分支](https://github.com/elvis-ntu/codex-task-progres/tree/windows/live-autostart-20261202) |
-| **本機 Codex 版** | CLI v0.4.0、Windows 浮動面板 | [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [main 分支](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
+| **統一原始碼（所有平台）** | CLI v0.4.0、Windows 浮動面板及登入自啟管理、Chrome／Edge v0.3.5、iPhone／Safari 預覽版 | [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [main 分支](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
 
 準備 [Node.js](https://nodejs.org/) 20.12 以上；若使用 Git，再安裝 [Git](https://git-scm.com/)。將專案保留在固定目錄，新電腦若要使用三平台預覽版：
 
 ```powershell
-git clone --branch windows/live-autostart-20261202 https://github.com/elvis-ntu/codex-task-progres.git task-progress
+git clone --branch main https://github.com/elvis-ntu/codex-task-progres.git task-progress
 cd task-progress
 ```
 
@@ -60,9 +59,9 @@ npm run build:web-extension
 
 重新啟動 Codex 與 Windows 浮動面板。在 Chrome／Edge 的擴充套件管理頁，重新載入**原本那個**擴充套件，再重新整理 ChatGPT。若 Relay 或常駐管理程式有更新，再從系統匣重啟服務。沿用原本專案目錄及擴充套件，可保留既有註冊與一般配對設定。若相依套件有變動，先執行 `npm ci`；更新前確認本機修改已妥善保留。
 
-ZIP 版本可重新下載同一分支，更新原本的安裝資料夾，並保留本機設定與回報紀錄。不必為了更新先移除已安裝的擴充套件。
+ZIP 版本可重新下載 main 的原始碼，更新原本的安裝資料夾，並保留本機設定與回報紀錄。不必為了更新先移除已安裝的擴充套件。
 
-[本機 Codex 完整手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md) · [ChatGPT 網頁完整手冊](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-persistent-progress.md)
+[本機 Codex 完整手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md) · [ChatGPT 網頁完整手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-persistent-progress.md)
 
 ## 各平台安裝設定與功能
 
@@ -131,7 +130,7 @@ Windows 使用者首次需先取得自己的 Tunnel ID、具權限的 Runtime AP
 .\Check-Connection.ps1
 ```
 
-安裝器會補齊缺少的相依套件，設定 Windows 登入自啟並管理 Relay 與 Tunnel。檢查 Relay、TunnelHealth、TunnelReady、AutoStart 狀態；本機健康不代表 MCP 工作階段一定有效。詳細步驟見[首次 Tunnel 與 API 設定手冊](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-persistent-progress.md)及 [OpenAI 官方自訂 MCP 指引](https://help.openai.com/zh-hant/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)。
+安裝器會補齊缺少的相依套件，設定 Windows 登入自啟並管理 Relay 與 Tunnel。檢查 Relay、TunnelHealth、TunnelReady、AutoStart 狀態；本機健康不代表 MCP 工作階段一定有效。詳細步驟見[首次 Tunnel 與 API 設定手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-persistent-progress.md)及 [OpenAI 官方自訂 MCP 指引](https://help.openai.com/zh-hant/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)。
 
 **步驟 C — 連接 ChatGPT 與配對。** 在有權限的 ChatGPT 工作區新增或選取 Task Progress Live，確認提供 `report_task_progress`。開啟瀏覽器工具列擴充套件，啟用全域自動配對、選擇 Balanced、輸入本機服務根網址 `http://127.0.0.1:8789`，按「儲存全域設定」。每個新對話首次需確認送出準備好的回報指令，並確保 MCP 工具可用。
 
@@ -145,7 +144,7 @@ Windows 使用者首次需先取得自己的 Tunnel ID、具權限的 Runtime AP
 
 Windows 登入自啟管理可在登入後維持服務運作，並提供異常重啟機制；瀏覽器會保存全域設定。新對話需先取得對話 ID，首次回報指令與宿主必要的工具選取仍需確認，不必每次開機重新建立配對。重開機與 Watchdog 完整驗收仍須另外確認。
 
-**[完整網頁版安裝、MCP／API 設定、自動啟動、更新及故障排除 →](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-persistent-progress.md)**
+**[完整網頁版安裝、MCP／API 設定、自動啟動、更新及故障排除 →](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-persistent-progress.md)**
 
 ## Token 用量預估
 
@@ -185,9 +184,9 @@ Windows 登入自啟管理可在登入後維持服務運作，並提供異常重
 
 ### iPhone／Safari 預覽版
 
-<img src="https://github.com/elvis-ntu/codex-task-progres/blob/codex/iphone-progress/docs/mobile-progress.zh-TW.png?raw=true" width="280" alt="手機 WebKit 進度檢視預覽">
+<img src="https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/mobile-progress.zh-TW.png?raw=true" width="280" alt="手機 WebKit 進度檢視預覽">
 
-另有手機預覽版，提供 Safari 響應式進度頁、私人唯讀連結與支援宿主的即時卡片。需自行部署手機分支的受保護 HTTPS Relay，並非 iPhone 原生輸入框擴充套件；實體裝置及主機部署仍待驗收。[手機版手冊](https://github.com/elvis-ntu/codex-task-progres/blob/codex/iphone-progress/docs/mobile-progress.md) · [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/codex/iphone-progress.zip)。
+同一份原始碼也包含手機預覽版，提供 Safari 響應式進度頁、私人唯讀連結與支援宿主的即時卡片。需自行部署受保護的 HTTPS Relay 並設定公開網址，並非 iPhone 原生輸入框擴充套件；實體裝置及主機部署仍待驗收。[手機版手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/mobile-progress.md) · [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip)。
 
 ### 輸入框上方的進度元件
 
@@ -195,6 +194,6 @@ Windows 登入自啟管理可在登入後維持服務運作，並提供異常重
 
 ### 技術文件與支援
 
-[本機回報規則](REPORTING.md#繁體中文) · [CLI 技術細節](docs/combined-statusline.md) · [網頁架構、版本變更及測試](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-development.md) · [手機驗證紀錄](https://github.com/elvis-ntu/codex-task-progres/blob/codex/iphone-progress/docs/mobile-verification.md) · [問題回報](https://github.com/elvis-ntu/codex-task-progres/issues)
+[本機回報規則](REPORTING.md#繁體中文) · [CLI 技術細節](docs/combined-statusline.md) · [網頁架構、版本變更及測試](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-development.md) · [手機驗證紀錄](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/mobile-verification.md) · [問題回報](https://github.com/elvis-ntu/codex-task-progres/issues)
 
 靈感來自 [Claude Code Task Progress](https://github.com/elvis-ntu/claude-code-task-progress)。

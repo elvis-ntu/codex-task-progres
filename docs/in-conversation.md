@@ -104,7 +104,7 @@ npm run test:cli
 
 ## 網頁常駐面板與省 Token 模式
 
-ChatGPT Chrome／Edge 請使用獨立的 [v0.3.5 網頁安裝手冊](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-persistent-progress.md)。main 包含較舊的 v0.2.0 擴充套件，不含 Windows 自啟管理與全域配對。了解[回報模式及省量測試](token-efficiency.md)。
+ChatGPT Chrome／Edge 請使用 [v0.3.5 網頁安裝手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-persistent-progress.md)。main 已整合現行擴充套件、Windows 自啟管理與全域配對。了解[回報模式及省量測試](token-efficiency.md)。
 
 ## 桌面與網頁的糖果卡片
 
@@ -123,7 +123,7 @@ codex mcp add task-progress-card -- node (Join-Path (Get-Location).Path 'card-se
 
 若要供雲端 ChatGPT 使用，需要受保護的 HTTPS 端點或具權限的 Tunnel，以及帳號／工作區允許自訂 MCP。參考 [OpenAI 官方連線指引](https://help.openai.com/zh-hant/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)。快照服務提供 `show_task_progress`，不同於即時面板的 `report_task_progress`。已有 HTTPS MCP 且具外掛程式上傳權限時，可執行 `python package-plugin.py --mcp-url https://YOUR_HOST/mcp` 產生 `dist/task-progress-connected.zip`（僅包裝連線，不會部署服務）；只需要 Skill 時執行 `python package-plugin.py`。另可用 `npm run build:site` 建置快照服務，再自行設定 Sites 部署。
 
-實際對話中能否繪製卡片由宿主決定；本機展示成功不等於原生 ChatGPT 驗收。想在 iPhone 追蹤即時工作，請參考[手機版手冊](https://github.com/elvis-ntu/codex-task-progres/blob/codex/iphone-progress/docs/mobile-progress.md)。
+實際對話中能否繪製卡片由宿主決定；本機展示成功不等於原生 ChatGPT 驗收。想在 iPhone 追蹤即時工作，請參考[手機版手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/mobile-progress.md)。
 
 ## 開發者參考
 

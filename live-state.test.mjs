@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createProgressStore } from './live-state.mjs';
+import { createViewToken } from './mobile-access.mjs';
 const token = 'a'.repeat(64);
 const other = 'b'.repeat(64);
 const begin = turnId => ({ turnId, sequence: 0, status: 'running', tasks: [] });
@@ -99,4 +100,37 @@ test('legacy full snapshots still replace; oversized and invalid deltas are atom
   store.report(token, { ...update(first, 2, 'interrupted', []), patch: true });
   assert.equal(store.read(token).status, 'interrupted');
   assert.equal(store.read(token).percent, null);
+});
+
+test('mobile view capabilities read only their paired channel and expire with its state', () => {
+  let now = 0;
+  const store = createProgressStore({ clock: () => now, ttlMs: 1000 });
+  const view = createViewToken(token);
+  const otherView = createViewToken(other);
+  assert.match(view, /^[0-9a-f]{64}$/);
+  assert.notEqual(view, token);
+  assert.notEqual(view, otherView);
+  assert.equal(createViewToken(token), view);
+  assert.throws(() => createViewToken('invalid'), /channel/);
+  assert.throws(() => store.readView('invalid'), /view/i);
+  assert.equal(store.readView(view), null);
+
+  store.report(token, update('turn-view-1', 0, 'running', [task('Private task', 'in_progress')]));
+  assert.deepEqual(store.readView(view), store.read(token));
+  assert.equal(store.readView(otherView), null);
+  assert.equal(store.readView(token), null, 'reporting keys are not accepted by the read-only endpoint');
+  assert.equal(store.read(view), null, 'view tokens are not aliases for reporting keys');
+  assert.throws(() => store.report(view, begin('turn-forged')), /read-only/i);
+  assert.equal(store.read(token).turnId, 'turn-view-1');
+
+  now = 500;
+  store.report(token, update('turn-view-1', 1, 'ended', [task('Private task', 'completed')]));
+  const final = store.readView(view);
+  now = 1200;
+  assert.deepEqual(store.readView(view), final);
+  now = 1500;
+  assert.equal(store.readView(view), null, 'viewer polling must not extend the report TTL');
+  assert.equal(store.read(token), null);
+  store.report(token, begin('turn-view-2'));
+  assert.equal(store.readView(view).turnId, 'turn-view-2');
 });

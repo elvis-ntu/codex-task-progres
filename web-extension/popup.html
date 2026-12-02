@@ -2,25 +2,40 @@
 <html lang="zh-Hant">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Task Progress</title><style>
-body{font:14px system-ui,sans-serif;width:310px;padding:14px;color-scheme:light dark}
-h1{font-size:16px;margin:0 0 10px}label,input,select,textarea,button{display:block;box-sizing:border-box;width:100%;margin:7px 0}
-textarea{min-height:100px}button{padding:6px}p{line-height:1.5}
+body{font:14px system-ui,sans-serif;width:330px;padding:14px;color-scheme:light dark}
+h1{font-size:17px;margin:0 0 10px}h2{font-size:14px;margin:15px 0 4px}
+label,input:not([type=checkbox]),select,textarea,button{display:block;box-sizing:border-box;width:100%;margin:7px 0}
+textarea{min-height:72px}button{padding:6px}p{line-height:1.5;margin:8px 0}
+.check{display:flex;align-items:flex-start;gap:8px}.check input{margin-top:3px}
 </style></head>
 <body>
-<h1>Task Progress · 常駐面板</h1>
+<h1>Task Progress · 自動連線 v0.3.5</h1>
+<h2>進度面板診斷</h2>
+<p id="health" role="status">檢查中…</p>
+<button id="refresh-health">重新檢查</button>
+<button id="copy-health" disabled>複製診斷結果（不含金鑰）</button>
 <p id="status" role="status"></p>
-<label for="mode">Token 使用模式</label>
+<h2>全域設定（只需設定一次）</h2>
+<label class="check"><input id="enabled" type="checkbox" checked>自動配對所有未個別設定的對話</label>
+<label for="mode">預設回報模式</label>
 <select id="mode">
 <option value="eco">Eco · 僅本機計時、不需 MCP</option>
-<option value="balanced" selected>Balanced · 里程碑增量回報（預設）</option>
+<option value="balanced" selected>Balanced · 里程碑增量回報（建議）</option>
 <option value="detailed">Detailed · 已驗證子項增量回報</option>
 </select>
-<label for="origin">進度服務網址（HTTPS）</label>
-<input id="origin" type="url" placeholder="https://your-progress-server.example">
-<button id="pair">儲存模式／建立配對</button>
-<label for="instruction">模式指令（配對或切換模式時貼一次）</label>
+<label for="origin">進度服務根網址</label>
+<input id="origin" type="url" placeholder="http://127.0.0.1:8789">
+<label class="check"><input id="prepare" type="checkbox" checked>自動將回報指令準備到空白輸入框（不會自動送出）</label>
+<button id="save-global">儲存全域設定</button>
+<p>設定保留於此瀏覽器設定檔。舊配對及個別停用設定優先，避免破壞原本的對話。</p>
+<hr>
+<h2>目前對話</h2>
+<p id="thread-status" role="status"></p>
+<button id="use-global">此對話改用全域設定</button>
+<button id="save-thread">以上設定僅套用此對話（個別設定）</button>
+<button id="unlink">停用此對話</button>
+<label for="instruction">回報指令（備援：手動複製）</label>
 <textarea id="instruction" readonly></textarea>
-<button id="copy">複製配對指令</button>
-<button id="unlink">停用本對話的面板</button>
-<p>Eco 不讀取遠端服務；切換後請停用 MCP 外掛或貼上停止回報指令。其他模式僅連接你選擇的服務。請勿分享配對金鑰。</p>
+<button id="copy">複製回報指令</button>
+<p>新對話取得網址 ID 後才能自動配對。若需回報，請確認 MCP 工具可用並送出已準備的指令；Eco 不呼叫 MCP。請勿分享配對金鑰。</p>
 <script type="module" src="popup.mjs"></script></body></html>

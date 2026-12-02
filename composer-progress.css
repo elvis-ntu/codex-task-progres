@@ -1,52 +1,71 @@
 .ctp-progress {
   box-sizing: border-box;
+  width: 100%;
   min-width: 0;
+  container-type: inline-size;
   padding: 10px 12px;
   border: 1px solid var(--ctp-border, #4a4e55);
   border-radius: 12px;
   background: var(--ctp-background, #25272a);
   color: var(--ctp-foreground, #f2f4f6);
   font: 500 .875rem/1.4 system-ui, sans-serif;
+  --ctp-track: #52565b;
+  --ctp-complete-fill: linear-gradient(#d2f6df 0%, #83c6a7 40%, #398c65 55%, #53aa7d 100%);
+  --ctp-active-fill: linear-gradient(#fff0a8 0%, #e8c455 40%, #b98a2e 55%, #d7af46 100%);
 }
 
 .ctp-progress[hidden],
-.ctp-progress [hidden] {
-  display: none;
-}
+.ctp-progress [hidden] { display: none; }
 
 .ctp-summary,
 .ctp-task {
   display: grid;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
-  grid-template-columns: minmax(0, 1fr) auto auto;
 }
-
+.ctp-summary { grid-template-columns: minmax(0, 1fr) 7ch auto; }
 .ctp-status,
 .ctp-task-title {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
 .ctp-time,
 .ctp-task-count,
-.ctp-percent {
+.ctp-percent,
+.ctp-task-percent {
+  min-width: 0;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
 }
-
-.ctp-time {
-  color: var(--ctp-muted, #bec2cb);
-}
+.ctp-time { color: var(--ctp-muted, #bec2cb); }
 
 .ctp-bar {
   display: block;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
   width: 100%;
-  height: 6px;
-  margin-block: 6px;
+  height: 7px;
+  margin-block: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--ctp-track);
   accent-color: var(--ctp-accent, #83c6a7);
 }
+.ctp-bar::-webkit-progress-bar { background: var(--ctp-track); border-radius: inherit; }
+.ctp-bar::-webkit-progress-value { background: var(--ctp-complete-fill); border-radius: inherit; }
+.ctp-bar::-moz-progress-bar { background: var(--ctp-complete-fill); border-radius: inherit; }
+/* No task list yet: activity only, not a made-up percentage. */
+.ctp-bar:indeterminate::-webkit-progress-bar {
+  background: linear-gradient(90deg, transparent 30%, #edc569 50%, transparent 70%) 100% 0 / 220% 100% no-repeat, var(--ctp-track);
+  animation: ctp-overall-activity 1.5s linear infinite;
+}
+@keyframes ctp-overall-activity { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 
 .ctp-list {
   max-height: 7rem;
@@ -56,42 +75,72 @@
   padding: 0;
   list-style: none;
 }
-
+/* Same tracks in EVERY row. Empty count/time cells reserve their width. */
 .ctp-task {
-  grid-template-columns: 1rem minmax(0, 1fr) auto auto;
+  grid-template-columns: 1rem minmax(0, 1fr) minmax(48px, 144px) 4.5ch 8ch 7ch;
   padding-block: 2px;
   font-weight: 400;
 }
-
 .ctp-task[data-status="completed"] .ctp-icon { color: var(--ctp-accent, #83c6a7); }
 .ctp-task[data-status="in_progress"] .ctp-icon { color: var(--ctp-active, #edc569); }
 .ctp-task[data-status="pending"] .ctp-icon { color: var(--ctp-muted, #bec2cb); }
-
-.ctp-task {
-  grid-template-columns: 1rem minmax(0, 1fr) minmax(40px, 110px) 3ch auto auto;
-}
 .ctp-task-track {
+  position: relative;
   display: block;
+  min-width: 0;
   height: 10px;
   border-radius: 999px;
   overflow: hidden;
-  background: #52565b;
+  background: var(--ctp-track);
 }
 .ctp-task-fill {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(#fff0a8 0%, #e8c455 40%, #b98a2e 55%, #d7af46 100%);
+  background: var(--ctp-active-fill);
 }
-.ctp-task[data-status="completed"] .ctp-task-fill {
-  background: linear-gradient(#d2f6df 0%, #83c6a7 40%, #398c65 55%, #53aa7d 100%);
+.ctp-task[data-status="completed"] .ctp-task-fill { background: var(--ctp-complete-fill); }
+/* Indeterminate animation stays on the same row as clocks update. */
+.ctp-task-track[data-indeterminate="true"]::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 35%;
+  border-radius: inherit;
+  background: var(--ctp-active-fill);
+  animation: ctp-task-activity 1.4s ease-in-out infinite;
 }
-.ctp-task-percent {
-  text-align: right;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+@keyframes ctp-task-activity {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(286%); }
 }
-@media (max-width: 480px) {
-  .ctp-task { grid-template-columns: 1rem minmax(0, 1fr) minmax(28px, 48px) 3ch auto auto; gap: 4px; }
-  .ctp-task .ctp-time { display: none; }
+/* Adapt to the panel width, not the whole browser window. Keep every metric. */
+@container (max-width: 460px) {
+  .ctp-summary { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; }
+  .ctp-status { grid-column: 1 / -1; white-space: normal; overflow-wrap: anywhere; }
+  .ctp-summary .ctp-time { text-align: left; }
+  .ctp-task {
+    grid-template-columns: .8rem minmax(0, 1fr) 4.5ch 8ch 7ch;
+    gap: 3px 5px;
+    padding-block: 4px;
+  }
+  .ctp-task-title { grid-column: 2 / -1; grid-row: 1; }
+  .ctp-task .ctp-icon { grid-column: 1; grid-row: 1; }
+  .ctp-task-track { grid-column: 2; grid-row: 2; }
+  .ctp-task-percent { grid-column: 3; grid-row: 2; }
+  .ctp-task-count { grid-column: 4; grid-row: 2; }
+  .ctp-task .ctp-time { grid-column: 5; grid-row: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ctp-task-track[data-indeterminate="true"]::after {
+    width: 100%;
+    animation: none;
+    background: repeating-linear-gradient(135deg, #edc569 0 5px, #52565b 5px 10px);
+  }
+  .ctp-bar:indeterminate::-webkit-progress-bar {
+    animation: none;
+    background: repeating-linear-gradient(135deg, #edc569 0 5px, #52565b 5px 10px);
+  }
 }
