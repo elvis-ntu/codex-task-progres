@@ -19,17 +19,17 @@ Whether you code in a terminal, work in the Codex desktop app, or run a long Cha
 </tr>
 <tr>
 <td align="center" valign="top"><a href="docs/cli-footer.png"><img src="docs/cli-footer.png" alt="Codex CLI footer with task progress and usage information" width="300"></a></td>
-<td align="center" valign="top"><a href="docs/windows-progress.png"><img src="docs/windows-progress.png" alt="Windows floating progress panel alongside Codex" width="300"></a></td>
-<td align="center" valign="top"><a href="docs/product/web-progress.en.png"><img src="docs/product/web-progress.en.png" alt="ChatGPT web progress panel showing four completed tasks in 7m14s" width="300"></a></td>
+<td align="center" valign="top"><a href="docs/product/windows-progress.en.svg"><img src="docs/product/windows-progress.en.svg" alt="English-localized Windows companion progress panel" width="300"></a></td>
+<td align="center" valign="top"><a href="docs/product/web-native-20261202.en.svg"><img src="docs/product/web-native-20261202.en.svg" alt="Real December 2 Web Chat panel showing three completed tasks in 11 seconds" width="300"></a></td>
 </tr>
 <tr>
 <td align="center">Integrated terminal footer</td>
-<td align="center">Movable companion panel</td>
+<td align="center">Right side of the Windows Codex window (movable companion)</td>
 <td align="center">Persistent panel above the composer</td>
 </tr>
 </table>
 
-*Click a screenshot to enlarge. The Web Chat image is localized into English from an actual v0.3.5 user screenshot; the desktop screenshot shows the available Windows companion panel, not a native sidebar.*
+*Click to enlarge. The CLI capture is an actual terminal view. Desktop and Web Chat images use English-localized labels from real captures; they are not new English-host test runs. The Web Chat image is from the December 2, 2026 Native Session acceptance (3/3 tasks, 11s). [Original captures and image notes](docs/product/screenshots.md).*
 
 **One project. Three workspaces.** The Web preview checkout also contains the CLI plugin and Windows desktop panel, so you can install and use all three on the same computer. Each surface tracks its own supported task source; this is not a promise that one chat's progress is automatically synchronized across every host.
 
@@ -93,9 +93,9 @@ Restart Codex. Enter `/statusline`, choose **Choose a status line provider**, an
 
 ### 2. Codex Desktop — keep progress beside your work
 
-<img src="docs/windows-progress.png" alt="Windows companion panel showing task progress and an estimated time" width="480">
+<img src="docs/product/windows-progress.en.svg" alt="Windows companion panel showing task progress and an estimated time" width="480">
 
-Use a movable Windows progress window, pin it on top, or let it follow a selected Codex window. It tracks local Codex session logs, displays milestones, timing and available counts, and can estimate remaining time from completed task timings. The estimate is not a guarantee.
+Place the movable Windows companion progress panel on the **right side of the Codex Desktop window**. Pin it on top or let it follow the selected Codex window. It tracks local Codex session logs, displays milestones, timing and available counts, and can estimate remaining time from completed task timings. The estimate is not a guarantee.
 
 Requires Windows PowerShell 5.1 and Node.js 20.12+. Double-click `Start-Codex-Progress.cmd`, or run:
 
@@ -106,19 +106,21 @@ Requires Windows PowerShell 5.1 and Node.js 20.12+. Double-click `Start-Codex-Pr
 .\Start-Codex-Progress.cmd
 ```
 
-Choose the local conversation or use the most recently active one. Select Follow window to attach the panel beside Codex. This is a companion window; the official desktop app's native sidebar is not replaced. Cloud-only conversations without a local Codex session log are not tracked by this edition.
+Choose the local conversation or use the most recently active one. Select **Follow window**, click the Codex Desktop window, and drag the companion to the preferred right-side position. The follow mode preserves its relative placement within the selected window. This is a companion window; the official desktop app's native sidebar is not replaced. Cloud-only conversations without a local Codex session log are not tracked by this edition.
 
 [Complete Windows panel guide](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.en.md#windows-floating-panel)
 
 ### 3. ChatGPT Web Chat — live progress above your message box
 
-<a href="docs/product/web-progress.en.png"><img src="docs/product/web-progress.en.png" alt="Earlier real Web Chat screenshot with task rows and progress bars" width="920"></a>
+<a href="docs/product/web-native-20261202.en.svg"><img src="docs/product/web-native-20261202.en.svg" alt="December 2 Native Session Web Chat acceptance: three tasks, 11 seconds, 100%, above the composer" width="920"></a>
 
-*Earlier v0.3.5 screenshot with English-localized labels. Native Session reuses this progress panel.*
+*Actual December 2 Native Session progress capture, cropped to the panel and composer with English-localized labels. [Original capture](docs/product/web-native-20261202.zh-TW.webp).*
 
 <img src="web-extension/icons/icon-128.png" width="72" alt="Transparent rounded clock and progress bar icon">
 
-**Native Session (preview v0.4.7):** configure once, without pasting pairing instructions or keys into regular new chats. On December 2, 2026 a real fresh Edge window/conversation displayed a successful connection, 3/3 tasks, individual times and 100% terminal state. ChatGPT still controls MCP availability and invocation on each turn; multi-turn and parallel-conversation isolation require further acceptance.
+**Where it appears:** immediately above the ChatGPT message composer. Edge/Chrome does **not** need a separate right sidebar. The Windows tray icon manages services; it is not a task progress panel.
+
+**Native Session (preview v0.4.7):** configure once, without pasting pairing instructions or keys into regular new chats. On December 2, 2026 a real fresh Edge window/conversation displayed a successful connection, 3/3 tasks, individual times and 100% terminal state (11 seconds). This capture predates the later Windows reboot check. ChatGPT still controls MCP availability and invocation on each turn; multi-turn and parallel-conversation isolation require further acceptance.
 
 **Setup:** build and load the extension, install the relay with your own Secure MCP Tunnel, run Enable-NativeSession.cmd, then connect local Native Session in the popup. Check the two new MCP tools. After one-time setup, make normal requests; use @ to select Task Progress Live when the host requires it. Eco can be timer-only; Native Session supports local Balanced mode.
 
@@ -158,7 +160,7 @@ These figures exclude tool schemas, result tokens, repeated conversation context
 
 **Disclaimer:** Task Progress is an independent community project, not an official OpenAI product. Your ChatGPT/Codex subscriptions, account permissions, API/tunnel access and organization policies are your responsibility. Custom MCP write access and host UI support vary by account. The project does not promise lower bills or subscription usage, exact completion-time predictions, universal host compatibility or uninterrupted operation. Use previews and self-hosted services at your own discretion.
 
-The December 2, 2026 Native Session acceptance verifies one real fresh-window/fresh-conversation success; it does not establish every layout, reboot, watchdog, multi-turn or parallel-chat scenario. The Windows desktop view is not a native sidebar. No release-store or one-click cloud installation is implied.
+The December 2, 2026 Native Session acceptance verifies one real fresh-window/fresh-conversation success. A later reboot test received successful MCP reports, but browser-panel rendering has not been confirmed and tray/diagnostic tunnel status differed. Reboot, watchdog, multi-turn and parallel-chat acceptance remain open. See the [FAQ](docs/web-chat-faq.en.md). The Windows desktop view is not a native sidebar. No release-store or one-click cloud installation is implied.
 
 ## More
 

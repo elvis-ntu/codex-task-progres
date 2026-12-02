@@ -26,6 +26,18 @@ Start a regular new chat and ask to test task progress, or request three verifia
 
 ## Understand the panel
 
+### Q: Where should progress appear?
+
+| Surface | Expected location |
+| --- | --- |
+| Codex CLI | Terminal statusline |
+| Windows Codex Desktop | Movable companion panel, typically placed at the right of the Codex window; not a native sidebar |
+| ChatGPT Web (Edge/Chrome) | Directly above the message composer; no browser right sidebar required |
+| Windows tray | Service health and controls, not task completion |
+
+[Actual Web Chat acceptance capture](product/web-native-20261202.en.svg) · [Original capture](product/web-native-20261202.zh-TW.webp)
+
+
 | Display | Meaning |
 | --- | --- |
 | Working, timer and moving bar only | Host activity observed, but no current MCP task data; percentage unknown |
@@ -79,6 +91,14 @@ Invoke-RestMethod http://127.0.0.1:8789/health -TimeoutSec 3 | Format-List
 
 Expect `ok: True`, `version: 0.4.2-experimental`, `nativeSession: True`. Scheduled startup is asynchronous; recheck health after starting the service rather than reinstalling after the first failed request.
 
+### Q: After restarting Windows, the tray says ready but Connection diagnostics says False. What should I do?
+
+The tray indicator and diagnostics may sample readiness at different times; the cause of a discrepancy has not yet been verified. In the later December 2 reboot check, `Relay=True` and `AutoStart=True`, while diagnostics showed `TunnelHealth=False`, `TunnelReady=False`, and MCP session not verified; the tray menu displayed relay/tunnel ready. The new ChatGPT conversation accepted initialization, updates and terminal MCP reports, but the browser panel itself was not confirmed. Do not count this as an end-to-end pass.
+
+1. Reopen **Connection diagnostics** after login startup has settled; check Relay, TunnelHealth, TunnelReady and AutoStart.
+2. If the tunnel remains unhealthy, inspect **Open log folder** and, when idle, use **Restart managed services**. Do not kill unrelated processes or enter keys again by default.
+3. Open a fresh ChatGPT window and conversation. Request a real multi-step task. Check for `connected`, live task updates **above the composer**, and the terminal panel. If the MCP returns OK but no panel appears, collect sanitized popup diagnostics and a screenshot of the composer. The Edge right sidebar is not a criterion.
+
 ### Q: Is an inactive extension service worker an error?
 
 Not necessarily. Manifest V3 workers suspend when idle. Use the popup diagnostics first. For advanced debugging, open the service worker console from edge://extensions/ or chrome://extensions/. The ChatGPT page console is a different context and cannot directly call extension-only chrome.tabs APIs.
@@ -113,6 +133,6 @@ The local installation credential is protected by Windows DPAPI and passed to th
 
 ### Q: What still needs verification?
 
-A fresh conversation has succeeded in one real Edge environment. Consecutive turns, parallel-chat isolation, cancellation, image generation with no MCP report, relay restart, Chrome and different accounts still need real acceptance. Native Session is a preview, not a documented OpenAI cross-host pairing guarantee.
+A fresh conversation has succeeded in one real Edge environment. Reboot acceptance remains incomplete: successful tool responses alone do not verify the browser panel. Consecutive turns, parallel-chat isolation, cancellation, image generation with no MCP report, relay restart, Chrome and different accounts still need real acceptance. Native Session is a preview, not a documented OpenAI cross-host pairing guarantee.
 
 For issues, include extension and relay versions, new or subsequent turn, connection indicator, panel screenshot and sanitized diagnostics. Redact sensitive task names. [GitHub Issues](https://github.com/elvis-ntu/codex-task-progres/issues).

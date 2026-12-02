@@ -46,7 +46,7 @@ Invoke-RestMethod http://127.0.0.1:8789/health -TimeoutSec 3 | Format-List
 
 依 [OpenAI 自訂 MCP 連接指引](https://help.openai.com/zh-hant/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)，在有權限的 ChatGPT 工作區新增 Task Progress Live，使用自己的 Secure MCP Tunnel，指向同一個 Relay 的 `http://127.0.0.1:8789/mcp`。依平台要求完成安裝或管理員核准。應有 `report_task_progress`（channel 可省略）及 `connect_task_progress`。若之前已建立舊版 MCP 工具，更新 Relay 後需要在工具管理介面重新整理工具定義。只更新圖示則不需要重新整理 MCP。
 
-開啟一般新對話，直接提出多步驟需求。若宿主未載入工具，必要時用 @ 選取 Task Progress Live。首次握手元件顯示 connected 後，面板應取得真實的工作項目。簡單問答或沒有回報的工作可只顯示計時。
+開啟一般新對話，直接提出多步驟需求。若宿主未載入工具，必要時用 @ 選取 Task Progress Live。首次握手元件顯示 connected 後，ChatGPT 訊息輸入框正上方的面板應取得真實的工作項目。Edge／Chrome 不需要右側面板；勿與 Windows Codex Desktop 伴隨面板混淆。簡單問答或沒有回報的工作可只顯示計時。
 
 ## 5. 更新與維護
 
@@ -72,6 +72,6 @@ npm run build:web-extension
 
 ## 6. 驗收與問題排除
 
-2026-12-02：實際新視窗、新對話已成功自動配對並顯示 3/3、100% 與個別時間。多輪及並行隔離等仍需驗收。先看 [Web Chat Q&A](web-chat-faq.zh-TW.md)，不必為每個故障重新安裝。
+2026-12-02：實際新視窗、新對話已成功自動配對並顯示 3/3、100% 與個別時間。[實機截圖](product/web-native-20261202.zh-TW.webp)。後續重開機測試僅確認 MCP 回報成功，尚未確認網頁顯示，系統匣與診斷視窗 Tunnel 狀態亦不一致。請重新診斷並參考 [重開機排除 Q&A](web-chat-faq.zh-TW.md)；重開機、多輪及並行隔離等仍需端對端驗收。先看 [Web Chat Q&A](web-chat-faq.zh-TW.md)，不必為每個故障重新安裝。
 
 [技術設計與限制](native-session-pairing.md) · [舊版手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md) · [問題回報](https://github.com/elvis-ntu/codex-task-progres/issues)

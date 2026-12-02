@@ -46,7 +46,7 @@ The resulting global settings should enable automatic pairing, Balanced mode, `h
 
 Use [OpenAI's custom MCP guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt). Create or connect Task Progress Live in an authorized workspace via your own Secure MCP Tunnel to the same relay's `http://127.0.0.1:8789/mcp`. Complete installation/administrator approval as required. The tools should include `report_task_progress` (optional channel) and `connect_task_progress`. If upgrading from an old tool schema, refresh the MCP tools in the workspace management interface after updating the relay. An icon-only extension update does not change the MCP schema.
 
-Start an ordinary new conversation and make a multi-step request. Select Task Progress Live via @ if ChatGPT does not make the tools available automatically. When the widget connects, the panel should receive real tasks. Simple questions or unreported turns may show only a timer.
+Start an ordinary new conversation and make a multi-step request. Select Task Progress Live via @ if ChatGPT does not make the tools available automatically. When the widget connects, the panel immediately above the ChatGPT message composer should receive real tasks. No Edge/Chrome right sidebar is required; that is distinct from the Windows Codex Desktop companion panel. Simple questions or unreported turns may show only a timer.
 
 ## 5. Update and maintain
 
@@ -72,6 +72,6 @@ To refresh the Windows tray and launcher icons, run `.\Install-AutoStart.cmd` wi
 
 ## 6. Acceptance and troubleshooting
 
-On December 2, 2026 a real fresh window/conversation paired automatically and displayed 3/3 completed tasks, 100% and individual durations. Consecutive and parallel turns still need acceptance. Start with the [Web Chat FAQ](web-chat-faq.en.md); reinstalling is not the default solution.
+On December 2, 2026 a real fresh window/conversation paired automatically and displayed 3/3 completed tasks, 100% and individual durations. [Actual capture (English-localized)](product/web-native-20261202.en.svg). The later Windows reboot check verified tool responses only, not browser rendering; tray and diagnostics also disagreed. Reopen diagnostics and follow the [reboot troubleshooting FAQ](web-chat-faq.en.md). Reboot, consecutive and parallel turns still need end-to-end acceptance. Start with the [Web Chat FAQ](web-chat-faq.en.md); reinstalling is not the default solution.
 
 [Technical design and limits](native-session-pairing.md) · [Legacy guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md) · [Issues](https://github.com/elvis-ntu/codex-task-progres/issues)

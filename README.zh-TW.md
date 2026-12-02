@@ -18,18 +18,18 @@
 <th width="33%">ChatGPT Web Chat</th>
 </tr>
 <tr>
-<td align="center" valign="top"><a href="docs/cli-footer.png"><img src="docs/cli-footer.png" alt="Codex CLI 頁腳：任務進度與使用量" width="300"></a></td>
+<td align="center" valign="top"><a href="docs/product/cli-footer.zh-TW.svg"><img src="docs/product/cli-footer.zh-TW.svg" alt="Codex CLI 頁腳：任務進度與使用量" width="300"></a></td>
 <td align="center" valign="top"><a href="docs/windows-progress.png"><img src="docs/windows-progress.png" alt="Windows 桌面 Codex 浮動進度面板" width="300"></a></td>
-<td align="center" valign="top"><a href="docs/product/web-progress.zh-TW.png"><img src="docs/product/web-progress.zh-TW.png" alt="ChatGPT 網頁實機截圖：四項任務完成，7 分 14 秒，100%" width="300"></a></td>
+<td align="center" valign="top"><a href="docs/product/web-native-20261202.zh-TW.webp"><img src="docs/product/web-native-20261202.zh-TW.webp" alt="12 月 2 日 ChatGPT 網頁實機截圖：三項任務完成，11 秒，100%" width="300"></a></td>
 </tr>
 <tr>
 <td align="center">終端機整合式進度列</td>
-<td align="center">可跟隨工作視窗的獨立面板</td>
+<td align="center">Windows Codex 視窗右側（可移動的伴隨面板）</td>
 <td align="center">輸入框上方的常駐進度條</td>
 </tr>
 </table>
 
-*點擊圖片可放大。Web Chat 使用 v0.3.5 真實工作截圖；Desktop 為目前提供的 Windows 浮動面板，並非原生側欄。*
+*點擊圖片可放大。CLI 為實機截圖加上繁體中文進度文字；Desktop 為現有 Windows 伴隨面板原圖；Web Chat 為 2026-12-02 Native Session 實機驗收截圖（3/3 項、11 秒）。[原圖與圖片說明](docs/product/screenshots.md)。*
 
 **一個專案，三種工作環境。** 網頁預覽版原始碼同時包含 CLI Plugin、Windows 桌面面板及瀏覽器擴充套件。你可以在同一台電腦安裝並同時使用三種介面，各自追蹤對應的工作來源；並非跨平台自動同步同一個對話的進度。
 
@@ -74,7 +74,7 @@ ZIP 版本可重新下載main 分支的原始碼，更新原本的安裝資料�
 
 ### 1. Codex CLI｜在終端機直接看進度
 
-<a href="docs/cli-footer.png"><img src="docs/cli-footer.png" alt="Codex CLI 整合式任務進度列" width="820"></a>
+<a href="docs/product/cli-footer.zh-TW.svg"><img src="docs/product/cli-footer.zh-TW.svg" alt="Codex CLI 整合式任務進度列" width="820"></a>
 
 顯示本輪經過時間、已完成里程碑、可信任務計數，同時保留可取得的原有狀態資訊，例如模型、Context、額度、Token、Git 分支。不需要架設雲端 Relay，也不需 Tunnel Runtime API Key。
 
@@ -96,7 +96,7 @@ codex features enable tui_extensions_statusline
 
 <img src="docs/windows-progress.png" alt="Windows 桌面浮動面板：任務進度及預估剩餘時間" width="480">
 
-使用可移動、置頂或跟隨 Codex 的 Windows 浮動視窗。讀取本機 Codex 工作紀錄，顯示任務狀態、計時及已回報的進度；有足夠已完成任務的時間資料時，也可估算剩餘時間。
+將可移動的 Windows 伴隨進度面板放在 **Codex Desktop 視窗右側**，可置頂或跟隨指定的 Codex 視窗。讀取本機 Codex 工作紀錄，顯示任務狀態、計時及已回報的進度；有足夠已完成任務的時間資料時，也可估算剩餘時間。
 
 需要 Windows PowerShell 5.1 與 Node.js 20.12 以上。在專案目錄雙擊 `Start-Codex-Progress.cmd`，或使用下列指令：
 
@@ -108,19 +108,21 @@ codex features enable tui_extensions_statusline
 .\Start-Codex-Progress.cmd
 ```
 
-可選擇指定的本機對話，或跟隨最近工作中的對話。「跟隨視窗」可將面板放在 Codex 旁邊。「置頂」可保持面板可見。目前是獨立伴隨視窗，沒有取代官方桌面原生側欄；若雲端工作沒有對應本機 Codex 紀錄，這個面板無法追蹤。
+可選擇指定的本機對話，或跟隨最近工作中的對話。按「跟隨視窗」後切換至 Codex Desktop 視窗，再拖曳面板到偏好的右側位置；跟隨模式會在目標視窗範圍內保留相對位置。「置頂」可保持面板可見。目前是獨立伴隨視窗，沒有取代官方桌面原生側欄；若雲端工作沒有對應本機 Codex 紀錄，這個面板無法追蹤。
 
 [完整 Windows 桌面版安裝手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md#windows-浮動進度視窗)
 
 ### 3. ChatGPT Web Chat｜輸入框上方的即時進度
 
-<a href="docs/product/web-progress.zh-TW.png"><img src="docs/product/web-progress.zh-TW.png" alt="既有實機截圖：任務清單與個別進度條" width="920"></a>
+<a href="docs/product/web-native-20261202.zh-TW.webp"><img src="docs/product/web-native-20261202.zh-TW.webp" alt="12 月 2 日 Native Session 實機驗收：輸入框上方 3/3 項完成、11 秒、100%" width="920"></a>
 
-*既有 v0.3.5 實機畫面。Native Session 新版沿用這個進度面板。*
+*2026-12-02 Native Session 新視窗、新對話實機畫面，裁切保留進度面板與輸入框，未修改任務數量及計時。*
 
 <img src="web-extension/icons/icon-128.png" width="72" alt="透明圓角時鐘與進度條圖示">
 
-**Native Session（預覽版 v0.4.7）**：一次設定，普通新對話不需貼上配對指令或金鑰。2026-12-02 已在實際 Edge 新視窗、新對話成功連線，看到 3/3 工作項、個別計時及 100% 結束狀態。ChatGPT 仍決定 MCP 是否可用及每輪是否呼叫；多輪及並行對話隔離仍待實機驗收。
+**顯示位置：** ChatGPT 訊息輸入框正上方。Edge／Chrome 不需要獨立的右側面板；Windows 系統匣圖示負責背景服務管理，不是任務進度面板。
+
+**Native Session（預覽版 v0.4.7）**：一次設定，普通新對話不需貼上配對指令或金鑰。2026-12-02 已在實際 Edge 新視窗、新對話成功連線，看到 3/3 工作項、個別計時及 100% 結束狀態（11 秒）。此截圖早於後續 Windows 重開機測試。ChatGPT 仍決定 MCP 是否可用及每輪是否呼叫；多輪及並行對話隔離仍待實機驗收。
 
 **安裝與使用：** 先建置並載入擴充套件，使用自己的 Secure MCP Tunnel 安裝 Relay，執行 Enable-NativeSession.cmd，再從 popup 連接本機 Native Session。確認 ChatGPT MCP 提供兩個新版工具。首次設定後直接提出工作需求，若宿主未載入 MCP，必要時用 @ 選取。Eco 可只計時；Native Session 目前支援本機 Balanced。
 
@@ -160,7 +162,7 @@ Windows 常駐圖示與瀏覽器使用同系列藍色時鐘進度條；v0.4.7 �
 
 **免責聲明：** Task Progress 是獨立社群專案，並非 OpenAI 官方產品。使用者須自行管理 ChatGPT／Codex 訂閱、帳號權限、API／Tunnel 使用權及組織政策。自訂 MCP 寫入權限與介面支援依帳號而異。本專案不保證實際帳單或訂閱額度下降、精確剩餘時間、所有宿主相容或服務不中斷。預覽版及自行部署服務請依自身需求與風險使用。
 
-2026-12-02 Native Session 已有一次實際新視窗、新對話成功回報；仍不等同所有版面、重開機、Watchdog、多輪及並行對話都完成驗收；桌面版也不是官方原生側欄。未宣稱已上架商店或可一鍵完成所有雲端設定。
+2026-12-02 Native Session 已有一次新視窗、新對話的端對端成功驗收。後續 Windows 重開機測試的 MCP 回報成功，但網頁進度面板尚未確認，且系統匣與診斷視窗的 Tunnel 狀態不一致。重開機、Watchdog、多輪及並行對話等仍待驗收，詳見 [Q&A](docs/web-chat-faq.zh-TW.md)；桌面版不是官方原生側欄。未宣稱已上架商店或可一鍵完成所有雲端設定。
 
 ## 其他
 

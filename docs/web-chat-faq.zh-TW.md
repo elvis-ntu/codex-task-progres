@@ -26,6 +26,18 @@
 
 ## 看懂進度條
 
+### Q：各平台的進度條應該出現在哪裡？
+
+| 平台 | 正確顯示位置 |
+| --- | --- |
+| Codex CLI | 終端機狀態列 |
+| Windows Codex Desktop | 可移動的伴隨面板，通常放在 Codex 視窗右側；非原生側欄 |
+| ChatGPT Web（Edge／Chrome） | 訊息輸入框正上方；不需要瀏覽器右側面板 |
+| Windows 系統匣 | 服務健康狀態與控制，不是任務完成比例 |
+
+[Web Chat 實機驗收截圖](product/web-native-20261202.zh-TW.webp)
+
+
 | 畫面 | 意義 |
 | --- | --- |
 | Working，只有活動條與計時 | 本輪正在進行，但尚未收到可顯示的 MCP 任務資料；不是已知百分比 |
@@ -79,6 +91,14 @@ Invoke-RestMethod http://127.0.0.1:8789/health -TimeoutSec 3 | Format-List
 
 預期 Relay 回應 `ok: True`、`version: 0.4.2-experimental`、`nativeSession: True`。Windows 排程啟動為非同步，請在啟動後重新檢查，不要因第一次連線失敗立即重裝。
 
+### Q：重開機後系統匣顯示就緒，但 Connection diagnostics 顯示 False，該怎麼辦？
+
+兩個介面可能在不同時間讀取服務狀態，實際不一致原因尚未確認。12 月 2 日後續重開機測試中，`Relay=True`、`AutoStart=True`，診斷視窗的 `TunnelHealth=False`、`TunnelReady=False`、MCP Session 尚未驗證，但系統匣選單顯示 Relay 與 Tunnel 就緒。新 ChatGPT 對話的 MCP 初始回報、增量更新與結束回報均成功，但網頁面板尚未確認；不能當成端對端驗收通過。
+
+1. Windows 登入啟動穩定後，重新開啟 **Connection diagnostics**，核對 Relay、TunnelHealth、TunnelReady、AutoStart。
+2. 如果 Tunnel 持續異常，先檢查 **Open log folder**；在沒有工作進行時使用 **Restart managed services**。不要終止不相關的程序，也不必先重輸金鑰。
+3. 開新 ChatGPT 視窗、新對話，提出真正的多步驟工作。確認連線元件顯示 `connected`、**輸入框正上方**的工作項即時更新及結束畫面。如果 MCP 回傳 OK 但沒有面板，保留不含金鑰的 popup 診斷及輸入框截圖。Edge 右側面板不列入驗收。
+
 ### Q：Service Worker 顯示 Inactive 是故障嗎？
 
 不一定。Manifest V3 背景服務會在閒置時休眠。平常先使用內建診斷；只有進一步排錯時，才需在 edge://extensions/ 或 chrome://extensions/ 開啟 Service Worker Console。ChatGPT 頁面的 Console 與 Service Worker Console 不同，前者無法直接使用擴充套件的 chrome.tabs API。
@@ -113,6 +133,6 @@ npm run build:web-extension
 
 ### Q：哪些情境還需要驗收？
 
-新視窗的新對話已在一個實際 Edge 環境成功；同一對話連續多輪、並行兩個對話的隔離、停止／中斷、無 MCP 回報的圖片生成、服務重啟、Chrome 及不同帳號仍需實機驗收。Native Session 是預覽功能，不是 OpenAI 官方保證的跨宿主配對 API。
+新視窗的新對話已在一個實際 Edge 環境成功；後續重開機測試僅確認 MCP 回報成功，尚未確認瀏覽器面板；同一對話連續多輪、並行兩個對話的隔離、停止／中斷、無 MCP 回報的圖片生成、服務重啟、Chrome 及不同帳號仍需實機驗收。Native Session 是預覽功能，不是 OpenAI 官方保證的跨宿主配對 API。
 
 回報問題請附上：擴充套件與 Relay 版本、是否新對話或後續輪次、連線元件狀態、面板截圖及不含金鑰的診斷結果。請將敏感任務名稱遮蔽。[GitHub Issues](https://github.com/elvis-ntu/codex-task-progres/issues)。
