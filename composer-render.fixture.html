@@ -1,0 +1,47 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="composer-progress.css">
+<style>body { background:#151515; margin:20px; } #host { width:900px; } #editor { height:50px; }</style>
+<div id="host"><div id="editor"></div></div><pre id="results">pending</pre>
+<script type="module">
+import { mountComposerProgress } from 'composer-progress.mjs';
+const results = [];
+function check(name, fn) { try { if (!fn()) throw Error('assertion failed'); results.push({name,ok:true}); } catch(error) { results.push({name,ok:false,message:error.message}); } }
+const host = document.querySelector('#host');
+const progress = mountComposerProgress(document.querySelector('#editor'));
+const tasks = [
+  {title:'Reproduce',status:'completed',seconds:146},
+  {title:'Fix',status:'completed'},
+  {title:'Regression tests',status:'in_progress',seconds:31},
+  {title:'Commit',status:'pending',count:{done:0,total:20}}
+];
+const unknown = {turnId:'test-turn',status:'running',elapsed:177,tasks,completed:2,hasUnknown:true,percent:null};
+const bar = () => document.querySelector('.ctp-bar');
+const tracks = () => [...document.querySelectorAll('.ctp-task-track')];
+const active = () => document.querySelector('.ctp-task[data-status="in_progress"] .ctp-task-track');
+const visible = el => el && !el.hidden && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0;
+const aligned = () => { const rects=tracks().map(el=>el.getBoundingClientRect()); return rects.length===4 && tracks().every(visible) && rects.every(r=>Math.abs(r.x-rects[0].x)<1 && Math.abs(r.width-rects[0].width)<1); };
+progress.update(unknown);
+check('unknown work keeps overall bar visible',()=>visible(bar()));
+check('two of four tasks shows explicitly labeled 50% task completion',()=>bar().value===50 && document.querySelector('.ctp-percent').textContent.includes('50%') && /task/i.test(document.querySelector('.ctp-percent').textContent));
+check('unknown active task has indeterminate motion and no fabricated percent',()=>visible(active()) && active().dataset.indeterminate==='true' && getComputedStyle(active(),'::after').animationName!=='none' && document.querySelector('.ctp-task[data-status="in_progress"] .ctp-task-percent').textContent==='—');
+check('all four tracks share the same x and width at 900px',aligned);
+const firstTrack=active();
+progress.update({...unknown,elapsed:178,tasks:tasks.map(t=>t.status==='in_progress'?{...t,seconds:32}:t)});
+check('timer-only polling does not recreate the active track',()=>active()===firstTrack);
+const counted={...unknown,hasUnknown:false,percent:63,tasks:tasks.map(t=>t.status==='in_progress'?{...t,count:{done:1,total:2}}:t)};
+progress.update(counted);
+check('verified 1/2 uses a determinate 50% row and original aggregate 63%',()=>bar().value===63 && active().dataset.indeterminate!=='true' && active().querySelector('.ctp-task-fill').style.width==='50%');
+check('different count/time widths do not move determinate tracks',aligned);
+for (const width of [460,320]) {host.style.width=width+'px'; check('aligned and no horizontal overflow at '+width+'px',()=>aligned() && host.querySelector('.ctp-progress').scrollWidth<=host.clientWidth && [...host.querySelectorAll('.ctp-task')].every(row=>row.scrollWidth<=row.clientWidth));}
+progress.update({...unknown,status:'ended'});
+check('ended unknown work stops motion and retains truthful completion count',()=>visible(bar()) && bar().value===50 && active().dataset.indeterminate!=='true');
+progress.update({...unknown,status:'unavailable'});
+check('disconnected last report stops motion',()=>active().dataset.indeterminate!=='true');
+progress.update({...unknown,status:'ended',completed:4,hasUnknown:false,percent:100,tasks:tasks.map(t=>({...t,status:'completed'}))});
+check('finished turn stays at 100% with aligned rows',()=>bar().value===100 && aligned());
+progress.update({turnId:'new-turn',status:'running',elapsed:0,tasks:[],completed:0,hasUnknown:false,percent:null});
+check('new turn resets rows and displays indeterminate overall track',()=>visible(bar()) && !bar().hasAttribute('value') && tracks().length===0);
+progress.update({turnId:'new-turn',status:'waiting',elapsed:0,tasks:[],completed:0,hasUnknown:false,percent:null});
+check('idle does not suggest a running turn',()=>bar().hidden);
+document.querySelector('#results').textContent=JSON.stringify(results);
+</script>
