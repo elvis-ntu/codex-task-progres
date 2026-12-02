@@ -1,161 +1,98 @@
-# Task Progress on iPhone
+# View Task Progress on iPhone
 
-**English** · **[繁體中文](mobile-progress.md)**
+[Product overview](../README.md) · English · [繁體中文](mobile-progress.md)
 
-The mobile interface uses the same live relay as the desktop browser extension. Open a private progress page in Safari, or explicitly open one live card in a ChatGPT host that supports MCP Apps. Subsequent reports update that viewer; the assistant does not need to create another card at every milestone.
+Check an AI job from your phone instead of staying at the computer. Task Progress offers a responsive Safari page with task states, bars, elapsed time and a private read-only link.
 
-This is an iPhone-oriented implementation, with physical-device acceptance still required. It does not install a bar above the native ChatGPT iPhone composer. The host controls where an inline card appears and whether fullscreen is available. OpenAI also notes that a PiP request on mobile may be presented as fullscreen. [OpenAI UI guidelines](https://developers.openai.com/plugins/concepts/ui-guidelines) · [Display-mode reference](https://developers.openai.com/plugins/reference#request-another-presentation-mode)
+<img src="mobile-progress.en.png" width="380" alt="English mobile progress viewer in a WebKit mobile-sized test">
 
-## Choose how to view progress
+**Edition:** iPhone-oriented preview, on the `codex/iphone-progress` branch. The image is from a WebKit mobile-sized test, not a physical iPhone. Safari viewing and native ChatGPT card rendering still need separate real-device acceptance.
 
-| Surface | Setup | How progress arrives |
-| --- | --- | --- |
-| Safari on iPhone | Open the deployed `/mobile` page; create a pairing or open a private view link | The page reads the same relay through `/progress-view`. No browser extension is required. |
-| ChatGPT conversation | Connect the upgraded MCP service on the web, then explicitly request the live card in a supported conversation | `open_task_progress` opens the card once. The card polls the app-only `read_task_progress` tool through the MCP Apps bridge. |
-| Existing Chrome/Edge extension | Keep the existing pairing and reporting instruction | The existing `report_task_progress` and `/progress-state` interfaces remain compatible. See [persistent web progress](web-persistent-progress.en.md). |
+## What can I use?
 
-The Safari viewer is an independent page. You can switch between it and ChatGPT. For a reusable viewing shortcut, choose **Copy read-only link**, open that link in Safari, and add that page to the Home Screen using Safari's Share menu. Owner setup is stored only in the current tab's session and is not transferred to a separate Home Screen app. Adding a Home Screen icon does not add offline progress, background execution, or push notifications. [Apple's Home Screen instructions](https://support.apple.com/guide/iphone/bookmark-a-website-iph42ab2f3a7/ios)
+| Option | What it does |
+| --- | --- |
+| **Safari (recommended to try first)** | Open a private live progress page; optionally add its view-only link to the Home Screen |
+| **ChatGPT live card** | Open one updating card in a host that supports MCP Apps; the host controls its placement and fullscreen behavior |
+| **Desktop browser** | The same relay keeps the compatible reporting and snapshot interfaces for a paired extension |
 
-## 1. Run the upgraded relay
+No native iOS app or input-box extension is required or provided. This version does not offer offline progress, background polling guarantees or push notifications.
 
-Use a machine or service that can keep a Node process running. From the repository checkout, install the locked dependencies and configure the externally reachable HTTPS origin.
+## 1. Deploy the mobile relay
 
-### macOS or Linux shell
+You need Git, Node.js 20.12+, a machine or host that can keep Node running, and a secured public HTTPS endpoint accessible from your phone and ChatGPT. For live reporting you also need a ChatGPT workspace with custom MCP write permissions.
+
+[Download the mobile preview source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/codex/iphone-progress.zip) or clone this specific branch:
 
 ```bash
-# Install the versions recorded in package-lock.json.
+git clone --branch codex/iphone-progress https://github.com/elvis-ntu/codex-task-progres.git task-progress-mobile
+cd task-progress-mobile
 npm ci
+```
 
-# Replace YOUR_HOST with your own HTTPS reverse-proxy or tunnel hostname.
-# Use the origin only: no /mcp or /mobile suffix.
+Set your actual public HTTPS hostname. Use only the origin, without `/mcp` or `/mobile`.
+
+**macOS / Linux**
+
+```bash
 export PUBLIC_ORIGIN=https://YOUR_HOST
-
-# A proxy on the same machine can forward to this loopback listener.
 export HOST=127.0.0.1
 export PORT=8789
 npm run live
 ```
 
-### Windows PowerShell
+**Windows PowerShell**
 
 ```powershell
-# Install the versions recorded in package-lock.json.
-npm ci
-
-# Replace YOUR_HOST with your own externally reachable HTTPS hostname.
 $env:PUBLIC_ORIGIN = 'https://YOUR_HOST'
 $env:HOST = '127.0.0.1'
 $env:PORT = '8789'
 npm run live
 ```
 
-`PUBLIC_ORIGIN` tells the server which public origin to use for viewer links. The server does not infer it from an incoming `Host` header. Setting this variable does not deploy the service or create a tunnel. The commands run the process in the foreground; configure your hosting service or process supervisor to keep it running after you disconnect.
+These commands start a local process. They do **not** provision hosting or create a tunnel. Set up an HTTPS ingress/reverse proxy with access controls and request limits suitable for your relay. Forward `/mcp`, `/mobile`, its assets and `/progress-view` to the **same Node process** (and `/progress-state` if using a browser extension). If your hosting platform requires listening on all interfaces, use `HOST=0.0.0.0` behind its protected ingress. Do not expose the unprotected development service directly to the internet.
 
-Forward the public HTTPS origin to this **same Node process**, including `/mcp`, `/mobile`, the page's assets, and `/progress-view`. Forward `/progress-state` too if the desktop extension uses that service. If a container or hosting platform requires `HOST=0.0.0.0`, set it in that deployment and put the service behind its HTTPS ingress. Keep deployment access controls and request limits appropriate for a personal relay.
+The process must remain running for the phone to receive updates. A Windows machine that sleeps or shuts down cannot provide progress. The separately developed Windows auto-start branch is not bundled into this mobile preview; use your host's supervisor to keep the mobile relay running. Progress lives in memory, not in a shared database.
 
-The current store lives in one process. Restarting it clears progress. Multiple independent replicas do not share state, so deploying this unchanged as an independently scaled or short-lived serverless function is not a durable progress service. [Relay implementation](../live-server.mjs) · [State implementation](../live-state.mjs)
+## 2. Connect Task Progress to ChatGPT
 
-On iPhone, open `https://YOUR_HOST/mobile`. `127.0.0.1` or `localhost` on the phone refers to the phone, not the computer running Node. A tunnel that reaches `/mcp` but does not expose the mobile page and its API is insufficient for the Safari viewer.
+On ChatGPT **web**, follow the [official custom MCP connection guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt). The account and workspace must allow the required write tools. Create or select your authorized custom MCP plugin with the mobile relay's secured `https://YOUR_HOST/mcp` endpoint. Install/approve it and confirm `report_task_progress` and `open_task_progress` are available.
 
-## 2. Connect the MCP service on the web
+If you already use a live relay, update its deployment, restart the process and refresh its discovered tools in ChatGPT. A service exposing only `show_task_progress` is the separate snapshot-card server.
 
-Connect `https://YOUR_HOST/mcp` using the current ChatGPT custom MCP/plugin connection flow. Use the account and workspace that you will use on iPhone. The connection must target the live relay, not the separate snapshot-card server started by `npm run card`.
+## 3. Pair and start viewing
 
-After upgrading an existing deployment, restart the relay and refresh or rescan the connection's tool metadata. Confirm that the service advertises:
+1. In iPhone Safari, open `https://YOUR_HOST/mobile`. Do not use `localhost` or `127.0.0.1` from the phone: those point to the phone itself.
+2. Tap **Create mobile pairing**. Choose Balanced for milestone updates, or Detailed for more frequent verified counts.
+3. Tap **Copy pairing instruction** and paste it into the intended ChatGPT conversation. Select the connected Task Progress Live plugin when requesting multi-step work.
+4. Ask for a small task with three verifiable milestones; keep or reopen the Safari viewer to see reports.
 
-| Tool | Intended caller | Purpose |
-| --- | --- | --- |
-| `report_task_progress` | Assistant | Write verified milestones using the existing pairing channel. |
-| `open_task_progress` | Assistant, when explicitly requested | Read the paired channel and open one live card. |
-| `read_task_progress` | The card only | Read through a view token; its `visibility: ["app"]` keeps it out of the assistant's tool list. |
+Already have a desktop channel? Use **Use an existing pairing** in the mobile page and supply its existing private 64-character writer channel. This is a different credential from a read-only view link. Do not share the writer channel or reuse it across unrelated chats.
 
-It is normal for the app-only reader not to appear as an assistant-callable tool. If you only see `show_task_progress`, you connected the snapshot-card service instead of the live relay.
+To see the optional live card, explicitly ask the assistant to open the live progress card for your pairing. If the host supports it, the same card refreshes without the assistant creating a card at every milestone. If not, use Safari.
 
-OpenAI's custom MCP setup documentation currently directs connection creation to the web. Its mobile Work guide says connected plugins can be used on phones. These are different operations: completing web setup does not establish that every custom UI is available on every mobile account or host version. If the live card is unavailable, use the Safari viewer with the same progress channel. [Custom MCP connections](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) · [Working on your phone](https://developers.openai.com/training/walkthroughs/working-on-your-phone)
+## 4. Keep a shortcut for daily use
 
-## 3. Pair a conversation from your iPhone
+Choose **Copy read-only link**, open it in Safari, and use Share → **Add to Home Screen**. See [Apple's instructions](https://support.apple.com/guide/iphone/bookmark-a-website-iph42ab2f3a7/ios).
 
-1. Open the deployed `/mobile` page in Safari.
-2. Tap **Create mobile pairing**. The page generates a random 32-byte writer channel locally; this is a progress capability, not a ChatGPT account password.
-3. Under **Pairing and reporting**, choose **Balanced · major milestones** for the initial plan, major milestones, and the final update. Choose **Detailed · verified changes** when useful changes in verified counts need more frequent reports.
-4. Tap **Copy pairing instruction** and paste the generated instruction once into the intended ChatGPT conversation. Select the connected Task Progress Live plugin in that conversation.
-5. Ask for a small task with three verifiable steps. Keep the Safari progress page available, or explicitly ask ChatGPT to open the live progress card for that pairing.
+This opens the viewer without writer controls. The owner setup in the original tab uses session storage; closing that tab may require restoring the pairing. Keep the private link secure: anyone with it can read the corresponding progress. It cannot write progress back to your original channel.
 
-An existing desktop pairing can continue to use its current reporting instruction. To connect that pairing on your phone, expand **Use an existing pairing**, paste its original 64-character channel into **Pairing code**, and tap **Connect this pairing**. A read-only view token is not a writer pairing code. Each conversation should use its own channel. Reusing one channel across unrelated conversations lets the newest turn replace the previous display.
+## What the numbers mean
 
-Changing the frequency updates the generated instruction locally. Copy and paste the updated instruction into ChatGPT for the assistant to follow the new mode. If automatic clipboard access is unavailable, the page displays selectable text for manual copying.
+A task is complete only when reported complete. This preview shows verified counts and statuses; unknown totals remain unknown. It retains the final snapshot and switches to a new turn when the next initial report arrives. Hidden Safari pages pause polling and refresh on return. If the connection fails, the viewer labels the last result instead of treating it as live.
 
-Owner setup uses `sessionStorage`: it normally survives a reload in the same tab, but closing that tab or losing its browser session may require pairing again. Restore the original channel from the instruction already pasted into your own conversation using **Use an existing pairing**, or retain only read access through the private view link. If browser storage is unavailable, the page explains that reloading requires pairing again. **Clear this page's pairing** removes the local owner setup without revoking existing shared capabilities.
-
-Opening a view-only link loads the viewer, not the owner setup. It does not reveal the original writer channel or grant permission to alter that channel's progress.
-
-## Reporting and display behavior
-
-The reporting protocol remains the same:
-
-- Start each new multi-step turn with a unique `turnId`, `sequence: 0`, `status: "running"`, and the initial task list.
-- Increase `sequence` for accepted subsequent reports. With `patch: true`, send only changed task rows and preserve their titles.
-- Use a full replacement (`patch: false`) when reordering or removing tasks.
-- End with `status: "ended"` or `"interrupted"`. An empty patch retains the final task list.
-
-The viewer reads reported evidence. It does not inspect the conversation, infer unreported work, or manufacture a percentage. An active task with an unknown total suppresses the overall percentage. Ending or interrupting a turn does not automatically mark its tasks complete or force 100%.
-
-The final snapshot remains visible. A later turn resets the display when its first report arrives. While the page is hidden, polling pauses; returning to the page triggers a fresh read. A failed read preserves the last snapshot and identifies the connection problem instead of presenting old data as a successful live update. These behaviors do not promise background polling while iOS suspends the page.
-
-The optional live card follows the same rules. It receives the initial `structuredContent.snapshot` and component-only `_meta` containing the view token and viewer URL. It then calls `read_task_progress({viewToken})` through standard `tools/call`, without asking the language model to produce a refresh. Fullscreen is offered only when the host advertises that capability. [MCP Apps bridge](https://developers.openai.com/plugins/build/chatgpt-ui) · [Tool visibility and result metadata](https://developers.openai.com/plugins/reference) · [MCP Apps specification](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx)
-
-## Pairing privacy and retention
-
-The writer channel and view token serve different purposes:
-
-| Capability | Where it is used | What possession permits |
-| --- | --- | --- |
-| Writer channel | The reporting instruction pasted into ChatGPT and `report_task_progress` | Reporting progress for that paired channel; treat the instruction as private. |
-| View token | Card metadata or a `/mobile#view=…` link | Reading that channel's task titles, counts, and state. It cannot modify the original channel. |
-
-The view token is derived with domain-separated SHA-256; it is not the writer channel. A view link is still private because it exposes progress contents to its holder. Its token is carried in the URL fragment, not a query parameter, and the viewer sends it in an authorization header when reading the API. Avoid putting credentials or sensitive personal information into task titles.
-
-The application adds no analytics and does not need ChatGPT cookies or conversation history. The relay keeps minimal progress state in memory, keyed by hashes, for up to 24 hours after the last report; reads do not extend this lifetime. A restart clears that state. Clearing the page's local pairing does not revoke a link or writer capability already shared. To stop using an exposed pairing, create a new channel, update the conversation instruction, and stop reports to the old channel. [State implementation](../live-state.mjs)
+The relay stores minimal progress in memory for up to 24 hours after the last report; restarting clears it. Removing a local pairing does not revoke previously shared credentials. Keep task titles non-sensitive.
 
 ## Troubleshooting
 
 | Symptom | What to check |
 | --- | --- |
-| Safari cannot load the page | Verify the public HTTPS hostname and proxy/tunnel route. The phone must use the public hostname, not the Node machine's loopback URL. |
-| The page loads but there is no progress | Confirm that an initial report succeeded for this exact pairing. An expired or restarted relay has no saved snapshot. |
-| Reports succeed but no card appears | Reporting and rendering are separate. Explicitly request `open_task_progress`, or use `/mobile`; check host UI support and refreshed tool metadata. |
-| Only `show_task_progress` is available | The connection targets the separate snapshot-card service. Connect the live relay's `/mcp`. |
-| The card cannot refresh | Recheck the MCP connection and app-tool support. The card uses the host bridge, so an ordinary Safari network test alone does not verify this path. |
-| A copied view link loads an empty state | Confirm that the link and reports use the same relay and channel, and that the relay has not restarted or expired the state. |
-| `Stale sequence` or `Turn retired` | Inspect the latest accepted state. Do not blindly replay an old `sequence: 0`; continue the active turn with a larger sequence, or start a genuinely new turn with a new `turnId`. |
-| `McpServerError: Session terminated` | Check the connected service and refresh/reconnect its MCP session through the supported connection flow. Then verify a new call succeeds before claiming recovery. |
+| Safari cannot open the page | Public HTTPS origin, proxy route and running process; phone must not use the PC's localhost |
+| Page opens but no progress | Confirm successful initial report for this exact pairing on the same relay |
+| Only `show_task_progress` appears | Connect the live relay's `/mcp`, not the snapshot server |
+| No live card / card stops updating | Check host MCP Apps support and tool connection; use Safari as fallback |
+| `Session terminated` | Check deployment and reconnect MCP through the supported ChatGPT flow; verify a new call |
+| Empty view after restart | Progress was in memory; start a new reported turn |
 
-The `Session terminated` message was observed when testing the previously connected service. That observation does not identify its root cause and is not evidence that iPhone UI is unsupported. Updating repository files alone does not update or repair a separately running deployment.
+**Developer references:** [protocol, data model and privacy details](mobile-development.en.md) · [test and device verification](mobile-verification.md) · [desktop browser setup](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-persistent-progress.en.md).
 
-If a write times out, its acceptance may be uncertain. Read the current state first where possible. Do not assume the write failed and send an older sequence over a newer accepted result. After a relay restart, begin a new turn with a fresh ID rather than continuing a lost in-memory turn.
-
-## Verification and iPhone acceptance
-
-This revision passed 31 core checks and a WebKit mobile workflow with five subtests (6 checks). Coverage includes real MCP reports, read-only capability isolation, the card bridge, reconnection, visibility events, and narrow layouts. Physical iPhone and native ChatGPT acceptance remain outstanding. See the [verification record](mobile-verification.md) for commands, screenshot provenance, and limits.
-
-```bash
-# Check the relay, MCP tools, and state rules without a browser.
-npm run test:mobile
-
-# With Playwright and WebKit installed, check the mobile UI and bridge.
-MOBILE_TEST_BROWSERS=webkit npm run test:mobile:browser
-```
-
-Before treating your deployment as accepted on iPhone:
-
-1. Record the iPhone, iOS version, ChatGPT version, account/workspace, and deployed commit.
-2. In Safari, create a pairing and copy the instruction into the intended conversation.
-3. Observe a successful initial report, a middle update, and the final snapshot for a three-step task.
-4. Switch apps or lock the phone, then return and confirm that the latest state is fetched.
-5. Interrupt a task and confirm it remains interrupted without being promoted to complete.
-6. Start another turn and confirm the previous result resets only after its new initial report.
-7. Open the view-only link on a separate browser session; verify that it exposes no owner/writer controls.
-8. Temporarily disconnect the network and confirm the last result is labeled as unavailable or disconnected; restore the connection and confirm recovery.
-9. Test the inline card separately. Confirm same-card updates, any supported fullscreen action, and final retention in that exact ChatGPT host.
-
-Safari acceptance and native ChatGPT card acceptance are separate results. Passing a desktop mobile-viewport test does not establish physical iPhone or native-app acceptance.
