@@ -117,11 +117,12 @@ try {
         try {
             $relayOk = Test-LiveHttp 'http://127.0.0.1:8789/progress-state' 401
             $tunnelOk = Test-LiveHttp 'http://127.0.0.1:8790/healthz' 200
+            $tunnelReady = Test-LiveHttp 'http://127.0.0.1:8790/readyz' 200
             Update-Child Relay $true $relayOk
             Update-Child Tunnel $relayOk $tunnelOk
-            $statusItem.Text = "Relay: $relayOk | Tunnel health: $tunnelOk"
-            $tray.Text = "Task Progress Live: relay=$relayOk tunnel=$tunnelOk"
-            if ($relayOk -and $tunnelOk) { $tray.Icon = [Drawing.SystemIcons]::Information }
+            $statusItem.Text = "Relay: $relayOk | Tunnel live: $tunnelOk | ready: $tunnelReady"
+            $tray.Text = "Task Progress: relay=$relayOk ready=$tunnelReady"
+            if ($relayOk -and $tunnelOk -and $tunnelReady) { $tray.Icon = [Drawing.SystemIcons]::Information }
             else { $tray.Icon = [Drawing.SystemIcons]::Warning }
         } catch {
             # Fail the supervisor so Task Scheduler can retry; do not hide persistent faults.
