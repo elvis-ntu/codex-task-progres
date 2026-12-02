@@ -15,7 +15,8 @@
   const { contextFromUrl, isNewChatUrl, isDraftContext, instructionEcho } = await import(chrome.runtime.getURL('session-flow.mjs'));
   const { createDock, findComposer, findComposerEditor } = await import(chrome.runtime.getURL('dock.mjs'));
   const { createTurnLifecycle, emptyProgress: empty } = await import(chrome.runtime.getURL('turn-lifecycle.mjs'));
-  const { extractNativeClaim } = await import(chrome.runtime.getURL('native-bridge.mjs'));
+  const { createNativeClaimGuard } = await import(chrome.runtime.getURL('native-bridge.mjs'));
+  const nativeClaimGuard = createNativeClaimGuard();
   const turn = createTurnLifecycle({ clock: () => Date.now() });
   const language = navigator.language.toLowerCase().startsWith('zh') ? 'zh-TW' : 'en';
   const dock = createDock(document, { language });
@@ -55,7 +56,7 @@
     if (!thread || isDraftContext(thread) || threadFromUrl(location.href) !== thread) {
       traceNative('route-not-ready'); return;
     }
-    const ticket = extractNativeClaim(event, window, document, reason => traceNative(reason));
+    const ticket = nativeClaimGuard.claim(event, window, document, thread, reason => traceNative(reason));
     if (!ticket) return;
     const current = thread, source = event.source;
     const stillCurrent = () => threadFromUrl(location.href) === current && thread === current;
@@ -259,6 +260,7 @@
     const current = contextAt();
     try {
       if (document.visibilityState === 'hidden') return;
+      nativeClaimGuard.observeRoute(window, threadFromUrl(location.href));
       if (current !== thread) {
         // A first message can change / into /c/<id>. Retain the provisional
         // channel only when our exact marker is echoed in that sent message.
