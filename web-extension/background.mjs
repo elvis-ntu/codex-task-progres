@@ -5,7 +5,7 @@ import { globalKey, preparedKey, resolvePair, preparationRevision, shouldPrepare
 // Only this extension's top-frame content script can request its own conversation.
 // The page never chooses a service URL, seed or arbitrary channel.
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  const thread = threadFromUrl(sender.tab?.url);
+  const thread = threadFromUrl(sender.url ?? sender.tab?.url);
   if (sender.id !== chrome.runtime.id || sender.frameId !== 0 || !thread || message?.thread !== thread ||
       !['snapshot', 'draft-prepared'].includes(message.type)) return false;
   (async () => {
