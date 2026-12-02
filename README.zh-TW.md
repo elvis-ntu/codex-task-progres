@@ -6,6 +6,8 @@
 
 無論你在終端機開發程式、使用 Codex 桌面 App，還是在 ChatGPT 網頁執行長時間研究，Task Progress 都能讓目前工作、完成項目、進度條與經過時間清楚可見。不必反覆捲動對話找資訊，也不用一直追問 AI。
 
+<p align="center"><a href="docs/product/platforms.webp"><img src="docs/product/platforms.webp" alt="Task Progress 支援 CLI、Desktop 與 Web Chat 三個平台" width="760"></a></p>
+
 <table>
 <tr>
 <th width="33%">Codex CLI</th>
@@ -131,6 +133,18 @@ Windows 使用者首次需先取得自己的 Tunnel ID、具權限的 Runtime AP
 ```
 
 安裝器會補齊缺少的相依套件，設定 Windows 登入自啟並管理 Relay 與 Tunnel。檢查 Relay、TunnelHealth、TunnelReady、AutoStart 狀態；本機健康不代表 MCP 工作階段一定有效。詳細步驟見[首次 Tunnel 與 API 設定手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-persistent-progress.md)及 [OpenAI 官方自訂 MCP 指引](https://help.openai.com/zh-hant/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)。
+
+**靜默啟動與連線狀態**
+
+<table>
+<tr><th>背景啟動</th><th>專屬系統匣圖示</th></tr>
+<tr>
+<td align="center" valign="middle"><a href="docs/product/silent-startup.webp"><img src="docs/product/silent-startup.webp" alt="Windows 桌面示意：僅顯示 Task Progress 系統匣圖示" width="295"></a></td>
+<td align="center" valign="middle"><a href="docs/product/tray-states.zh-TW.webp"><img src="docs/product/tray-states.zh-TW.webp" alt="綠點：正常連線，Relay 與 Tunnel 就緒；琥珀點：等待連線，啟動中或連線異常" width="444"></a></td>
+</tr>
+</table>
+
+登入排程採用 GUI 啟動器，設計目標是不跳出主控台視窗。專屬系統匣圖示以綠點表示 Relay 與 Tunnel 就緒，琥珀點表示啟動中、等待或連線異常。按右鍵可使用連線診斷與服務管理。上圖為設計示意，並非 Windows 實機重開機的驗收截圖；狀態點不代表 AI 任務完成比例，也不代表 ChatGPT MCP 工作階段已成功連線。
 
 **步驟 C — 連接 ChatGPT 與配對。** 在有權限的 ChatGPT 工作區新增或選取 Task Progress Live，確認提供 `report_task_progress`。開啟瀏覽器工具列擴充套件，啟用全域自動配對、選擇 Balanced、輸入本機服務根網址 `http://127.0.0.1:8789`，按「儲存全域設定」。每個新對話首次需確認送出準備好的回報指令，並確保 MCP 工具可用。
 

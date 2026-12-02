@@ -58,6 +58,18 @@ The installer installs missing Node dependencies and prompts for the executable 
 
 Look for `Relay: True`, `TunnelHealth: True`, `TunnelReady: True`, and `AutoStart: True`. Startup may take several seconds. `McpSession: Not verified; test in ChatGPT` is expected: this command cannot prove the cloud session works.
 
+**Silent startup & connection status**
+
+<table>
+<tr><th>Background startup</th><th>Custom system tray icons</th></tr>
+<tr>
+<td align="center" valign="middle"><a href="product/silent-startup.webp"><img src="product/silent-startup.webp" alt="Illustration of a Windows desktop with only the Task Progress tray icon visible" width="295"></a></td>
+<td align="center" valign="middle"><a href="product/tray-states.en.webp"><img src="product/tray-states.en.webp" alt="Green: connected, Relay and Tunnel ready. Amber: waiting for connection, starting up or connection issue." width="470"></a></td>
+</tr>
+</table>
+
+The login task uses a GUI launcher designed to avoid opening a console. The custom tray icon indicates local service readiness: green means the Relay and Tunnel are ready; amber means starting, waiting or a connection issue. Right-click the icon for connection diagnostics and service controls. This is a design illustration, not a recorded Windows reboot test; the icon does not represent AI task completion or prove the ChatGPT MCP session is connected.
+
 ### Option B — Run your own secured relay
 
 From the same preview checkout, run:

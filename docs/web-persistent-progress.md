@@ -58,6 +58,18 @@ npm run build:web-extension
 
 正常時應看到 `Relay: True`、`TunnelHealth: True`、`TunnelReady: True`、`AutoStart: True`。剛啟動可能需要幾秒。`McpSession: Not verified; test in ChatGPT` 並不是錯誤，這個指令無法證明雲端工作階段有效。
 
+**靜默啟動與連線狀態**
+
+<table>
+<tr><th>背景啟動</th><th>專屬系統匣圖示</th></tr>
+<tr>
+<td align="center" valign="middle"><a href="product/silent-startup.webp"><img src="product/silent-startup.webp" alt="Windows 桌面示意：僅顯示 Task Progress 系統匣圖示" width="295"></a></td>
+<td align="center" valign="middle"><a href="product/tray-states.zh-TW.webp"><img src="product/tray-states.zh-TW.webp" alt="綠點：正常連線，Relay 與 Tunnel 就緒；琥珀點：等待連線，啟動中或連線異常" width="444"></a></td>
+</tr>
+</table>
+
+登入排程採用 GUI 啟動器，設計目標是不跳出主控台視窗。專屬系統匣圖示以綠點表示 Relay 與 Tunnel 就緒，琥珀點表示啟動中、等待或連線異常。按右鍵可使用連線診斷與服務管理。上圖為設計示意，並非 Windows 實機重開機的驗收截圖；狀態點不代表 AI 任務完成比例，也不代表 ChatGPT MCP 工作階段已成功連線。
+
 ### 方式 B — 手動啟動或自行部署
 
 在同一個 main 分支的專案目錄執行：

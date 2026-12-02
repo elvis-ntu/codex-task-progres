@@ -6,6 +6,8 @@
 
 Whether you code in a terminal, work in the Codex desktop app, or run a long ChatGPT task in your browser, Task Progress keeps milestones, progress bars and elapsed time in view. No more asking the AI how far it has got.
 
+<p align="center"><a href="docs/product/platforms.webp"><img src="docs/product/platforms.webp" alt="Task Progress supports CLI, Desktop and Web Chat" width="760"></a></p>
+
 <table>
 <tr>
 <th width="33%">Codex CLI</th>
@@ -129,6 +131,18 @@ On Windows, first obtain your own authorized Tunnel ID, runtime API key and offi
 ```
 
 The manager installs missing dependencies, sets up login startup, and supervises the local relay and tunnel. Check Relay, TunnelHealth, TunnelReady and AutoStart. Local health alone does not prove a ChatGPT MCP session. See the [step-by-step Tunnel and API setup](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-persistent-progress.en.md) and [OpenAI's custom MCP guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).
+
+**Silent startup & connection status**
+
+<table>
+<tr><th>Background startup</th><th>Custom system tray icons</th></tr>
+<tr>
+<td align="center" valign="middle"><a href="docs/product/silent-startup.webp"><img src="docs/product/silent-startup.webp" alt="Illustration of a Windows desktop with only the Task Progress tray icon visible" width="295"></a></td>
+<td align="center" valign="middle"><a href="docs/product/tray-states.en.webp"><img src="docs/product/tray-states.en.webp" alt="Green: connected, Relay and Tunnel ready. Amber: waiting for connection, starting up or connection issue." width="470"></a></td>
+</tr>
+</table>
+
+The login task uses a GUI launcher designed to avoid opening a console. The custom tray icon indicates local service readiness: green means the Relay and Tunnel are ready; amber means starting, waiting or a connection issue. Right-click the icon for connection diagnostics and service controls. This is a design illustration, not a recorded Windows reboot test; the icon does not represent AI task completion or prove the ChatGPT MCP session is connected.
 
 **Step C — Pair ChatGPT.** Create or select Task Progress Live in your authorized ChatGPT workspace; confirm it exposes `report_task_progress`. In the extension, enable global auto-pairing, select Balanced, enter the local service URL `http://127.0.0.1:8789`, and save. Review and send the prepared reporting instruction once per new conversation when the MCP tool is available.
 
