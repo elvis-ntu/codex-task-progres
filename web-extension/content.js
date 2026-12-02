@@ -196,7 +196,8 @@
           }
           const claimed = await chrome.runtime.sendMessage({ type: 'claim-draft', thread: current,
             draft: thread, revision: pendingSend.revision });
-          if (contextAt() !== current) { reset(null); return; }
+          // Leave the pending send intact across SPA navigation; the next poll claims or resets it.
+      if (contextAt() !== current) return;
           if (claimed?.ok) {
             thread = current; draftContext = null;
             localPrepared = pendingSend.revision; pendingSend = latestPrep = attemptedRevision = null;
@@ -209,7 +210,8 @@
         if (Date.now() > pendingSend.expires) pendingSend = null;
         else if (echoed(pendingSend.revision)) {
           const sent = await chrome.runtime.sendMessage({ type: 'draft-prepared', thread: current, revision: pendingSend.revision });
-          if (contextAt() !== current) { reset(null); return; }
+          // Leave the pending send intact across SPA navigation; the next poll claims or resets it.
+      if (contextAt() !== current) return;
           if (sent?.ok) { localPrepared = pendingSend.revision; pendingSend = null; }
         }
       }
@@ -220,7 +222,8 @@
         type: 'snapshot', thread: current, busy: before.busy, focused: before.focused, empty: before.empty,
       });
       // Navigation may happen while the worker reads another thread.
-      if (contextAt() !== current) { reset(null); return; }
+      // Leave the pending send intact across SPA navigation; the next poll claims or resets it.
+      if (contextAt() !== current) return;
       // A new send can race an in-flight read; discard that old read.
       if (requestRevision !== turn.revision()) return;
       diagnostics = { stage: 'poll', provisional: isDraftContext(current), paired: response?.paired === true,
@@ -243,7 +246,8 @@
         try {
           const key = retiredKey(current);
           const saved = isDraftContext(current) ? {} : await chrome.storage.local.get(key);
-          if (contextAt() !== current) { reset(null); return; }
+          // Leave the pending send intact across SPA navigation; the next poll claims or resets it.
+      if (contextAt() !== current) return;
           turn.restoreRetired(saved[key]);
         } catch {}
         savedRetired = turn.retiredIds().join(',');
