@@ -18,7 +18,7 @@ Task Progress shows verified milestones and counts while Codex or ChatGPT works.
 
 ## Token-efficient reporting modes
 
-The timer, drawing, and snapshot polling do not call the model. Extra AI usage comes from loaded reporting instructions/tools and model-generated reports, not elapsed wall-clock time. Plugin v0.4.0 and browser extension v0.2.0 support these reporting strategies:
+The timer, drawing, and snapshot polling do not call the model. Extra AI usage comes from loaded reporting instructions/tools and model-generated reports, not elapsed wall-clock time. Plugin v0.4.0 and browser extension v0.3.0 support these reporting strategies:
 
 | Mode | Local Codex | ChatGPT web extension |
 | --- | --- | --- |
@@ -75,6 +75,10 @@ With Playwright and Chromium available, run `node composer-progress.browser.mjs`
 ## Experimental browser composer panel
 
 A Chrome/Edge extension mounts one progress panel next to the ChatGPT web composer, rather than adding snapshots to the conversation. Build with `npm run build:web-extension`. Eco requires no relay; Balanced and Detailed use an explicitly paired relay (`npm run live` plus a secured HTTPS endpoint for ChatGPT). The extension has not been accepted in the official ChatGPT web UI and does not modify the official desktop app. [Setup, mode switching, privacy, and acceptance checklist](docs/web-persistent-progress.en.md).
+
+### Windows: install once, reconnect at login
+
+On the Windows Live development branch, `Install-AutoStart.cmd` registers the local relay and OpenAI Tunnel Client supervisor for the current Windows user. Keep the checkout at a permanent path. Then run `npm run build:web-extension` and reload the unpacked extension in Chrome or Edge. In its toolbar popup, select global auto-pairing, Balanced, `http://127.0.0.1:8789`, and optional automatic preparation of reporting drafts, then save global settings once. Existing individual pairings are preserved. A new conversation is paired when its URL has an ID; review and send the prepared draft once, with the MCP tool enabled. The extension never submits a message for you. Reboots normally preserve the browser pairing and encrypted Windows credentials. Run `./Check-Connection.ps1` for local service checks; MCP session validity still requires a real tool call. [Detailed setup and limits](docs/web-persistent-progress.en.md#installation-and-upgrade-windows-powershell).
 
 ## Preview the Candy card
 
