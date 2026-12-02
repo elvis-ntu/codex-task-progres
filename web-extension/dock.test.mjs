@@ -21,6 +21,7 @@ function fixture() {
     getBoundingClientRect() { return this.hidden ? rect(0,0,0,0) : this.bounds; }
     getAttribute(name) { return this.attributes[name] ?? null; }
     setAttribute(name, value) { this.attributes[name] = String(value); }
+    removeAttribute(name) { delete this.attributes[name]; }
     addEventListener() {}
     matches(selector) {
       return selector.split(',').some(raw => {
