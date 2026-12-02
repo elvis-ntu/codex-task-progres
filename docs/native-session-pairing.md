@@ -95,3 +95,12 @@ A reproducible lifecycle defect: when a terminal report arrives while the host i
 The focused regression failed against the original lifecycle implementation (expected running, actual ended). The 14 focused lifecycle and native loopback tests passed after the fix, including a real HTTP relay and progress store with one claimed session, two reported turns, and an intervening unreported turn. This test uses a simulated host busy signal and test MCP session metadata, not a real ChatGPT browser. It proves the isolated lifecycle defect and consecutive-turn behavior under those conditions, not the cause of every reported browser failure.
 
 The remaining blockers are real host send/busy detection (including missed transitions), fresh-chat automatic MCP tool availability, per-turn tool invocation, session identity consistency, and parallel-conversation isolation. No app can create verified task rows for a turn that never reports them. Native pairing and credentials are unchanged, and the relay stays v0.4.2-experimental. Do not present this as end-to-end product acceptance or require reinstallation.
+
+
+## v0.4.6: product documentation and icons
+
+The user's December 2, 2026 Edge screenshot shows a real fresh window and conversation, a connected link widget, three completed milestones, individual durations and a 100% terminal report (11 seconds on the panel). This is a successful end-to-end acceptance instance after v0.4.5 development; the exact browser build is not visible in that screenshot. Do not generalize it to every turn/account or concurrent-chat isolation.
+
+v0.4.6 leaves the native claim/turn lifecycle and relay v0.4.2-experimental unchanged. Adds transparent rounded 16/32/48/128 PNGs, manifest and build integration, and two five-resolution 32-bit Windows ICOs with readiness badges. Existing Windows supervisor/launcher paths are preserved. Two new icon/build fixture tests passed, and the PNG/ICO bytes were checked against Git blob hashes. Full repository tests, Windows icon loading/launcher compilation and live browser validation of v0.4.6 have not been run in this environment. The preview branch is retained; main remains the legacy implementation.
+
+User-facing setup and troubleshooting: [English FAQ](web-chat-faq.en.md) / [繁體中文 Q&A](web-chat-faq.zh-TW.md).

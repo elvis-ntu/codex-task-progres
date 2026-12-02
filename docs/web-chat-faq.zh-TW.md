@@ -1,0 +1,116 @@
+# ChatGPT Web Chat｜常見問題與使用指南
+
+[回產品首頁](../README.zh-TW.md) · [English](web-chat-faq.en.md) · [完整安裝步驟](web-persistent-progress.md)
+
+**適用：** Windows + Chrome／Edge，Native Session 預覽版擴充套件 v0.4.6、Relay v0.4.2-experimental。舊版可參考 [main 的使用手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-persistent-progress.md)。
+
+## 一次設定，日常使用
+
+### Q：新對話一定要貼上設定文字或 Channel Key 嗎？
+
+不用。Native Session 在本機一次性安裝及授權完成後，使用一般 ChatGPT 對話即可。當模型呼叫已載入的 Task Progress Live MCP，Relay 會建立工作階段；瀏覽器收到連線元件的配對請求後取得該對話的任務資料。你不需要把金鑰、指令或設定文字貼到對話裡。
+
+首次安裝請依[完整安裝步驟](web-persistent-progress.md)設定 Windows Relay、Secure MCP Tunnel、自訂 MCP 與本機 Native Session。這個模式只支援本機 Balanced；Eco 僅計時，Detailed 仍屬舊回報模式。
+
+### Q：是否每次都要用 @ 選取 Task Progress Live？
+
+在 2026-12-02 的實際 Edge 新視窗、新對話測試中，使用者沒有貼配對文字或金鑰，就完成連線、三項任務及 100% 結束回報。這證明此環境曾成功自動配對。
+
+但是否讓 MCP 工具可用、是否在本輪呼叫工具，由 ChatGPT 及工作區政策決定。若新的複雜工作只有計時，請確認 Task Progress Live 可用；必要時透過 @ 選取它。擴充套件不會替使用者選取 App、送出訊息或注入隱藏指令。不能保證每個新對話、每一輪或每個帳號都自動呼叫 MCP。
+
+### Q：應該如何測試？
+
+使用一般新對話，輸入「測試進度條」，或請 AI 完成有三個可驗證步驟的工作。觀察連線元件是否顯示 `Task Progress link v2: connected`，面板是否依序更新並在結束時顯示實際完成項目。簡單問答在 Balanced 模式通常不需回報任務，不應期待每個問題都有工作項。
+
+2026-12-02 實機驗收：新視窗、新對話的面板顯示三個已完成工作項、個別計時、`Turn ended · 3/3 tasks complete · 100%`（面板 11 秒）。這是一次真實成功的證據，不代表已完成跨對話並行、多輪、所有瀏覽器版本或重開機驗收。
+
+## 看懂進度條
+
+| 畫面 | 意義 |
+| --- | --- |
+| Working，只有活動條與計時 | 本輪正在進行，但尚未收到可顯示的 MCP 任務資料；不是已知百分比 |
+| 工作項與綠色勾勾 | 已回報完成的項目 |
+| 琥珀色活動條、— | 執行中，沒有可信的細項總數；不捏造百分比 |
+| 50% tasks | 已完成工作項比例，不代表總工時完成一半 |
+| Turn ended | 收到結束回報；未完成的項目仍應保持未完成 |
+| Interrupted | 回報或本機宿主觀察判定已中斷；不是強制把全部改成完成 |
+| Paired · waiting for MCP report | 本機設定已配對，尚未取得這次工作回報 |
+| No progress report | 該輪沒有可用的任務回報 |
+| Connection lost · last report | 目前無可用的即時資料，可能是請求失敗或快照消失；最後資料不是目前進度 |
+
+### Q：為何只有 Working，沒有 Task？
+
+先區分是否呼叫 MCP、是否成功握手、是否讀取到任務。圖片生成或其他工具可能沒有新的任務回報；簡單問答也不必額外回報。若 MCP 回傳 OK，仍須確認連線元件與面板真的收到資料。不能以工具回傳 OK 判定端對端成功。
+
+### Q：為何開始新的工作，畫面還顯示上一輪 100%？
+
+上一輪完整工作項曾殘留，這是生命週期問題，不是本輪已完成。v0.4.5 修正了宿主忙碌訊號漏失、終止報告收到時本機觀察未結束的一個已重現情境。新版應在偵測到新工作時清除舊任務；未回報的工作只顯示計時。如果仍重現，請保留前後兩輪的截圖及診斷結果，這是尚需實機驗收的行為。
+
+## 排除連線問題
+
+### Q：Relay 正常，為何瀏覽器仍未連線？
+
+在正在使用的 ChatGPT 分頁開啟擴充套件，按「重新檢查」及「複製診斷結果（不含金鑰）」。不要從 Edge 擴充套件管理頁面或 DevTools 分頁讀取目前對話狀態。依下表定位：
+
+| 診斷 | 建議 |
+| --- | --- |
+| `healthHttp: 200`、`nativeRelay: true` | 本機 Relay 正常且已啟用 Native Session；不代表已連上 ChatGPT |
+| `native: false` | 首次設定尚未完成或仍使用舊模式；依安裝手冊連接本機 Native Session |
+| `native: true`、`nativeRelay: true`、`report: null` | 本機設定正常，但沒有快照；檢查 MCP 工具及握手 |
+| `content-script-unreachable`、`no-message-receiver` | 確認正確的 ChatGPT 分頁，Reload 原擴充套件後重新整理網頁；檢查網站權限 |
+| `frame-not-assistant` 或 `connector-*-mismatch` | 握手來源未通過驗證；更新相容版本並回報診斷，不要關閉安全檢查 |
+| `frame-stale-route` | 過期 iframe 被拒絕；重新整理目前對話後再測 |
+| `claim-rejected`、HTTP 401/403 | 本機配對授權或憑證可能不相符；檢查本機安裝，勿貼金鑰 |
+| `accepted`、有快照但面板無任務 | 檢查目前分頁、面板任務數及本輪狀態 |
+| `healthHttp` 無法取得 | 檢查背景服務與 Tunnel；先查本機健康，再檢查 ChatGPT |
+
+### Q：連線元件一直顯示 waiting for browser？
+
+`result received (metadata); waiting for browser` 代表連線元件已取得配對資訊，瀏覽器尚未確認。v0.4.4 修正了實際 Edge 使用的巢狀 Connector Sandbox 來源驗證；這不是 Relay 的安裝問題。先確認擴充套件已更新並重新整理網頁，查看 `nativeTrace.stage`。如果只是舊元件顯示 `Connecting Task Progress...`，也要確認 Relay 版本。不要手動取消 Origin 或跨對話隔離檢查。
+
+### Q：如何確認本機 Relay？
+
+在原本專案資料夾開啟 PowerShell：
+
+```powershell
+.\Check-Connection.ps1
+Invoke-RestMethod http://127.0.0.1:8789/health -TimeoutSec 3 | Format-List
+```
+
+預期 Relay 回應 `ok: True`、`version: 0.4.2-experimental`、`nativeSession: True`。Windows 排程啟動為非同步，請在啟動後重新檢查，不要因第一次連線失敗立即重裝。
+
+### Q：Service Worker 顯示 Inactive 是故障嗎？
+
+不一定。Manifest V3 背景服務會在閒置時休眠。平常先使用內建診斷；只有進一步排錯時，才需在 edge://extensions/ 或 chrome://extensions/ 開啟 Service Worker Console。ChatGPT 頁面的 Console 與 Service Worker Console 不同，前者無法直接使用擴充套件的 chrome.tabs API。
+
+## 更新、安全與支援
+
+### Q：如何更新？為什麼 Relay 和擴充套件的版本不同？
+
+從原本安裝的預覽分支執行：
+
+```powershell
+git branch --show-current
+git pull --ff-only
+npm run build:web-extension
+```
+
+分支應為 `experimental/native-session-pairing`。在擴充套件管理頁 Reload 原本的套件，確認 v0.4.6，再重新整理 ChatGPT。此版 Relay 維持 v0.4.2-experimental；兩個元件有不同版本號。不要移除套件、改載入路徑或重新輸入憑證。
+
+要更新 Windows 常駐圖示與啟動器，請在沒有進行中工作時執行 `.\Install-AutoStart.cmd`，既有有效設定與憑證會沿用。重新啟動 Relay 會清除記憶體內的配對及工作快照，下次有 MCP 回報時需自動重新握手。不是每次更新擴充套件都要重啟服務。
+
+### Q：這些圖示和狀態代表什麼？
+
+藍色時鐘與進度條是 Task Progress 品牌圖示。瀏覽器圖示為透明圓角 PNG；Windows 系統匣使用同系列 ICO。綠點表示本機 Relay 與 Tunnel 就緒；琥珀點表示啟動、等待或連線異常。這個狀態點不是 AI 任務完成比例，也不代表 MCP 握手一定成功。
+
+### Q：會增加 Token 或把我的金鑰送給開發者嗎？
+
+計時、繪圖、輪詢不呼叫 AI；Balanced 的初始清單、主要里程碑與結束回報才有額外工具用量。實際 Token 取決於模型與任務，不應把 JSON 位元組估算當實際帳單。[回報用量測試](token-efficiency.md)。
+
+本機安裝憑證由 Windows DPAPI 保護，透過授權的 Native Messaging 交給擴充套件；Tunnel Runtime API Key 由使用者自己管理。不要在對話、Issue 或公開日誌提供任何金鑰、票證或完整敏感工作內容。任務名稱等回報資料會經由你自己的 Relay；本機快照為暫存資料。
+
+### Q：哪些情境還需要驗收？
+
+新視窗的新對話已在一個實際 Edge 環境成功；同一對話連續多輪、並行兩個對話的隔離、停止／中斷、無 MCP 回報的圖片生成、服務重啟、Chrome 及不同帳號仍需實機驗收。Native Session 是預覽功能，不是 OpenAI 官方保證的跨宿主配對 API。
+
+回報問題請附上：擴充套件與 Relay 版本、是否新對話或後續輪次、連線元件狀態、面板截圖及不含金鑰的診斷結果。請將敏感任務名稱遮蔽。[GitHub Issues](https://github.com/elvis-ntu/codex-task-progres/issues)。
