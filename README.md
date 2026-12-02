@@ -18,7 +18,7 @@ Task Progress shows verified milestones and counts while Codex or ChatGPT works.
 
 ## Token-efficient reporting modes
 
-The timer, drawing, and snapshot polling do not call the model. Extra AI usage comes from loaded reporting instructions/tools and model-generated reports, not elapsed wall-clock time. Plugin v0.4.0 and browser extension v0.3.4 support these reporting strategies:
+The timer, drawing, and snapshot polling do not call the model. Extra AI usage comes from loaded reporting instructions/tools and model-generated reports, not elapsed wall-clock time. Plugin v0.4.0 and browser extension v0.3.5 support these reporting strategies:
 
 | Mode | Local Codex | ChatGPT web extension |
 | --- | --- | --- |
@@ -178,3 +178,5 @@ For an existing clean checkout on `main`, run `git pull --ff-only`, then restart
 ### CLI works without `update_plan`
 
 The local MCP provider now exposes `set_tasks` as a fallback when the host does not supply a native plan. It also recognizes compatible successful snapshot events in local rollout history. Update the user reporting guidance and restart Codex; do not launch a floating window or select a stale hosted card plugin. Run `npm run test:cli` without AI calls. [Recovery and acceptance](docs/cli-fallback.md).
+
+**Web extension v0.3.5:** persistent overall and task tracks, indeterminate activity for unknown counts, explicitly labeled completed-task ratio, and aligned metric columns. See [rendering verification](docs/web-persistent-progress.en.md#v035-persistent-activity-and-aligned-columns).
