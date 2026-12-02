@@ -10,8 +10,8 @@
 
 - 多步驟的新回合以 sequence=0、獨特 turnId、running 和初始清單（尚未知時可空白）開始。後續 sequence 遞增；patch=true 只傳變更的任務（依標題覆寫／追加，保留其餘），patch=false 或省略時替換完整清單。舊回合及舊序號不能覆寫新回合。伺服器自實際收到回報時計時。若可辨識到宿主停止按鈕，擴充套件也可在第一筆回報前顯示觀測到的工作時間，不推測工作百分比。
 - 最後一次回報結束／中斷會停止時鐘並保留任務。每個配對金鑰隔離；新回合重置。未知計數不顯示百分比，只有全數完成才顯示 100%。
-- 只尋找可見 `#prompt-textarea` 所屬的 form 和停止按鈕，不讀取對話歷史、不攔截網站網路請求、不讀取 Cookie、不注入網站的 JavaScript 執行環境。若宿主變更 DOM，必須重新實測選擇器。
-- 面板插在 form 前方的正常版面流，不是 `position:fixed` 浮層、不開啟獨立進度視窗；能否持續隨輸入框定位取決於真實宿主的 composer dock。Chrome 工具列的設定小視窗支援一次性的全域設定與個別對話例外。
+- 辨識可見 `#prompt-textarea` 或無 ID 的 ProseMirror 語意輸入框、包含控制項的安全容器及停止按鈕，不讀取對話歷史、不攔截網站網路請求、不讀取 Cookie、不注入網站的 JavaScript 執行環境。若宿主變更 DOM，必須重新實測選擇器。
+- 面板插在已辨識輸入框容器前方的正常版面流，不是 `position:fixed` 浮層、不開啟獨立進度視窗；能否持續隨輸入框定位取決於真實宿主的 composer dock。Chrome 工具列的設定小視窗支援一次性的全域設定與個別對話例外。
 
 ## 安裝與更新（Windows PowerShell）
 
@@ -40,3 +40,7 @@
 ## 驗證
 
 執行 `npm test`、`npm run benchmark:progress`、`npm run build:web-extension`；已安裝 Playwright／Chromium 時，可另外執行 `node composer-progress.browser.mjs` 測試自建預覽。PR #2 的核心測試通過並不等於已完成真實瀏覽器／MCP 整合驗收。實機驗收要確認實際 ChatGPT 網頁捲動、不同視窗寬度、輸入框重建、對話切換、停止及新回合，不能只看預覽畫面。
+
+### v0.3.3：整合自動配對與掛載相容性修正
+
+Windows 自動啟動分支的 v0.3.0 從較舊 main 建立，遺漏 `web-composer-persistent-v032` 已知的無 ID ProseMirror 輸入框修正；因此 MCP 回報成功時，畫面仍可能完全沒有面板。v0.3.3 整合該修正、自動配對、重新掛載及草稿準備。以既有合成 DOM fixture 重現舊選擇器失敗，新版掛載與配對相關測試 10/10 通過；尚待真實 Edge/Chrome 帳戶驗收。更新後重新建置並重新載入同一個擴充套件、重新整理 ChatGPT，不要移除現有配對。若仍未出現，使用設定視窗的「重新檢查」及「複製診斷結果（不含金鑰）」，區分 Relay HTTP、已完成計數、語意輸入框辨識、掛載與可見狀態。MCP 回傳 OK 不等同畫面驗收。
