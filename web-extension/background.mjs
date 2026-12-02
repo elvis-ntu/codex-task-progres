@@ -1,20 +1,34 @@
-import { threadFromUrl, storageKey, serverOrigin, channelPattern } from './thread.mjs';
-import { normalizeMode, needsRelay } from './mode.mjs';
+import { threadFromUrl, storageKey } from './thread.mjs';
+import { needsRelay, reportingInstruction } from './mode.mjs';
+import { globalKey, preparedKey, resolvePair, preparationRevision } from './pairing.mjs';
 
-// Requests originate only from this extension's top-frame content script. Never accept a URL or capability from the page.
+// Only this extension's top-frame content script can request its own conversation.
+// The page never chooses a service URL, seed or arbitrary channel.
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   const thread = threadFromUrl(sender.tab?.url);
-  if (sender.id !== chrome.runtime.id || sender.frameId !== 0 || message?.type !== 'snapshot' || !thread || message.thread !== thread) {
-    return false;
-  }
+  if (sender.id !== chrome.runtime.id || sender.frameId !== 0 || !thread || message?.thread !== thread ||
+      !['snapshot', 'draft-prepared'].includes(message.type)) return false;
   (async () => {
-    const key = storageKey(thread);
-    const pair = (await chrome.storage.local.get(key))[key];
-    if (!pair) return { paired: false };
-    const mode = normalizeMode(pair.mode);
-    // Eco polls only the browser-local configuration, never the remote progress service.
-    if (!needsRelay(mode)) return { paired: true, mode, snapshot: null };
-    if (!channelPattern.test(pair.channel ?? '') || serverOrigin(pair.origin) !== pair.origin) return { paired: false };
+    const key = storageKey(thread), marker = preparedKey(thread);
+    const saved = await chrome.storage.local.get([globalKey, key, marker]);
+    const pair = await resolvePair(saved[globalKey], saved[key], thread);
+    if (!pair) return { paired: false, disabled: saved[key]?.disabled === true };
+    const { mode } = pair;
+    if (!needsRelay(mode)) return { paired: true, mode, binding: 'eco', snapshot: null };
+    const revision = preparationRevision(pair);
+    if (message.type === 'draft-prepared') {
+      if (message.revision !== revision) return { ok: false };
+      await chrome.storage.local.set({ [marker]: revision });
+      return { ok: true };
+    }
+    const result = {
+      paired: true, mode, binding: revision,
+      preparation: {
+        instruction: reportingInstruction(mode, pair.channel),
+        revision, auto: pair.prepareDraft, automatic: pair.automatic,
+        prepared: saved[marker] ?? null,
+      },
+    };
     try {
       const response = await fetch(pair.origin + '/progress-state', {
         headers: { Authorization: 'Bearer ' + pair.channel },
@@ -24,8 +38,14 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       const view = await response.json();
       if (view !== null && (typeof view.turnId !== 'string' || !Array.isArray(view.tasks) || view.tasks.length > 50 ||
           !['running', 'ended', 'interrupted'].includes(view.status) || !Number.isFinite(view.elapsed))) throw new Error('Invalid snapshot');
-      return { paired: true, mode, snapshot: view };
-    } catch { return { paired: true, mode, error: true }; }
-  })().then(respond, () => respond({ paired: false }));
+      // A real report also prevents unnecessary draft preparation after a relay restart.
+      // Do not overwrite a marker for a previous cadence: that change still needs a new instruction.
+      if (view && pair.automatic && !saved[marker]) {
+        await chrome.storage.local.set({ [marker]: revision });
+        result.preparation.prepared = revision;
+      }
+      return { ...result, snapshot: view };
+    } catch { return { ...result, error: true }; }
+  })().then(respond, () => respond({ paired: false, error: true }));
   return true;
 });
