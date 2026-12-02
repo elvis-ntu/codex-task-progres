@@ -39,6 +39,10 @@ function createMcp() {
 const server = createServer(async (request, response) => {
   response.setHeader('Cache-Control', 'no-store');
   response.setHeader('X-Content-Type-Options', 'nosniff');
+  if (request.url === '/healthz' && request.method === 'GET') {
+    return response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
+      .end(JSON.stringify({ service: 'task-progress-live', pid: process.pid }));
+  }
   if (request.url === '/progress-state' && request.method === 'GET') {
     const capability = /^Bearer ([0-9a-f]{64})$/.exec(request.headers.authorization ?? '');
     if (!capability) return response.writeHead(401).end();

@@ -82,6 +82,10 @@ The Candy card is an opt-in snapshot that scrolls with the conversation.
 
 Run `npm ci` and `npm run card`, then open `http://127.0.0.1:8787/demo`. The hosted plugin backend reported an installation, while the ChatGPT web catalog returned “Plugin not found.” In-chat rendering on the web remains unverified. [Desktop and Web setup](docs/in-conversation.en.md#optional-inline-candy-cards) · [Platform research](docs/platform-research.md)
 
+## Windows Task Progress Live auto-start
+
+On Windows, double-click `Install-AutoStart.cmd` from a permanent checkout or extracted source folder. With Node.js 20.12+ and Windows PowerShell 5.1, it installs the relay, configures the OpenAI Secure MCP Tunnel Client for your restricted runtime key, and starts a tray icon and watchdog at sign-in. Use the tray's **Connection diagnostics** to see relay health, tunnel readiness and polling. Verify an MCP session by calling the tool in the intended ChatGPT conversation. [Windows setup, reconnection, and uninstall](docs/windows-live.en.md)
+
 ## Windows desktop progress window
 
 Use a separate Windows window to see local Codex progress while you work. Keep the panel on top or attach it to a selected window. The official desktop composer entrypoint is tracked in [openai/codex #64925](https://github.com/openai/codex/issues/64925).

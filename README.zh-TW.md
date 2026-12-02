@@ -82,6 +82,10 @@ Chrome/Edge 擴充套件將單一進度面板掛在 ChatGPT 網頁輸入框旁�
 
 執行 `npm ci` 和 `npm run card`，再開啟 `http://127.0.0.1:8787/demo`。雲端外掛後端回報已安裝，ChatGPT 網頁目錄回報「找不到外掛程式」。網頁對話內的卡片尚未驗證。 [桌面與網頁連線](docs/in-conversation.md#桌面與網頁的糖果卡片) · [跨平台查證](docs/platform-research.md)
 
+## Windows Task Progress Live 登入自啟
+
+在固定的專案目錄雙擊 `Install-AutoStart.cmd`。使用 Node.js 20.12 以上與 Windows PowerShell 5.1，以受限 runtime API key 設定 OpenAI Secure MCP Tunnel Client。安裝後會在登入時啟動 watchdog 和通知區圖示。從 **Connection diagnostics** 查看 relay、tunnel 就緒與輪詢狀態，並在目標 ChatGPT 對話實際呼叫工具驗證 MCP session。 [Windows 安裝、重連與解除安裝](docs/windows-live.md)
+
 ## Windows 桌面進度視窗
 
 桌面版可用獨立的 Windows 視窗持續顯示本機 Codex 的進度。面板可以置頂，或跟隨選定的視窗一起移動。官方桌面 App 的原生掛載需求另由 [openai/codex #64925](https://github.com/openai/codex/issues/64925) 追蹤。
