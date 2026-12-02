@@ -7,7 +7,7 @@
     "build:site": "esbuild site-worker.mjs --bundle --format=esm --platform=browser --loader:.html=text --loader:.txt=text --outfile=dist/server/index.js",
     "live": "node live-server.mjs",
     "build:web-extension": "node web-extension/build.mjs",
-    "test": "npm run build:web-extension && node --test progress.test.mjs composer-preview.test.mjs live-state.test.mjs web-extension/thread.test.mjs web-extension/mode.test.mjs web-extension/pairing.test.mjs web-extension/background.test.mjs web-extension/dock.test.mjs cli-fallback.test.mjs combined-statusline.test.mjs",
+    "test": "npm run build:web-extension && node --test progress.test.mjs composer-preview.test.mjs live-state.test.mjs web-extension/thread.test.mjs web-extension/mode.test.mjs web-extension/pairing.test.mjs web-extension/background.test.mjs web-extension/dock.test.mjs web-extension/turn-lifecycle.test.mjs cli-fallback.test.mjs combined-statusline.test.mjs",
     "benchmark:progress": "node scripts/progress-payload-benchmark.mjs",
     "test:cli": "node --test progress.test.mjs cli-fallback.test.mjs combined-statusline.test.mjs"
   },
