@@ -18,7 +18,7 @@ Task Progress 在 Codex 或 ChatGPT 工作期間顯示已驗證的里程碑與�
 
 ## Token 省量模式
 
-計時、繪圖及快照輪詢皆不呼叫模型。額外的 AI 用量來自載入回報指引／工具，以及模型主動回報的內容，而非經過時間。Plugin v0.4.0 與瀏覽器擴充套件 v0.2.0 提供以下回報策略：
+計時、繪圖及快照輪詢皆不呼叫模型。額外的 AI 用量來自載入回報指引／工具，以及模型主動回報的內容，而非經過時間。Plugin v0.4.0 與瀏覽器擴充套件 v0.3.0 提供以下回報策略：
 
 | 模式 | 本機 Codex | ChatGPT 網頁擴充套件 |
 | --- | --- | --- |
@@ -75,6 +75,10 @@ Codex 0.172.0 的頁腳支援多列，實際可用列數由宿主分配。版面
 ## 網頁版常駐進度面板（實驗性）
 
 Chrome/Edge 擴充套件將單一進度面板掛在 ChatGPT 網頁輸入框旁，而非反覆插入卡片。執行 `npm run build:web-extension` 建置擴充套件。Eco 不需要回報服務；Balanced 與 Detailed 使用明確配對的回報服務（`npm run live`，另需安全的 HTTPS 端點供 ChatGPT 連線）。官方 ChatGPT 網頁尚未完成實機驗收，且不會修改官方桌面 App。[安裝、模式切換、隱私及驗收清單](docs/web-persistent-progress.md)。
+
+### Windows：安裝一次，登入自動重連
+
+Windows Live 開發分支提供 `Install-AutoStart.cmd`，可為目前 Windows 使用者註冊本機 Relay 與 OpenAI Tunnel Client 常駐管理服務。請將專案保留在固定目錄。執行 `npm run build:web-extension`，在 Chrome／Edge 重新載入擴充套件。工具列設定選擇全域自動配對、Balanced、`http://127.0.0.1:8789`，並選用自動準備回報草稿，再儲存全域設定一次。既有個別配對會保留；新對話網址取得 ID 後自動配對，首次仍須確認並送出準備好的指令，以及啟用 MCP 工具。擴充套件不會代替你送出訊息。正常重開機會保留瀏覽器配對與加密憑證。使用 `./Check-Connection.ps1` 檢查本機服務；ChatGPT MCP Session 仍須實際呼叫驗證。[完整安裝及限制](docs/web-persistent-progress.md#安裝與更新windows-powershell)。
 
 ## 預覽糖果卡片
 
