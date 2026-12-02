@@ -10,8 +10,8 @@
 
 - Begin each multi-step turn with a unique `turnId`, sequence 0, running status and an initial list (empty if unknown). Subsequent reports use increasing sequence numbers. With `patch=true`, only changed tasks are merged by title; with false or omitted, the full list replaces the old plan. Retired turns and stale sequences cannot overwrite the current turn.
 - Server timing starts when it receives the first report. The extension may observe a visible host stop control before the first report to show a timer; it does not infer task counts. Ending or interrupting a reported turn stops its clock and retains its tasks; a new turn resets the state. Pairing capabilities isolate conversations. Unknown counts suppress the overall percentage; 100% requires every tracked task to be complete.
-- The extension looks for the visible form containing `#prompt-textarea` and the stop control. It does not read chat history, intercept network traffic, read cookies or inject scripts into the page's JavaScript execution environment. Host DOM changes require re-testing selectors.
-- The panel is inserted before the form in normal layout flow, not a fixed overlay or separate progress window. Anchoring depends on the real host composer dock and is not yet accepted there. The toolbar popup provides one-time global defaults and explicit per-conversation overrides.
+- The extension identifies a visible `#prompt-textarea` or ID-less semantic ProseMirror editor, a safe composer container with controls, and the stop control. It does not read chat history, intercept network traffic, read cookies or inject scripts into the page's JavaScript execution environment. Host DOM changes require re-testing selectors.
+- The panel is inserted before the detected composer container in normal layout flow, not a fixed overlay or separate progress window. Anchoring depends on the real host composer dock and is not yet accepted there. The toolbar popup provides one-time global defaults and explicit per-conversation overrides.
 
 ## Installation and upgrade (Windows PowerShell)
 
@@ -42,3 +42,7 @@ There is no native desktop composer API for this component. Browser-extension or
 ## Verification
 
 Run `npm test`, `npm run benchmark:progress`, and `npm run build:web-extension`. With Playwright and Chromium installed, `node composer-progress.browser.mjs` tests the self-owned preview. The core tests reported in PR #2 do not establish real browser/MCP integration. Real UI acceptance must include history scrolling, multiple window widths, composer recreation, thread switching, interruption, final snapshot retention, and reset on a new turn.
+
+### v0.3.3: integrate auto-pairing and composer compatibility
+
+The v0.3.0 Windows auto-start branch was based on an older main and missed the ID-less ProseMirror compatibility fix in `web-composer-persistent-v032`. MCP reports could succeed while no panel appeared. v0.3.3 integrates the semantic composer detector, automatic pairing, remounting and draft preparation. The old selector fails the existing synthetic DOM fixture; the new focused mounting and pairing tests passed 10/10. Real account rendering remains unverified. Rebuild and reload the same extension and refresh ChatGPT without removing existing pairings. If the panel remains absent, refresh and copy the sanitized diagnostics from the toolbar popup: relay HTTP status, snapshot counts, composer detection, mounting and visibility. A successful MCP response alone is not UI acceptance.
