@@ -9,6 +9,8 @@ const labels = {
     unpaired: 'Open extension to enable global setup', waiting: 'Paired · waiting for MCP report',
     completed: 'Complete', in_progress: 'In progress', pending: 'Pending',
     total: (done, count) => done + '/' + count + ' tasks complete',
+    taskCompletion: 'Completed tasks (not total workload)', taskRate: value => value + '% tasks',
+    reportedProgress: 'Average reported task progress', activity: 'Working; percentage unknown',
   },
   'zh-TW': {
     region: '任務進度', working: '處理中', ended: '本輪已結束',
@@ -17,6 +19,8 @@ const labels = {
     unpaired: '開啟擴充套件啟用全域設定', waiting: '已配對 · 等待 MCP 回報',
     completed: '已完成', in_progress: '進行中', pending: '待處理',
     total: (done, count) => done + ' / ' + count + ' 項完成',
+    taskCompletion: '已完成任務比例（非總工作量）', taskRate: value => '任務 ' + value + '%',
+    reportedProgress: '各任務已回報進度平均值', activity: '處理中，百分比未知',
   },
 };
 const icons = { completed: '✓', in_progress: '●', pending: '○' };
@@ -50,29 +54,47 @@ export function mountComposerProgress(composer, { language = 'en' } = {}) {
   panel.append(summary, bar, list);
   composer.before(panel);
 
-  function taskRow(task) {
+  const setText = (node, value) => { if (node.textContent !== value) node.textContent = value; };
+  const rows = new Map();
+
+  // Keep each row and its animation alive across timer-only polling updates.
+  function createTaskRow() {
     const row = element('li', 'ctp-task');
-    row.dataset.status = task.status;
-    const icon = element('span', 'ctp-icon', icons[task.status]);
+    const icon = element('span', 'ctp-icon');
     icon.setAttribute('role', 'img');
-    icon.setAttribute('aria-label', strings[task.status]);
-    const title = element('span', 'ctp-task-title', task.title);
-    title.title = task.title;
-    const count = task.count ? task.count.done + '/' + task.count.total : '';
-    const metric = element('span', 'ctp-task-count', count);
-    const elapsed = element('span', 'ctp-time', task.seconds == null ? '' : duration(task.seconds));
-    const percent = taskPercent(task);
+    const title = element('span', 'ctp-task-title');
     const track = element('span', 'ctp-task-track');
     track.setAttribute('aria-hidden', 'true');
-    if (percent === null) track.hidden = true;
-    else {
-      const fill = element('span', 'ctp-task-fill');
-      fill.style.width = percent + '%';
-      track.append(fill);
-    }
-    const fraction = element('span', 'ctp-task-percent', percent === null ? '—' : percent + '%');
+    const fill = element('span', 'ctp-task-fill');
+    track.append(fill);
+    const fraction = element('span', 'ctp-task-percent');
+    const metric = element('span', 'ctp-task-count');
+    const elapsed = element('span', 'ctp-time');
     row.append(icon, title, track, fraction, metric, elapsed);
-    return row;
+    return {
+      row,
+      update(task, running) {
+        row.dataset.status = task.status;
+        setText(icon, icons[task.status]);
+        icon.setAttribute('aria-label', strings[task.status]);
+        setText(title, task.title);
+        title.title = task.title;
+        const count = task.count ? task.count.done + '/' + task.count.total : '';
+        const seconds = task.seconds == null ? '' : duration(task.seconds);
+        setText(metric, count);
+        metric.title = count;
+        setText(elapsed, seconds);
+        elapsed.title = seconds;
+        const percent = taskPercent(task);
+        // Unknown work has a moving activity indicator, never an invented fill.
+        const indeterminate = running && task.status === 'in_progress' && percent === null;
+        track.dataset.indeterminate = String(indeterminate);
+        const width = (percent ?? 0) + '%';
+        if (fill.style.width !== width) fill.style.width = width;
+        setText(fraction, percent === null ? '—' : percent + '%');
+        fraction.title = indeterminate ? strings.activity : fraction.textContent;
+      },
+    };
   }
 
   let previousTurn;
@@ -84,21 +106,46 @@ export function mountComposerProgress(composer, { language = 'en' } = {}) {
       const current = snapshot.status === 'running' ? strings.working
         : snapshot.failed ? strings.failed : strings[snapshot.status];
       const label = tasks.length ? current + ' · ' + strings.total(completed, tasks.length) : current;
-      if (status.textContent !== label) status.textContent = label;
-      time.textContent = duration(snapshot.elapsed);
-      const percent = tasks.length && !hasUnknown && Number.isFinite(snapshot.percent)
-        ? Math.min(completed === tasks.length ? 100 : 99, snapshot.percent) : null;
-      bar.hidden = percent === null;
+      setText(status, label);
+      status.title = label;
+      setText(time, duration(snapshot.elapsed));
+      const running = snapshot.status === 'running';
+      // If exact subtask counts are missing, show the *completed task ratio*.
+      // It is a verified milestone count, not a guess at total workload.
+      const hasReportedPercent = tasks.length > 0 && !hasUnknown && Number.isFinite(snapshot.percent);
+      const percent = tasks.length ? (hasReportedPercent
+        ? Math.min(completed === tasks.length ? 100 : 99, snapshot.percent)
+        : Math.floor(100 * completed / tasks.length)) : null;
+      bar.hidden = !tasks.length && !running;
       percentLabel.hidden = percent === null;
       if (percent !== null) {
         bar.value = percent;
-        percentLabel.textContent = percent + '%';
+        bar.setAttribute('aria-label', hasReportedPercent ? strings.reportedProgress : strings.taskCompletion);
+        setText(percentLabel, hasReportedPercent ? percent + '%' : strings.taskRate(percent));
+        percentLabel.title = hasReportedPercent ? strings.reportedProgress : strings.taskCompletion;
       } else {
-        percentLabel.textContent = '';
+        bar.removeAttribute('value');
+        bar.setAttribute('aria-label', strings.activity);
+        setText(percentLabel, '');
+        percentLabel.title = '';
       }
-      const scrollTop = previousTurn === turnId ? list.scrollTop : 0;
+      const sameTurn = previousTurn === turnId;
+      const scrollTop = sameTurn ? list.scrollTop : 0;
+      if (!sameTurn) rows.clear();
+      const nextRows = new Map();
+      const ordered = tasks.map(task => {
+        const entry = rows.get(task.title) ?? createTaskRow();
+        entry.update(task, running);
+        nextRows.set(task.title, entry);
+        return entry.row;
+      });
+      rows.clear();
+      for (const [key, entry] of nextRows) rows.set(key, entry);
       list.hidden = tasks.length === 0;
-      list.replaceChildren(...tasks.map(taskRow));
+      // Do not detach rows when the order is unchanged; CSS activity continues.
+      if (list.children.length !== ordered.length || ordered.some((row, i) => list.children[i] !== row)) {
+        list.replaceChildren(...ordered);
+      }
       list.scrollTop = scrollTop;
       previousTurn = turnId;
     },
