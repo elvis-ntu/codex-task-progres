@@ -35,6 +35,9 @@ try {
     Assert-That ($tunnelInfo.EnvironmentVariables['CONTROL_PLANE_API_KEY'] -eq 'fake-runtime-key') 'Tunnel receives explicit runtime key'
     Assert-That (-not $tunnelInfo.Arguments.Contains('fake-runtime-key')) 'Runtime key is not a command-line argument'
     Assert-That ($tunnelInfo.EnvironmentVariables['MCP_SERVER_URL'] -eq 'http://127.0.0.1:8789/mcp') 'Tunnel targets the existing relay'
+    Assert-That ($tunnelInfo.EnvironmentVariables['CONTROL_PLANE_TUNNEL_ID'] -eq $settings.TunnelId) 'Official control-plane tunnel ID is provided'
+    Assert-That (-not $relayInfo.EnvironmentVariables.ContainsKey('CONTROL_PLANE_TUNNEL_ID')) 'Relay does not inherit control-plane tunnel ID'
+    Assert-That (-not $tunnelInfo.EnvironmentVariables.ContainsKey('TUNNEL_ID')) 'Obsolete tunnel variable is removed'
 } finally { $env:CONTROL_PLANE_API_KEY = $old }
 
 # Check the real OS security and lifetime boundaries (only synthetic credentials and a harmless child).
