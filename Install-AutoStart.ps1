@@ -39,16 +39,31 @@ if ($Reconfigure -or -not (Test-Path -LiteralPath $secretPath)) {
     } finally { $key.Dispose() }
 }
 New-Item -ItemType Directory -Path $script:LiveHome -Force | Out-Null
+# Build first; do not interrupt an existing installation if compilation fails.
+$launcher = Join-Path $script:LiveHome 'TaskProgressLive.exe'
+$stagedLauncher = Join-Path $script:LiveHome ('TaskProgressLive-' + [Guid]::NewGuid().ToString('N') + '.exe')
+New-LiveLauncher $stagedLauncher
 # Explicitly stop the prior managed instance before changing settings.
 $task = Get-ScheduledTask -TaskName $script:LiveTask -ErrorAction SilentlyContinue
 if ($task -and $task.State -eq 'Running') { Stop-ScheduledTask -TaskName $script:LiveTask }
+# Task Scheduler may report stopped before the old image releases its file handle.
+try {
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    do {
+        try { Move-Item -LiteralPath $stagedLauncher -Destination $launcher -Force -ErrorAction Stop; break }
+        catch {
+            if ([DateTime]::UtcNow -ge $deadline) { throw }
+            Start-Sleep -Milliseconds 250
+        }
+    } while ($true)
+} finally {
+    if (Test-Path -LiteralPath $stagedLauncher) { Remove-Item -LiteralPath $stagedLauncher -Force }
+}
 if ($null -ne $encrypted) { Set-Content -LiteralPath $secretPath -Value $encrypted -Encoding ASCII }
 [pscustomobject]@{ Root=$PSScriptRoot; Node=$node; Tunnel=$TunnelPath; TunnelId=$TunnelId } |
     ConvertTo-Json | Set-Content -LiteralPath (Join-Path $script:LiveHome 'settings.json') -Encoding UTF8
 $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-$exe = Join-Path $PSHOME 'powershell.exe'
-$supervisor = Join-Path $PSScriptRoot 'windows\Live-Supervisor.ps1'
-$action = New-ScheduledTaskAction -Execute $exe -Argument ('-NoProfile -NonInteractive -STA -WindowStyle Hidden -File "' + $supervisor + '"') -WorkingDirectory $PSScriptRoot
+$action = New-LiveScheduledAction -Root $PSScriptRoot -Launcher $launcher
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
 $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable

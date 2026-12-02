@@ -117,7 +117,7 @@ git pull --ff-only
 npm run build:web-extension
 ```
 
-Reload the **same** extension in the browser's extensions page, then refresh ChatGPT. Check the version in the popup. Keep your existing extension ID and settings; removing it can erase stored pairings. For a relay/server update, use the tray's **Restart managed services**, or stop and restart a manually running relay. If only the extension changed, the service need not restart.
+Reload the **same** extension in the browser's extensions page, then refresh ChatGPT. Check the version in the popup. Keep your existing extension ID and settings; removing it can erase stored pairings. For this launcher upgrade, rerun `.\Install-AutoStart.cmd` once to replace the existing scheduled task (credentials retained). The new GUI launcher starts without a console; the tray has a custom progress glyph with a green ready dot or amber waiting dot. For later relay-only updates, use the tray's **Restart managed services**, or stop and restart a manually running relay. If only the extension changed, the service need not restart.
 
 | Windows manager action | Command from the checkout |
 | --- | --- |
@@ -145,6 +145,6 @@ Disable/remove the browser extension separately if you want to stop showing the 
 
 The browser inspects the composer and visible controls, not chat history or cookies. The relay retains minimal channel state in memory for up to 24 hours after the last report; restarting clears progress. Pairing codes are private write/read capabilities, not account passwords. Avoid sensitive task titles. Windows credentials are saved locally; browser storage is specific to your browser profile. Removing a pairing is not revocation of an already shared code.
 
-This preview has demonstrated live MCP-to-panel rendering in a real ChatGPT web conversation with v0.3.3; v0.3.5's alignment and active bars were verified in local Chromium fixtures. Final v0.3.5 real-browser acceptance, reboot/watchdog acceptance and every ChatGPT layout are not guaranteed. This extension is not a native Windows desktop or iPhone ChatGPT composer plugin.
+This preview has demonstrated live MCP-to-panel rendering in a real ChatGPT web conversation with v0.3.3; v0.3.5's alignment and active bars were verified in local Chromium fixtures. Final v0.3.5 real-browser acceptance, reboot/watchdog acceptance and every ChatGPT layout are not guaranteed. This extension is not a native Windows ChatGPT composer plugin.
 
 [Developer reference and verification](web-development.en.md) · [Reporting modes and benchmark](token-efficiency.en.md)

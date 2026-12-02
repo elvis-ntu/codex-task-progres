@@ -13,7 +13,7 @@
 - `web-extension/dock.mjs`：辨識安全的輸入框容器（含無 ID 的 ProseMirror），在正常版面流掛載，宿主重建時恢復。不確定時不使用浮層強制掛載。
 - `web-extension/turn-lifecycle.mjs`：觀察可辨識的送出與忙碌事件，重置本機計時並淘汰舊快照。極短回合未觀測到停止控制項時，以等待期限處理，不宣稱精確模型運算時間。
 - `composer-progress.mjs` 與 CSS：保留各任務 DOM 元件、統一欄寬。未知總量使用活動條；整體採明確標記的已完成任務比例，不代表總工作量。結束或斷線停止動畫。
-- Windows 安裝器與 Supervisor：目前使用者的登入排程、DPAPI 加密 Runtime API Key、受管理的子程序、5～120 秒退避重試，分別檢查服務存活與就緒。系統匣無法驗證 ChatGPT MCP Session；金鑰僅交給 Tunnel 子程序。
+- Windows 安裝器與 Supervisor：目前使用者的登入排程（GUI 子系統啟動器）、DPAPI 加密 Runtime API Key、受管理的子程序、5～120 秒退避重試，分別檢查服務存活與就緒。啟動器以 CreateNoWindow 建立 PowerShell 子程序，並保留 Job Object 管理；專屬 16/32px 進度圖示用綠點／琥珀點區分就緒與等待。系統匣無法驗證 ChatGPT MCP Session；金鑰僅交給 Tunnel 子程序。
 
 通道憑證應保持私人使用，任務名稱避免敏感資訊。開發用 Relay 並非正式多租戶服務，不應直接對外公開。
 
@@ -42,6 +42,6 @@ npm run build:web-extension
 
 ## 實機驗收
 
-必須同時觀察工具回報與真實顯示，不能只看 MCP 回覆 OK。測試送出按鈕、Enter、中文輸入法／Shift+Enter、簡單問答、新對話隔離、捲動、不同寬度、輸入框重建、延遲快照、結束保留、斷線恢復、登入自啟及監控重啟；記錄宿主／瀏覽器版本與 commit。ChatGPT Work、原生桌面及手機介面分開驗收。
+必須同時觀察工具回報與真實顯示，不能只看 MCP 回覆 OK。測試送出按鈕、Enter、中文輸入法／Shift+Enter、簡單問答、新對話隔離、捲動、不同寬度、輸入框重建、延遲快照、結束保留、斷線恢復、登入自啟及監控重啟；記錄宿主／瀏覽器版本與 commit。ChatGPT Work、原生桌面介面分開驗收。
 
 [省量技術文件](token-efficiency.md) · [回報指引](../REPORTING.md) · [GitHub 歷史紀錄](https://github.com/elvis-ntu/codex-task-progres/commits/main/)

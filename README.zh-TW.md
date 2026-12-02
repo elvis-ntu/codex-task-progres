@@ -34,7 +34,7 @@
 
 | 版本 | 包含功能 | 下載 |
 | --- | --- | --- |
-| **統一原始碼（所有平台）** | CLI v0.4.0、Windows 浮動面板及登入自啟管理、Chrome／Edge v0.3.5、iPhone／Safari 預覽版 | [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [main 分支](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
+| **統一原始碼（所有平台）** | CLI v0.4.0、Windows 浮動面板及登入自啟管理、Chrome／Edge v0.3.5 | [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [main 分支](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
 
 準備 [Node.js](https://nodejs.org/) 20.12 以上；若使用 Git，再安裝 [Git](https://git-scm.com/)。將專案保留在固定目錄，新電腦若要使用三平台預覽版：
 
@@ -57,7 +57,7 @@ git pull --ff-only
 npm run build:web-extension
 ```
 
-重新啟動 Codex 與 Windows 浮動面板。在 Chrome／Edge 的擴充套件管理頁，重新載入**原本那個**擴充套件，再重新整理 ChatGPT。若 Relay 或常駐管理程式有更新，再從系統匣重啟服務。沿用原本專案目錄及擴充套件，可保留既有註冊與一般配對設定。若相依套件有變動，先執行 `npm ci`；更新前確認本機修改已妥善保留。
+重新啟動 Codex 與 Windows 浮動面板。在 Chrome／Edge 的擴充套件管理頁，重新載入**原本那個**擴充套件，再重新整理 ChatGPT。本次更新包含無主控台啟動器，請再執行一次 `.\Install-AutoStart.cmd` 更新 Windows 登入排程；既有憑證會沿用。後續若只有 Relay 更新，可由系統匣重啟服務。沿用原本專案目錄及擴充套件，可保留既有註冊與一般配對設定。若相依套件有變動，先執行 `npm ci`；更新前確認本機修改已妥善保留。
 
 ZIP 版本可重新下載 main 的原始碼，更新原本的安裝資料夾，並保留本機設定與回報紀錄。不必為了更新先移除已安裝的擴充套件。
 
@@ -182,18 +182,12 @@ Windows 登入自啟管理可在登入後維持服務運作，並提供異常重
 
 ## 其他
 
-### iPhone／Safari 預覽版
-
-<img src="https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/mobile-progress.zh-TW.png?raw=true" width="280" alt="手機 WebKit 進度檢視預覽">
-
-同一份原始碼也包含手機預覽版，提供 Safari 響應式進度頁、私人唯讀連結與支援宿主的即時卡片。需自行部署受保護的 HTTPS Relay 並設定公開網址，並非 iPhone 原生輸入框擴充套件；實體裝置及主機部署仍待驗收。[手機版手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/mobile-progress.md) · [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip)。
-
 ### 輸入框上方的進度元件
 
 若要用瀏覽器追蹤某個本機 Codex 對話，執行 `node composer-preview.mjs YOUR_LOCAL_THREAD_ID`，開啟印出的本機網址，可切換回報模式。[本機預覽手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md#本機瀏覽器預覽)。
 
 ### 技術文件與支援
 
-[本機回報規則](REPORTING.md#繁體中文) · [CLI 技術細節](docs/combined-statusline.md) · [網頁架構、版本變更及測試](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-development.md) · [手機驗證紀錄](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/mobile-verification.md) · [問題回報](https://github.com/elvis-ntu/codex-task-progres/issues)
+[本機回報規則](REPORTING.md#繁體中文) · [CLI 技術細節](docs/combined-statusline.md) · [網頁架構、版本變更及測試](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-development.md) · [問題回報](https://github.com/elvis-ntu/codex-task-progres/issues)
 
 靈感來自 [Claude Code Task Progress](https://github.com/elvis-ntu/claude-code-task-progress)。

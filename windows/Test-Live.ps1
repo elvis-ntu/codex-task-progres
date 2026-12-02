@@ -40,6 +40,28 @@ try {
     Assert-That (-not $tunnelInfo.EnvironmentVariables.ContainsKey('TUNNEL_ID')) 'Obsolete tunnel variable is removed'
 } finally { $env:CONTROL_PLANE_API_KEY = $old }
 
+# Verify the actual Windows executable subsystem, not just a hidden-window switch.
+$testLauncher = Join-Path ([IO.Path]::GetTempPath()) ('TaskProgress-test-' + [Guid]::NewGuid().ToString('N') + '.exe')
+try {
+    New-LiveLauncher $testLauncher
+    $bytes = [IO.File]::ReadAllBytes($testLauncher)
+    $pe = [BitConverter]::ToInt32($bytes, 60)
+    $subsystem = [BitConverter]::ToUInt16($bytes, $pe + 24 + 68)
+    Assert-That ($subsystem -eq 2) 'Launcher uses Windows GUI subsystem (not console)'
+    $action = New-LiveScheduledAction -Root $root -Launcher $testLauncher
+    Assert-That ($action.Execute -eq $testLauncher) 'Scheduled task starts the GUI launcher'
+    Assert-That ($action.Arguments -eq ('"' + (Join-Path $root 'windows\Live-Supervisor.ps1') + '"')) 'Task passes the quoted supervisor path'
+    Assert-That ($relayInfo.CreateNoWindow -and $tunnelInfo.CreateNoWindow) 'Relay and Tunnel request no console'
+    Add-Type -AssemblyName System.Drawing
+    foreach ($name in @('progress-ready.ico', 'progress-waiting.ico')) {
+        $icon = New-Object Drawing.Icon (Join-Path $PSScriptRoot $name)
+        try { Assert-That ($icon.Width -gt 0) ("Valid custom icon: " + $name) }
+        finally { $icon.Dispose() }
+    }
+} finally {
+    if (Test-Path -LiteralPath $testLauncher) { Remove-Item -LiteralPath $testLauncher -Force }
+}
+
 # Check the real OS security and lifetime boundaries (only synthetic credentials and a harmless child).
 $secure = ConvertTo-SecureString 'fake-runtime-key' -AsPlainText -Force
 $encrypted = ConvertFrom-SecureString $secure

@@ -117,7 +117,7 @@ git pull --ff-only
 npm run build:web-extension
 ```
 
-到瀏覽器擴充套件管理頁重新載入**原本那個**擴充套件，再重新整理 ChatGPT，檢查版本。不要先移除舊擴充套件，否則可能清除配對設定。若更新包含 Relay 程式，從系統匣選擇 Restart managed services，或重啟手動執行的服務。只更新擴充套件時不必重啟 Relay。
+到瀏覽器擴充套件管理頁重新載入**原本那個**擴充套件，再重新整理 ChatGPT，檢查版本。不要先移除舊擴充套件，否則可能清除配對設定。本次更新請再執行一次 `.\Install-AutoStart.cmd`，以更新登入排程並沿用原有憑證。新版採 GUI 啟動器，不需顯示主控台；系統匣專屬進度圖示以綠點表示連線就緒、琥珀點表示等待或異常。後續若只更新 Relay，從系統匣選擇 Restart managed services，或重啟手動執行的服務。只更新擴充套件時不必重啟 Relay。
 
 | Windows 常駐管理 | 在專案目錄執行 |
 | --- | --- |
@@ -145,6 +145,6 @@ npm run build:web-extension
 
 擴充套件觀察輸入框與可見控制項，不讀取對話歷史或 Cookie。Relay 僅於記憶體保留必要的進度資料，最後回報後最長 24 小時，重啟會清除。配對碼是私人進度通道憑證，不是帳號密碼；避免在任務名稱放敏感內容。Windows 金鑰儲存在本機，瀏覽器設定依使用者設定檔保存。取消配對不等於撤銷已分享出去的配對碼。
 
-v0.3.3 已在一個真實 ChatGPT 網頁對話驗證 MCP 到面板的顯示；v0.3.5 的對齊與活動條已通過本機 Chromium 渲染測試。v0.3.5 實際 Edge 畫面、重開機及 Watchdog 完整驗收仍待確認，不能保證所有 ChatGPT 版面相容。此擴充套件不會安裝進 Windows 或 iPhone 的原生 ChatGPT App 輸入框。
+v0.3.3 已在一個真實 ChatGPT 網頁對話驗證 MCP 到面板的顯示；v0.3.5 的對齊與活動條已通過本機 Chromium 渲染測試。v0.3.5 實際 Edge 畫面、重開機及 Watchdog 完整驗收仍待確認，不能保證所有 ChatGPT 版面相容。此擴充套件不會安裝進 Windows 的原生 ChatGPT App 輸入框。
 
 [開發者技術文件與測試](web-development.md) · [回報模式與省量測試](token-efficiency.md)

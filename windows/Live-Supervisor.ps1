@@ -17,6 +17,8 @@ $script:exitCode = 0
 $tray = $null
 $timer = $null
 $menu = $null
+$readyIcon = $null
+$waitingIcon = $null
 function Remove-OwnedChild([string]$Kind) {
     $child = $script:children[$Kind]
     if ($null -ne $child) {
@@ -71,7 +73,10 @@ function Update-Child([string]$Kind, [bool]$AllowStart, [bool]$Healthy) {
 try {
     $script:settings = Get-LiveSettings
     $tray = New-Object Windows.Forms.NotifyIcon
-    $tray.Icon = [Drawing.SystemIcons]::Information
+    # Keep both custom icons alive until the notification icon is disposed.
+    $readyIcon = New-Object Drawing.Icon (Join-Path $PSScriptRoot 'progress-ready.ico')
+    $waitingIcon = New-Object Drawing.Icon (Join-Path $PSScriptRoot 'progress-waiting.ico')
+    $tray.Icon = $waitingIcon
     $tray.Text = 'Task Progress Live: starting'
     $tray.Visible = $true
     $menu = New-Object Windows.Forms.ContextMenuStrip
@@ -122,8 +127,8 @@ try {
             Update-Child Tunnel $relayOk $tunnelOk
             $statusItem.Text = "Relay: $relayOk | Tunnel live: $tunnelOk | ready: $tunnelReady"
             $tray.Text = "Task Progress: relay=$relayOk ready=$tunnelReady"
-            if ($relayOk -and $tunnelOk -and $tunnelReady) { $tray.Icon = [Drawing.SystemIcons]::Information }
-            else { $tray.Icon = [Drawing.SystemIcons]::Warning }
+            if ($relayOk -and $tunnelOk -and $tunnelReady) { $tray.Icon = $readyIcon }
+            else { $tray.Icon = $waitingIcon }
         } catch {
             # Fail the supervisor so Task Scheduler can retry; do not hide persistent faults.
             $script:exitCode = 1
@@ -142,6 +147,8 @@ try {
     Remove-OwnedChild 'Relay'
     if ($null -ne $tray) { $tray.Visible = $false; $tray.Dispose() }
     if ($null -ne $menu) { $menu.Dispose() }
+    if ($null -ne $readyIcon) { $readyIcon.Dispose() }
+    if ($null -ne $waitingIcon) { $waitingIcon.Dispose() }
     try { Write-LiveLog 'Supervisor stopped.' } catch {}
     $mutex.ReleaseMutex()
     $mutex.Dispose()

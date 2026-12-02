@@ -145,3 +145,17 @@ function Write-LiveLog([string]$Message) {
     }
     Add-Content -LiteralPath $path -Value ((Get-Date -Format o) + ' ' + $Message) -Encoding UTF8
 }
+
+# Compile a GUI-subsystem executable, not a hidden console application.
+function New-LiveLauncher([string]$OutputPath) {
+    $compiler = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'csc.exe'
+    if (-not (Test-Path -LiteralPath $compiler)) { throw 'Windows .NET Framework C# compiler not found.' }
+    $source = Join-Path $PSScriptRoot 'Live-Launcher.cs'
+    $icon = Join-Path $PSScriptRoot 'progress-ready.ico'
+    & $compiler /nologo /target:winexe /optimize+ ("/out:" + $OutputPath) ("/win32icon:" + $icon) $source
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $OutputPath)) { throw 'Could not build the background launcher.' }
+}
+function New-LiveScheduledAction([string]$Root, [string]$Launcher) {
+    $supervisor = Join-Path $Root 'windows\Live-Supervisor.ps1'
+    New-ScheduledTaskAction -Execute $Launcher -Argument ('"' + $supervisor + '"') -WorkingDirectory $Root
+}

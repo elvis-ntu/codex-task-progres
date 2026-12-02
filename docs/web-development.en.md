@@ -13,7 +13,7 @@ This page is for maintainers. Users should start with the installation guide.
 - `web-extension/dock.mjs`: finds a safe composer container (including an ID-less semantic ProseMirror editor), mounts in the normal layout flow, and remounts after host changes. If uncertain, it does not insert an overlay.
 - `web-extension/turn-lifecycle.mjs`: observes recognized sends and busy controls, retires stale snapshots, and resets local observation. An unobserved very short turn may end after a grace period rather than yield exact model timing.
 - `composer-progress.mjs` / CSS: preserves row identity and aligned columns. An unknown active total uses an indeterminate track; when totals are unavailable, the aggregate is labeled as completed-task ratio, not workload percentage. A disconnected or finished turn stops activity animation.
-- Windows installer / supervisor: current-user scheduled task, encrypted DPAPI runtime credential, owned child processes, bounded retry delays (5–120 s), and separate liveness/readiness checks. The tray cannot authenticate a ChatGPT MCP session. The runtime key is passed only to the Tunnel child.
+- Windows installer / supervisor: current-user scheduled task targeting a compiled GUI-subsystem launcher, encrypted DPAPI runtime credential, owned child processes, bounded retry delays (5–120 s), and separate liveness/readiness checks. Custom 16/32px progress icons show readiness (green) or waiting (amber); the launcher creates its PowerShell child with CreateNoWindow and retains job ownership. The tray cannot authenticate a ChatGPT MCP session. The runtime key is passed only to the Tunnel child.
 
 Treat writer channels as private. Do not publish raw task labels or credentials. The development relay is not a production multi-tenant service; do not expose it unprotected.
 
@@ -42,6 +42,6 @@ Recorded evidence: v0.3.3 displayed an actual completed three-task MCP turn in o
 
 ## Acceptance checklist
 
-Confirm the visible panel and live writes together; a successful MCP response alone is insufficient. Test real send via button and Enter, IME/Shift+Enter, simple turns, new conversation, report isolation, scrolling, responsive widths, editor recreation, delayed snapshots, final retention, temporary disconnect, login startup and supervisor recovery. Record host/browser version and commit. ChatGPT Work and native desktop/mobile UI must be validated separately.
+Confirm the visible panel and live writes together; a successful MCP response alone is insufficient. Test real send via button and Enter, IME/Shift+Enter, simple turns, new conversation, report isolation, scrolling, responsive widths, editor recreation, delayed snapshots, final retention, temporary disconnect, login startup and supervisor recovery. Record host/browser version and commit. ChatGPT Work and native desktop UI must be validated separately.
 
 [Token efficiency](token-efficiency.en.md) · [Reporting setup](../REPORTING.md) · [Repository history](https://github.com/elvis-ntu/codex-task-progres/commits/main/)

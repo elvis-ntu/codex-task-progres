@@ -34,7 +34,7 @@ Whether you code in a terminal, work in the Codex desktop app, or run a long Cha
 
 | Package | Included | Download |
 | --- | --- | --- |
-| **Unified source — all platforms** | CLI v0.4.0, Windows floating panel and login manager, Chrome/Edge v0.3.5, iPhone/Safari preview | [Source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [Main branch](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
+| **Unified source — all platforms** | CLI v0.4.0, Windows floating panel and login manager, Chrome/Edge v0.3.5 | [Source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [Main branch](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
 
 Install [Node.js](https://nodejs.org/) 20.12+ and [Git](https://git-scm.com/) if using Git. Keep one checkout in a permanent folder. To get the all-platform preview on a new machine:
 
@@ -56,7 +56,7 @@ git pull --ff-only
 npm run build:web-extension
 ```
 
-Restart Codex to reload its provider. Restart the Windows floating panel. In Chrome/Edge, reload the same unpacked extension and refresh ChatGPT. Restart managed services from the tray only if the relay or supervisor has changed. Keeping the same checkout and browser extension preserves existing registrations and ordinary pairing settings. If dependencies changed, run `npm ci` first; review local edits before pulling.
+Restart Codex to reload its provider. Restart the Windows floating panel. In Chrome/Edge, reload the same unpacked extension and refresh ChatGPT. For the new silent Windows launcher, run `.\Install-AutoStart.cmd` once after updating; existing credentials are reused. For later relay-only changes, restart managed services from the tray. Keeping the same checkout and browser extension preserves existing registrations and ordinary pairing settings. If dependencies changed, run `npm ci` first; review local edits before pulling.
 
 ZIP users can download the main source ZIP again and update the existing installation folder while preserving settings and local records. Do not remove a working extension just to upgrade it.
 
@@ -180,18 +180,12 @@ The provided Web Chat screenshot verifies real v0.3.5 live output in one user's 
 
 ## More
 
-### iPhone / Safari preview
-
-<img src="https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/mobile-progress.en.png?raw=true" width="280" alt="Mobile WebKit preview of the private progress viewer">
-
-The mobile preview in the same repository offers a responsive Safari viewer, private read-only links and an optional live card in supported ChatGPT hosts. It requires a secured HTTPS relay with a configured public origin. It is not a native iPhone composer extension; physical-device and hosted-service acceptance are pending. [Mobile setup](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/mobile-progress.en.md) · [Source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip).
-
 ### Composer progress component
 
 For a local browser preview of a Codex conversation, run `node composer-preview.mjs YOUR_LOCAL_THREAD_ID` and open its loopback URL. The preview also lets you choose a reporting mode. [Local preview guide](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.en.md#local-browser-preview).
 
 ### Documentation & support
 
-[Local reporting](REPORTING.md#english) · [CLI provider details](docs/combined-statusline.md) · [Web developer reference, release notes and tests](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-development.en.md) · [Mobile verification](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/mobile-verification.md) · [Issues](https://github.com/elvis-ntu/codex-task-progres/issues)
+[Local reporting](REPORTING.md#english) · [CLI provider details](docs/combined-statusline.md) · [Web developer reference, release notes and tests](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-development.en.md) · [Issues](https://github.com/elvis-ntu/codex-task-progres/issues)
 
 Inspired by [Claude Code Task Progress](https://github.com/elvis-ntu/claude-code-task-progress).
