@@ -1,0 +1,60 @@
+# Run on Windows PowerShell 5.1. No real API key, tunnel or ChatGPT account is needed.
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot -Parent
+. (Join-Path $PSScriptRoot 'Live-Core.ps1')
+$script:passed = 0
+function Assert-That([bool]$Condition, [string]$Message) {
+    if (-not $Condition) { throw $Message }
+    $script:passed++
+    Write-Host "PASS: $Message"
+}
+
+# Parse every new PowerShell entrypoint before running behavioral tests.
+$files = @(Get-ChildItem -Path $PSScriptRoot -Filter '*.ps1') + @(Get-ChildItem -Path $root -Filter '*-Live.ps1') + @(Get-ChildItem -Path $root -Filter '*-AutoStart.ps1') + @(Get-ChildItem -Path $root -Filter 'Check-Connection.ps1')
+foreach ($file in $files) {
+    $tokens = $null
+    $errors = $null
+    [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
+    Assert-That ($errors.Count -eq 0) ("Parse " + $file.Name + ": " + ($errors -join '; '))
+}
+
+# The public policy seam must apply a bounded, increasing retry delay.
+Assert-That ((Get-LiveRetryDelay 1) -eq 5) 'First failure waits five seconds'
+Assert-That ((Get-LiveRetryDelay 3) -eq 20) 'Third failure waits twenty seconds'
+Assert-That ((Get-LiveRetryDelay 100) -eq 120) 'Persistent failure is capped at two minutes'
+
+# Child command boundary: a fake credential may reach only the tunnel process environment.
+$old = $env:CONTROL_PLANE_API_KEY
+$env:CONTROL_PLANE_API_KEY = 'fake-inherited-key'
+try {
+    $settings = [pscustomobject]@{ Root = $root; Node = (Get-Command node.exe -CommandType Application).Source; Tunnel = (Join-Path $PSHOME 'powershell.exe'); TunnelId = 'tunnel_test' }
+    $relayInfo = New-LiveStartInfo -Kind Relay -Settings $settings
+    $tunnelInfo = New-LiveStartInfo -Kind Tunnel -Settings $settings -ApiKey 'fake-runtime-key'
+    Assert-That (-not $relayInfo.EnvironmentVariables.ContainsKey('CONTROL_PLANE_API_KEY')) 'Relay never inherits runtime API key'
+    Assert-That ($relayInfo.EnvironmentVariables['HOST'] -eq '127.0.0.1') 'Relay binds only to loopback'
+    Assert-That ($tunnelInfo.EnvironmentVariables['CONTROL_PLANE_API_KEY'] -eq 'fake-runtime-key') 'Tunnel receives explicit runtime key'
+    Assert-That (-not $tunnelInfo.Arguments.Contains('fake-runtime-key')) 'Runtime key is not a command-line argument'
+    Assert-That ($tunnelInfo.EnvironmentVariables['MCP_SERVER_URL'] -eq 'http://127.0.0.1:8789/mcp') 'Tunnel targets the existing relay'
+} finally { $env:CONTROL_PLANE_API_KEY = $old }
+
+# Check the real OS security and lifetime boundaries (only synthetic credentials and a harmless child).
+$secure = ConvertTo-SecureString 'fake-runtime-key' -AsPlainText -Force
+$encrypted = ConvertFrom-SecureString $secure
+Assert-That (-not $encrypted.Contains('fake-runtime-key')) 'DPAPI ciphertext does not contain the cleartext'
+$roundTrip = ConvertTo-SecureString $encrypted
+Assert-That ((Get-LivePlaintext $roundTrip) -eq 'fake-runtime-key') 'DPAPI round-trip works for current user'
+$info = New-Object System.Diagnostics.ProcessStartInfo
+$info.FileName = Join-Path $PSHOME 'powershell.exe'
+$info.Arguments = '-NoProfile -NonInteractive -Command "Start-Sleep -Seconds 60"'
+$info.UseShellExecute = $false
+$info.CreateNoWindow = $true
+$child = $null
+try {
+    $child = Start-LiveChild $info
+    Assert-That (-not $child.Process.HasExited) 'Supervisor starts an owned child'
+    Stop-LiveChild $child
+    Assert-That ($child.Process.WaitForExit(5000)) 'Closing the job terminates the owned child'
+} finally {
+    if ($null -ne $child) { Stop-LiveChild $child; $child.Process.Dispose() }
+}
+Write-Host "Passed $script:passed assertions."
