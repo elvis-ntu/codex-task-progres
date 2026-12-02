@@ -107,6 +107,10 @@ Your browser remembers global settings and derives an independent channel per co
 
 **Try it:** ask ChatGPT to inspect a small project, make a checklist of three verifiable steps, then carry out those steps. Observe the initial list, milestone updates and final state above the message box.
 
+### New conversations: one-time setup (v0.3.6)
+
+Enable and **save** global auto-pairing once in the extension. Select your reporting mode; for automatic preparation while typing, explicitly opt in to visible draft attachment. New regular chats can prepare an independent channel before the conversation URL is assigned. Send the visible reporting setup together with your normal first request; you do not need to send a separate setup message. The extension never submits a message, selects a host tool, or silently changes existing text without this opt-in. If the tool is not available, the draft cannot be prepared in time, or the new thread cannot be safely confirmed, the local timer is the fallback. On navigation, the extension verifies only its own exact pairing marker in the newest just-sent user message; it does not retain that message or scan chat history. Temporary and unsupported routes are excluded. Existing explicit overrides still take precedence. Real ChatGPT first-turn behavior requires browser acceptance testing.
+
 ## 6. Use it every day
 
 | Panel state | Meaning |

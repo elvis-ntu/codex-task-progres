@@ -1,31 +1,39 @@
 import { threadFromUrl, storageKey, serverOrigin, channelPattern } from './thread.mjs';
 import { normalizeMode, needsRelay, reportingInstruction } from './mode.mjs';
 import { globalKey, makeGlobalSettings, resolvePair } from './pairing.mjs';
+import { aliasKey, isDraftContext, isNewChatUrl } from './session-flow.mjs';
 
 const byId = id => document.getElementById(id);
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 const thread = threadFromUrl(tab?.url);
 const key = thread && storageKey(thread);
-const values = await chrome.storage.local.get(key ? [globalKey, key] : [globalKey]);
+const alias = thread && aliasKey(thread);
+const values = await chrome.storage.local.get(key ? [globalKey, key, alias] : [globalKey]);
+const context = isDraftContext(values[alias]) ? values[alias] : thread;
 let settings = values[globalKey], saved = key ? values[key] : null;
 let pair;
 const status = byId('status'), mode = byId('mode'), origin = byId('origin');
-const enabled = byId('enabled'), prepare = byId('prepare'), instruction = byId('instruction');
+const enabled = byId('enabled'), prepare = byId('prepare'), attach = byId('attach'), instruction = byId('instruction');
 mode.value = normalizeMode(settings?.mode ?? saved?.mode);
 origin.value = settings?.origin ?? saved?.origin ?? 'http://127.0.0.1:8789';
-enabled.checked = settings?.enabled ?? true;
+enabled.checked = settings?.enabled === true;
 prepare.checked = settings?.prepareDraft ?? true;
+attach.checked = settings?.attachDraft === true;
+if (!settings) status.textContent = '全域設定尚未儲存，請完成一次設定。';
 function syncMode() {
   origin.disabled = !needsRelay(mode.value);
   prepare.disabled = !enabled.checked || !needsRelay(mode.value);
+  attach.disabled = prepare.disabled || !prepare.checked;
 }
 mode.addEventListener('change', syncMode);
 enabled.addEventListener('change', syncMode);
+prepare.addEventListener('change', syncMode);
 syncMode();
 
 async function render() {
-  pair = await resolvePair(settings, saved, thread);
-  const msg = !thread ? '尚未取得對話 ID；建立對話後會自動配對。'
+  pair = await resolvePair(settings, saved, context);
+  const msg = !thread ? (isNewChatUrl(tab?.url) && settings?.enabled === true
+      ? '新對話：全域設定已啟用，可預先準備回報與計時。' : '目前尚未建立對話；請確認全域設定已儲存。')
     : saved?.disabled ? '已個別停用。'
     : pair?.automatic ? '自動配對 · ' + pair.mode
     : pair ? '保留既有個別設定 · ' + pair.mode
@@ -38,7 +46,7 @@ async function render() {
 }
 function requestedSettings() {
   return makeGlobalSettings(settings, { enabled: enabled.checked, mode: mode.value,
-    origin: origin.value.trim(), prepareDraft: prepare.checked });
+    origin: origin.value.trim(), prepareDraft: prepare.checked, attachDraft: prepare.checked && attach.checked });
 }
 async function grant(config) {
   if (!needsRelay(config.mode)) return true;
@@ -100,7 +108,10 @@ const health = byId('health');
 let diagnosticResult;
 async function checkHealth() {
   byId('copy-health').disabled = true;
-  const result = { version: chrome.runtime.getManifest().version, paired: Boolean(pair), mode: pair?.mode ?? null };
+  const result = { version: chrome.runtime.getManifest().version, paired: Boolean(pair), mode: pair?.mode ?? null,
+    globalSaved: Boolean(settings), globalEnabled: settings?.enabled === true,
+    globalPrepareDraft: settings?.prepareDraft === true, globalAttachDraft: settings?.attachDraft === true,
+    explicitOverride: Boolean(saved) };
   if (pair?.channel && needsRelay(pair.mode)) {
     try {
       const response = await fetch(pair.origin + '/progress-state', {
@@ -121,7 +132,7 @@ async function checkHealth() {
   const info = result.composer ?? {};
   const relay = result.relayHttp ? 'Relay HTTP ' + result.relayHttp : result.relay ?? '未輪詢';
   const count = result.report ? String(result.report.completed) + '/' + String(result.report.tasks) + ' · ' + String(result.report.percent ?? '—') + '%' : '無快照';
-  health.textContent = relay + ' | ' + count + ' | Composer: ' + (info.kind ?? info.stage ?? 'unknown') +
+  health.textContent = (result.globalSaved ? (result.globalEnabled ? '全域已啟用' : '全域已關閉') : '全域未儲存') + ' | ' + relay + ' | ' + count + ' | Composer: ' + (info.kind ?? info.stage ?? 'unknown') +
     ' | mounted: ' + String(info.mounted ?? false) + ' | visible: ' + String(info.visible ?? false);
   byId('copy-health').disabled = false;
 }

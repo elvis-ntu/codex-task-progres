@@ -1,4 +1,5 @@
-// Only the visible composer is inspected. Never read chat history or submit a message.
+// Inspect the composer and, immediately after a trusted send, match only our own
+// pairing marker in the newest rendered user message. Never submit a message.
 (() => {
   let diagnostics = { stage: 'initializing' };
   let dockHealth = () => ({});
@@ -11,6 +12,7 @@
   });
   (async () => {
   const { threadFromUrl } = await import(chrome.runtime.getURL('thread.mjs'));
+  const { contextFromUrl, isNewChatUrl, isDraftContext, instructionEcho } = await import(chrome.runtime.getURL('session-flow.mjs'));
   const { createDock, findComposer, findComposerEditor } = await import(chrome.runtime.getURL('dock.mjs'));
   const { createTurnLifecycle, emptyProgress: empty } = await import(chrome.runtime.getURL('turn-lifecycle.mjs'));
   const turn = createTurnLifecycle({ clock: () => Date.now() });
@@ -20,15 +22,25 @@
   diagnostics = { stage: 'ready' };
   const zh = language === 'zh-TW';
   const words = {
-    prepare: zh ? '準備回報指令' : 'Prepare reporting instruction',
-    waiting: zh ? '已配對；首次需送出回報指令並啟用 MCP。' : 'Paired; send the reporting instruction and enable MCP once.',
-    prepared: zh ? '指令已準備或曾收到回報；若尚未送出，請確認後送出。' : 'Instruction prepared or a report was received. Review and send the draft if needed.',
+    prepare: zh ? '附加回報設定' : 'Attach reporting setup',
+    waiting: zh ? '首次回報設定可與你的問題一起送出，不必另開一則訊息。' : 'Send the reporting setup together with your first request.',
+    drafted: zh ? '回報設定已附加，請直接輸入問題並照常送出。' : 'Setup attached. Add your request and send normally.',
+    prepared: zh ? '回報設定已送出，請照常提問。' : 'Reporting setup sent; use the chat normally.',
   };
   let thread, binding, mode, localPrepared, composing = false, savedRetired = '';
+  let draftContext = null, latestPrep = null, pendingSend = null, attemptedRevision = null;
+  function contextAt() {
+    if (isNewChatUrl(location.href) && !draftContext) draftContext = 'draft:' + crypto.randomUUID();
+    return contextFromUrl(location.href, draftContext);
+  }
+  function echoed(revision) {
+    const newest = [...document.querySelectorAll('[data-message-author-role="user"]')].at(-1);
+    return Boolean(newest && instructionEcho(newest.textContent, revision));
+  }
   const retiredKey = id => 'ctp:retired-turns:' + id;
   function rememberRetired() {
     const ids = turn.retiredIds(), signature = ids.join(',');
-    if (!thread || signature === savedRetired) return;
+    if (!thread || isDraftContext(thread) || signature === savedRetired) return;
     savedRetired = signature;
     // Only opaque report IDs; never persist prompt text, task names or credentials.
     void chrome.storage.local.set({ [retiredKey(thread)]: ids }).catch(() => {});
@@ -38,6 +50,8 @@
   const reset = next => {
     dock.dispose(); thread = next; turn.reset();
     binding = mode = localPrepared = null; savedRetired = '';
+    latestPrep = pendingSend = attemptedRevision = null;
+    if (!isDraftContext(next)) draftContext = null;
     diagnostics = { stage: 'navigated' };
   };
   // Semantic controls, not opaque CSS classes or conversation history.
@@ -59,7 +73,7 @@
   // Observe a trusted send action without intercepting, modifying or submitting it.
   // Typing a draft, Shift+Enter, IME confirmation and disabled controls do not reset.
   function onSend(event) {
-    if (!event.isTrusted || !mode || !thread || threadFromUrl(location.href) !== thread || busyNow()) return;
+    if (!event.isTrusted || !mode || !thread || contextAt() !== thread || busyNow()) return;
     const editor = findComposerEditor(document);
     if (!editor) return;
     const buttons = visibleControls(sendSelector).filter(enabled);
@@ -70,6 +84,13 @@
       event.keyCode !== 229 && !composing && editor.contains(target) && buttons.length > 0;
     const submit = event.type === 'submit' && target?.contains?.(editor);
     if ((click || enter || submit) && turn.begin('send')) {
+      const actual = editor.value ?? editor.innerText ?? editor.textContent ?? '';
+      if (latestPrep && instructionEcho(actual, latestPrep.revision)) {
+        pendingSend = { context: thread, revision: latestPrep.revision, expires: Date.now() + 12000 };
+      } else {
+        pendingSend = null;
+        attemptedRevision = null;
+      }
       rememberRetired();
       dock.update(turn.snapshot(mode));
     }
@@ -88,7 +109,7 @@
     hostCheckQueued = true;
     requestAnimationFrame(() => {
       hostCheckQueued = false;
-      if (mode && thread && threadFromUrl(location.href) === thread && turn.observeBusy(busyNow())) {
+      if (mode && thread && contextAt() === thread && turn.observeBusy(busyNow())) {
         rememberRetired();
         dock.update(turn.snapshot(mode));
       }
@@ -105,36 +126,93 @@
       Boolean(editor && (active === document.body || active === editor || editor.contains(active)));
     const blank = Boolean(editor && (editor.isContentEditable || editor.tagName === 'TEXTAREA') &&
       !normalize(text) && !editor.querySelector('img, video, [contenteditable="false"]') && !composing);
-    return { editor, focused, empty: blank, busy: busyNow() };
+    const appendable = Boolean(editor && (editor.isContentEditable || editor.tagName === 'TEXTAREA') &&
+      !editor.querySelector('img, video, [contenteditable="false"]') && !composing);
+    return { editor, focused, empty: blank, appendable, text, busy: busyNow() };
   }
 
-  // Opt-in automatic preparation or a user-clicked fallback: only fill an empty
-  // visible draft. The user must review and send it; never click Send or dispatch submit.
+  // Prepare a visible draft only. A nonempty draft can be appended to only with
+  // explicit global consent or a deliberate click on the attach button.
+  // Keep existing text and selection; never submit or synthesize a send event.
   function prepareDraft(current, prep, explicit = false) {
-    if (threadFromUrl(location.href) !== current || binding !== prep.revision) return false;
+    if (contextAt() !== current || binding !== prep.revision) return false;
     let state = composerState();
-    if (!state.empty || state.busy || turn.pending() || document.visibilityState !== 'visible' ||
-        !document.hasFocus() || (!explicit && !state.focused)) return false;
+    if (!state.appendable || (!state.empty && !prep.attach && !explicit) || state.busy ||
+        turn.pending() || document.visibilityState !== 'visible' || !document.hasFocus() ||
+        (!explicit && !state.focused)) return false;
+    if (instructionEcho(state.text, prep.revision)) { attemptedRevision = prep.revision; return true; }
+    if (!state.empty && !explicit && !(state.editor === document.activeElement ||
+        state.editor.contains(document.activeElement))) return false;
     state.editor.focus({ preventScroll: true });
     state = composerState();
-    if (!state.empty || state.busy || !state.focused ||
-        threadFromUrl(location.href) !== current) return false;
+    if (!state.appendable || state.busy || !state.focused || contextAt() !== current) return false;
+    const editor = state.editor, oldText = state.text;
+    if (!state.empty && !prep.attach && !explicit) return false;
+    if (instructionEcho(oldText, prep.revision)) return true;
+    const textarea = editor.tagName === 'TEXTAREA';
+    const selection = window.getSelection();
+    let oldRange = null, oldStart = null, oldEnd = null, oldDirection = null;
     try {
-      document.execCommand('insertText', false, prep.instruction + '\n\n');
+      if (!state.empty) {
+        if (textarea) {
+          oldStart = editor.selectionStart; oldEnd = editor.selectionEnd; oldDirection = editor.selectionDirection;
+          editor.setSelectionRange(editor.value.length, editor.value.length);
+        } else {
+          if (selection?.rangeCount && editor.contains(selection.anchorNode)) oldRange = selection.getRangeAt(0).cloneRange();
+          const range = document.createRange();
+          range.selectNodeContents(editor); range.collapse(false);
+          selection.removeAllRanges(); selection.addRange(range);
+        }
+      }
+      attemptedRevision = prep.revision;
+      document.execCommand('insertText', false, (state.empty ? '' : '\n\n') + prep.instruction + '\n\n');
     } catch { return false; }
-    const actual = state.editor.value ?? state.editor.innerText ?? state.editor.textContent ?? '';
-    if (normalize(actual) !== normalize(prep.instruction)) return false;
-    localPrepared = prep.revision;
-    void chrome.runtime.sendMessage({ type: 'draft-prepared', thread: current, revision: prep.revision }).catch(() => {});
-    return true;
+    finally {
+      try {
+        if (!state.empty && textarea && oldStart !== null) editor.setSelectionRange(oldStart, oldEnd, oldDirection);
+        if (!state.empty && oldRange && selection) { selection.removeAllRanges(); selection.addRange(oldRange); }
+      } catch {}
+    }
+    const actual = editor.value ?? editor.innerText ?? editor.textContent ?? '';
+    // Insertion alone is not proof of a sent instruction; no persistent marker here.
+    return instructionEcho(actual, prep.revision) &&
+      (state.empty || normalize(actual).startsWith(normalize(oldText)));
   }
 
   async function poll() {
-    const current = threadFromUrl(location.href);
-    if (current !== thread) reset(current);
+    const current = contextAt();
     try {
       if (document.visibilityState === 'hidden') return;
-      if (!current) { diagnostics = { stage: 'no-thread-id' }; dock.update(empty('unpaired')); return; }
+      if (current !== thread) {
+        // A first message can change / into /c/<id>. Retain the provisional
+        // channel only when our exact marker is echoed in that sent message.
+        const candidate = isDraftContext(thread) && current && !isDraftContext(current) &&
+          pendingSend?.context === thread && Date.now() <= pendingSend.expires;
+        if (candidate) {
+          if (!echoed(pendingSend.revision)) {
+            turn.observeBusy(busyNow());
+            dock.update(turn.snapshot(mode));
+            return;
+          }
+          const claimed = await chrome.runtime.sendMessage({ type: 'claim-draft', thread: current,
+            draft: thread, revision: pendingSend.revision });
+          if (contextAt() !== current) { reset(null); return; }
+          if (claimed?.ok) {
+            thread = current; draftContext = null;
+            localPrepared = pendingSend.revision; pendingSend = latestPrep = attemptedRevision = null;
+            savedRetired = '';
+          } else reset(current);
+        } else reset(current);
+      }
+      if (!current) { diagnostics = { stage: 'unsupported-route' }; dock.update(empty('unpaired')); return; }
+      if (pendingSend?.context === current && !isDraftContext(current)) {
+        if (Date.now() > pendingSend.expires) pendingSend = null;
+        else if (echoed(pendingSend.revision)) {
+          const sent = await chrome.runtime.sendMessage({ type: 'draft-prepared', thread: current, revision: pendingSend.revision });
+          if (contextAt() !== current) { reset(null); return; }
+          if (sent?.ok) { localPrepared = pendingSend.revision; pendingSend = null; }
+        }
+      }
       const before = composerState();
       if (mode && turn.observeBusy(before.busy)) { rememberRetired(); dock.update(turn.snapshot(mode)); }
       const requestRevision = turn.revision();
@@ -142,29 +220,30 @@
         type: 'snapshot', thread: current, busy: before.busy, focused: before.focused, empty: before.empty,
       });
       // Navigation may happen while the worker reads another thread.
-      if (threadFromUrl(location.href) !== current) { reset(null); return; }
+      if (contextAt() !== current) { reset(null); return; }
       // A new send can race an in-flight read; discard that old read.
       if (requestRevision !== turn.revision()) return;
-      diagnostics = { stage: 'poll', paired: response?.paired === true,
+      diagnostics = { stage: 'poll', provisional: isDraftContext(current), paired: response?.paired === true,
+        pairingReason: response?.reason ?? null,
         relayError: response?.error === true, mode: response?.mode ?? null,
         reportStatus: response?.snapshot?.status ?? null,
         tasks: response?.snapshot?.tasks?.length ?? 0,
         completed: response?.snapshot?.completed ?? null,
         percent: response?.snapshot?.percent ?? null };
       if (!response?.paired) {
-        if (binding !== 'unpaired') { dock.dispose(); turn.reset(); binding = 'unpaired'; mode = localPrepared = null; }
+        if (binding !== 'unpaired') { dock.dispose(); turn.reset(); binding = 'unpaired'; mode = localPrepared = null; latestPrep = pendingSend = attemptedRevision = null; }
         if (response?.disabled) dock.dispose();
         else dock.update(empty(response?.error ? 'unavailable' : 'unpaired'));
         return;
       }
       if (binding !== response.binding) {
-        dock.dispose(); turn.reset(); localPrepared = mode = null;
+        dock.dispose(); turn.reset(); localPrepared = mode = null; latestPrep = pendingSend = attemptedRevision = null;
         // Keep stale reports suppressed after a browser reload, even when the
         // intervening message did not generate a new MCP report.
         try {
           const key = retiredKey(current);
-          const saved = await chrome.storage.local.get(key);
-          if (threadFromUrl(location.href) !== current) { reset(null); return; }
+          const saved = isDraftContext(current) ? {} : await chrome.storage.local.get(key);
+          if (contextAt() !== current) { reset(null); return; }
           turn.restoreRetired(saved[key]);
         } catch {}
         savedRetired = turn.retiredIds().join(',');
@@ -172,13 +251,17 @@
       }
       const busy = busyNow(), view = response.error ? null : response.snapshot;
       const prep = response.preparation;
-      if (prep?.auto && localPrepared !== prep.revision && !response.error) prepareDraft(current, prep);
+      latestPrep = prep ?? null;
+      if (prep?.auto && localPrepared !== prep.revision && attemptedRevision !== prep.revision &&
+          !pendingSend && !response.error) prepareDraft(current, prep);
       const prepared = prep && (prep.prepared === prep.revision || localPrepared === prep.revision);
       const changed = prep && prep.prepared && prep.prepared !== prep.revision;
+      const state = composerState();
+      const drafted = prep && instructionEcho(state.text, prep.revision);
       const notice = prep && !busy && (!view || changed) && !response.error ? {
-        text: prepared ? words.prepared : words.waiting,
+        text: prepared ? words.prepared : drafted ? words.drafted : words.waiting,
         label: words.prepare,
-        disabled: !composerState().empty,
+        disabled: Boolean(prepared || drafted || !state.appendable),
         action: () => prepareDraft(current, prep, true),
       } : null;
 
@@ -191,7 +274,7 @@
       dock.update(panel, notice);
     } catch (error) {
       diagnostics = { ...diagnostics, stage: 'poll-error', errorType: error?.name ?? 'Error' };
-      if (threadFromUrl(location.href) === current) {
+      if (contextAt() === current) {
         turn.receive(null, { busy: busyNow(), error: true });
         rememberRetired();
         dock.update(turn.snapshot(mode));

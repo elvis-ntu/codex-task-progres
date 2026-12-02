@@ -1,7 +1,7 @@
 import { serverOrigin, channelPattern } from './thread.mjs';
 import { normalizeMode, needsRelay } from './mode.mjs';
 export const globalKey = 'ctp:global:v1';
-export const preparedKey = thread => 'ctp:prepared:' + thread;
+export const preparedKey = thread => 'ctp:sent:v2:' + thread;
 const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 const randomSeed = () => hex(crypto.getRandomValues(new Uint8Array(32)));
 
@@ -12,7 +12,7 @@ export function makeGlobalSettings(previous, input) {
   const origin = serverOrigin(input.origin || previous?.origin || 'http://127.0.0.1:8789');
   if (!origin) throw new Error('Invalid progress service origin');
   const seed = previous?.origin === origin && channelPattern.test(previous.seed ?? '') ? previous.seed : randomSeed();
-  return { enabled: input.enabled === true, mode, origin, seed, prepareDraft: input.prepareDraft === true };
+  return { enabled: input.enabled === true, mode, origin, seed, prepareDraft: input.prepareDraft === true, attachDraft: input.attachDraft === true };
 }
 
 // Existing explicit pairings and opt-outs take precedence over the default.
@@ -33,17 +33,17 @@ export async function resolvePair(config, saved, thread) {
     channel = hex(new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('ctp:thread:v1:' + thread))));
   }
   if (!channelPattern.test(channel ?? '')) return null;
-  return { mode, origin, channel, automatic, prepareDraft: automatic && source.prepareDraft === true };
+  return { mode, origin, channel, automatic, prepareDraft: automatic && source.prepareDraft === true, ...(automatic && source.attachDraft === true ? { attachDraft: true } : {}) };
 }
 
 export function preparationRevision(pair) {
   return pair?.channel ? pair.mode + ':' + pair.channel : null;
 }
 
-// Prepared means inserted into a visible draft, never sent or accepted by ChatGPT.
+// Prepared means an observed sent instruction or a real report, not merely a visible draft.
 // A changed reporting cadence needs a new instruction even if a prior report remains.
 export function shouldPrepareDraft({ pair, prepared, hasReport, busy, focused, empty }) {
   const revision = preparationRevision(pair);
   return Boolean(revision && pair.automatic && pair.prepareDraft && prepared !== revision &&
-    (!hasReport || Boolean(prepared)) && !busy && focused && empty);
+    (!hasReport || Boolean(prepared)) && !busy && focused && (empty || pair.attachDraft === true));
 }

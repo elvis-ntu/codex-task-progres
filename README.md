@@ -144,7 +144,7 @@ The manager installs missing dependencies, sets up login startup, and supervises
 
 The login task uses a GUI launcher designed to avoid opening a console. The custom tray icon indicates local service readiness: green means the Relay and Tunnel are ready; amber means starting, waiting or a connection issue. Right-click the icon for connection diagnostics and service controls. This is a design illustration, not a recorded Windows reboot test; the icon does not represent AI task completion or prove the ChatGPT MCP session is connected.
 
-**Step C — Pair ChatGPT.** Create or select Task Progress Live in your authorized ChatGPT workspace; confirm it exposes `report_task_progress`. In the extension, enable global auto-pairing, select Balanced, enter the local service URL `http://127.0.0.1:8789`, and save. Review and send the prepared reporting instruction once per new conversation when the MCP tool is available.
+**Step C — Pair ChatGPT.** Create or select Task Progress Live in your authorized ChatGPT workspace; confirm it exposes `report_task_progress`. In the extension, enable global auto-pairing, select Balanced, enter the local service URL `http://127.0.0.1:8789`, and save. Save the global setup once, then send the visible prepared reporting setup with your normal request when the MCP tool is available.
 
 <table>
 <tr><th>Global settings & connection diagnostics</th><th>Per-conversation controls</th></tr>
@@ -154,9 +154,13 @@ The login task uses a GUI launcher designed to avoid opening a console. The cust
 
 *English-localized documentation images from the v0.3.5 settings screenshots. Pairing details are redacted; the current extension popup itself uses Traditional Chinese labels.*
 
-Windows login management keeps the relay and tunnel running while you are logged in and supports supervised recovery. Browser settings persist across ordinary restarts. A new conversation needs a conversation ID before pairing; the first reporting instruction and any required tool selection still need your confirmation. Reboot/watchdog acceptance is separate from ordinary live reporting.
+Windows login management keeps the relay and tunnel running while you are logged in and supports supervised recovery. Browser settings persist across ordinary restarts. New regular conversations can prepare a channel before a conversation ID is assigned; any required host tool selection remains under user control. Reboot/watchdog acceptance is separate from ordinary live reporting.
 
 **[Full Web Chat installation, MCP and API setup, automatic startup, update and troubleshooting →](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-persistent-progress.en.md)**
+
+### New conversations: one-time setup (v0.3.6)
+
+Enable and **save** global auto-pairing once in the extension. Select your reporting mode; for automatic preparation while typing, explicitly opt in to visible draft attachment. New regular chats can prepare an independent channel before the conversation URL is assigned. Send the visible reporting setup together with your normal first request; you do not need to send a separate setup message. The extension never submits a message, selects a host tool, or silently changes existing text without this opt-in. If the tool is not available, the draft cannot be prepared in time, or the new thread cannot be safely confirmed, the local timer is the fallback. On navigation, the extension verifies only its own exact pairing marker in the newest just-sent user message; it does not retain that message or scan chat history. Temporary and unsupported routes are excluded. Existing explicit overrides still take precedence. Real ChatGPT first-turn behavior requires browser acceptance testing.
 
 ## Token usage
 

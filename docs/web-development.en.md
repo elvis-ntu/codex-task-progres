@@ -17,10 +17,15 @@ This page is for maintainers. Users should start with the installation guide.
 
 Treat writer channels as private. Do not publish raw task labels or credentials. The development relay is not a production multi-tenant service; do not expose it unprotected.
 
+### New conversations: one-time setup (v0.3.6)
+
+Enable and **save** global auto-pairing once in the extension. Select your reporting mode; for automatic preparation while typing, explicitly opt in to visible draft attachment. New regular chats can prepare an independent channel before the conversation URL is assigned. Send the visible reporting setup together with your normal first request; you do not need to send a separate setup message. The extension never submits a message, selects a host tool, or silently changes existing text without this opt-in. If the tool is not available, the draft cannot be prepared in time, or the new thread cannot be safely confirmed, the local timer is the fallback. On navigation, the extension verifies only its own exact pairing marker in the newest just-sent user message; it does not retain that message or scan chat history. Temporary and unsupported routes are excluded. Existing explicit overrides still take precedence. Real ChatGPT first-turn behavior requires browser acceptance testing.
+
 ## Release notes
 
 | Version | Change |
 | --- | --- |
+| 0.3.6 | Provisional new-chat binding, confirmed send marker, opt-in visible draft attachment and explicit global diagnostics; real-browser acceptance pending |
 | 0.3.5 | Always-visible running tracks, fixed metric columns, meaningful fallback aggregate, responsive narrow layout, preserved animations |
 | 0.3.4 | Clear retired progress on a recognized new send; suppress late stale snapshots across reloads |
 | 0.3.3 | Restore semantic composer detection and remounting; integrate global pairing; add sanitized diagnostics |

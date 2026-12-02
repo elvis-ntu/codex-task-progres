@@ -1,23 +1,51 @@
 import { threadFromUrl, storageKey } from './thread.mjs';
 import { needsRelay, reportingInstruction } from './mode.mjs';
 import { globalKey, preparedKey, resolvePair, preparationRevision, shouldPrepareDraft } from './pairing.mjs';
+import { contextFromUrl, isDraftContext, aliasKey, pendingKey, canAdoptDraft } from './session-flow.mjs';
 
-// Only this extension's top-frame content script can request its own conversation.
-// The page never chooses a service URL, seed or arbitrary channel.
+// Only our top-frame content script can request its own context. Prefer the current
+// tab URL when available, because sender.url can lag during single-page navigation.
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  const thread = threadFromUrl(sender.url ?? sender.tab?.url);
-  if (sender.id !== chrome.runtime.id || sender.frameId !== 0 || !thread || message?.thread !== thread ||
-      !['snapshot', 'draft-prepared'].includes(message.type)) return false;
+  if (sender.id !== chrome.runtime.id || sender.frameId !== 0 ||
+      !['snapshot', 'draft-prepared', 'claim-draft'].includes(message?.type)) return false;
+  const url = sender.tab?.url ?? sender.url;
+  const thread = contextFromUrl(url, message.thread);
+  if (!thread || message.thread !== thread) return false;
+  const provisional = isDraftContext(thread);
+  const tabId = sender.tab?.id;
+  if (provisional && !Number.isInteger(tabId)) return false;
   (async () => {
-    const key = storageKey(thread), marker = preparedKey(thread);
-    const saved = await chrome.storage.local.get([globalKey, key, marker]);
-    const pair = await resolvePair(saved[globalKey], saved[key], thread);
-    if (!pair) return { paired: false, disabled: saved[key]?.disabled === true };
+    const key = storageKey(thread), marker = preparedKey(thread), alias = aliasKey(thread);
+    const saved = await chrome.storage.local.get(provisional ? [globalKey] : [globalKey, key, marker, alias]);
+    const config = saved[globalKey];
+    if (message.type === 'claim-draft') {
+      if (provisional || !Number.isInteger(tabId) || !isDraftContext(message.draft)) return { ok: false };
+      const pkey = pendingKey(tabId);
+      const pending = (await chrome.storage.session.get(pkey))[pkey];
+      if (!canAdoptDraft({ pending, draft: message.draft, revision: message.revision,
+        saved: saved[key] || saved[marker], alias: saved[alias] })) return { ok: false };
+      const pair = await resolvePair(config, null, message.draft);
+      if (preparationRevision(pair) !== message.revision) return { ok: false };
+      // The content script requests a claim only after observing the exact channel
+      // in the newly sent user message. Never overwrite an established binding.
+      await chrome.storage.local.set({ [alias]: message.draft, [marker]: message.revision });
+      await chrome.storage.session.remove(pkey);
+      return { ok: true };
+    }
+    const context = !provisional && isDraftContext(saved[alias]) ? saved[alias] : thread;
+    const pair = await resolvePair(config, saved[key], context);
+    if (!pair) return { paired: false, disabled: saved[key]?.disabled === true,
+      reason: !config ? 'global-not-saved' : config.enabled !== true ? 'global-disabled' : 'invalid-binding' };
     const { mode } = pair;
     if (!needsRelay(mode)) return { paired: true, mode, binding: 'eco', snapshot: null };
     const revision = preparationRevision(pair);
+    if (provisional) {
+      const pkey = pendingKey(tabId), old = (await chrome.storage.session.get(pkey))[pkey];
+      if (old?.draft !== thread || old?.revision !== revision || Date.now() - old.at > 60000)
+        await chrome.storage.session.set({ [pkey]: { draft: thread, revision, at: Date.now() } });
+    }
     if (message.type === 'draft-prepared') {
-      if (message.revision !== revision) return { ok: false };
+      if (provisional || message.revision !== revision) return { ok: false };
       await chrome.storage.local.set({ [marker]: revision });
       return { ok: true };
     }
@@ -26,7 +54,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       preparation: {
         instruction: reportingInstruction(mode, pair.channel),
         revision, auto: false, automatic: pair.automatic,
-        prepared: saved[marker] ?? null,
+        prepared: saved[marker] ?? null, attach: pair.attachDraft === true,
       },
     };
     try {
@@ -38,9 +66,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       const view = await response.json();
       if (view !== null && (typeof view.turnId !== 'string' || !Array.isArray(view.tasks) || view.tasks.length > 50 ||
           !['running', 'ended', 'interrupted'].includes(view.status) || !Number.isFinite(view.elapsed))) throw new Error('Invalid snapshot');
-      // A real report also prevents unnecessary draft preparation after a relay restart.
-      // Do not overwrite a marker for a previous cadence: that change still needs a new instruction.
-      if (view && pair.automatic && !saved[marker]) {
+      if (view && pair.automatic && !saved[marker] && !provisional) {
         await chrome.storage.local.set({ [marker]: revision });
         result.preparation.prepared = revision;
       }
@@ -52,4 +78,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     } catch { return { ...result, error: true }; }
   })().then(respond, () => respond({ paired: false, error: true }));
   return true;
+});
+chrome.tabs?.onRemoved?.addListener(tab => {
+  void chrome.storage.session.remove(pendingKey(tab)).catch(() => {});
 });
