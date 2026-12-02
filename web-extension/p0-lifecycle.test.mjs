@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createTurnLifecycle } from './turn-lifecycle.mjs';
+const view = (elapsed, status = 'running', turnId = 'turn-test-123') => ({turnId, status, elapsed, tasks:[{title:'Verify',status:'completed',seconds:2},{title:'Publish',status:'in_progress',seconds:elapsed}],completed:1,hasUnknown:true,percent:null});
+test('host stops but relay remains running: freeze rows, clock and activity', () => {
+  let now=1000; const turn=createTurnLifecycle({clock:()=>now});
+  turn.begin(); turn.receive(view(3),{busy:true});
+  now+=3000; turn.receive(view(6),{busy:false});
+  now+=3000; turn.receive(view(9),{busy:false});
+  const frozen=turn.snapshot('balanced');
+  assert.equal(frozen.status,'interrupted');
+  assert.equal(frozen.completed,1);
+  assert.equal(frozen.tasks[1].status,'in_progress');
+  now+=60000; turn.receive(view(69),{busy:false});
+  assert.deepEqual(turn.snapshot('balanced'),frozen);
+  turn.receive({...view(8,'ended'),tasks:[{title:'Verify',status:'completed'},{title:'Publish',status:'completed'}],completed:2,percent:100},{busy:false});
+  assert.equal(turn.snapshot('balanced').status,'ended');
+  assert.equal(turn.snapshot('balanced').completed,2);
+  turn.receive(view(75),{busy:false});
+  assert.equal(turn.snapshot('balanced').status,'ended');
+});
+test('a stale running snapshot loaded after chat has ended stops after grace',()=>{
+  let now=1000; const turn=createTurnLifecycle({clock:()=>now});
+  turn.receive(view(300),{busy:false});
+  now+=3000; turn.receive(view(303),{busy:false});
+  assert.equal(turn.snapshot('balanced').status,'interrupted');
+  const frozen=turn.snapshot('balanced');
+  now+=20000; turn.receive(view(323),{busy:false});
+  assert.deepEqual(turn.snapshot('balanced'),frozen);
+});
+test('temporary host-control gap does not interrupt an active turn',()=>{
+  let now=1000; const turn=createTurnLifecycle({clock:()=>now});
+  turn.begin();turn.receive(view(1),{busy:true});
+  now+=1000;turn.receive(view(2),{busy:false});
+  now+=1000;turn.receive(view(3),{busy:true});
+  now+=10000;turn.receive(view(13),{busy:true});
+  assert.equal(turn.snapshot('balanced').status,'running');
+  assert.equal(turn.snapshot('balanced').elapsed,13);
+});
+test('disconnection freezes and does not allow stale running reports to restart after host ends',()=>{
+  let now=1000;const turn=createTurnLifecycle({clock:()=>now});
+  turn.begin();turn.receive(view(2),{busy:true});
+  now+=1000;turn.receive(null,{busy:false,error:true});
+  const disconnected=turn.snapshot('balanced');
+  assert.equal(disconnected.status,'unavailable');
+  now+=5000;turn.receive(null,{busy:false,error:true});
+  assert.equal(turn.snapshot('balanced').elapsed,disconnected.elapsed);
+  turn.receive(view(8),{busy:false});
+  assert.equal(turn.snapshot('balanced').status,'interrupted');
+});
+test('new host send retires interrupted rows and ignores late reports',()=>{
+  let now=1000;const turn=createTurnLifecycle({clock:()=>now});
+  turn.begin();turn.receive(view(2),{busy:true});
+  now+=3000;turn.receive(view(5),{busy:false});
+  now+=3000;turn.receive(view(8),{busy:false});
+  assert.equal(turn.snapshot('balanced').status,'interrupted');
+  turn.begin();turn.receive(view(9),{busy:true});
+  assert.equal(turn.snapshot('balanced').tasks.length,0);
+  turn.receive(view(0,'running','next-turn-123'),{busy:true});
+  assert.equal(turn.snapshot('balanced').turnId,'next-turn-123');
+});

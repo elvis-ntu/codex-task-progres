@@ -7,6 +7,19 @@ export function emptyProgress(status, elapsed = 0, id = 'observed') {
 export function createTurnLifecycle({ clock = Date.now, idleGraceMs = 2500 } = {}) {
   let report = null, local = null, hostBusy = false, unavailable = false, epoch = 0;
   const retired = new Set();
+  let idleSince = null, idleReport = null, locallyInterrupted = false, offlineAt = null;
+  function clearIdle() { idleSince = idleReport = null; }
+  // The host lifecycle owns the display; the relay owns verified task data.
+  // Keep the last observed snapshot, never promote unfinished rows to completed.
+  function settleIdle(now) {
+    if (hostBusy || report?.status !== 'running') return false;
+    if (idleSince === null) { idleSince = now; idleReport = report; }
+    if (now - idleSince < idleGraceMs) return false;
+    report = { ...idleReport, status: 'interrupted' };
+    locallyInterrupted = true;
+    clearIdle();
+    return true;
+  }
   function retire(id) {
     if (!id) return;
     retired.add(id);
@@ -14,6 +27,7 @@ export function createTurnLifecycle({ clock = Date.now, idleGraceMs = 2500 } = {
   }
   function reset() {
     report = local = null; hostBusy = unavailable = false; retired.clear(); epoch++;
+    clearIdle(); locallyInterrupted = false; offlineAt = null;
   }
   function begin(source = 'send') {
     const now = clock();
@@ -23,6 +37,7 @@ export function createTurnLifecycle({ clock = Date.now, idleGraceMs = 2500 } = {
     const baselineKnown = Boolean(report || retired.size);
     retire(report?.turnId);
     report = null; unavailable = false;
+    clearIdle(); locallyInterrupted = false; offlineAt = null;
     local = { id: 'observed-' + (++epoch), source, startedAt: now, endedAt: null, seenBusy: false, baselineKnown };
     return true;
   }
@@ -46,6 +61,8 @@ export function createTurnLifecycle({ clock = Date.now, idleGraceMs = 2500 } = {
       changed = true;
     }
     hostBusy = busy;
+    if (busy) clearIdle();
+    else if (settleIdle(now)) changed = true;
     return changed;
   }
   function receive(view, { busy, error = false }) {
@@ -56,16 +73,30 @@ export function createTurnLifecycle({ clock = Date.now, idleGraceMs = 2500 } = {
         view.status !== 'running' && hostBusy) retire(view.turnId);
     // Always check retirement, including after the local timer has stopped.
     if (!error && view && !retired.has(view.turnId)) {
-      if (report && report.turnId !== view.turnId) retire(report.turnId);
-      report = view;
+      if (report?.turnId !== view.turnId) {
+        retire(report?.turnId);
+        clearIdle(); locallyInterrupted = false;
+        report = view;
+      } else if (report.status === 'running' || (locallyInterrupted && view.status !== 'running')) {
+        // A genuine terminal report may arrive late, but a running snapshot
+        // cannot revive a locally interrupted or server-ended turn.
+        report = view;
+        if (view.status !== 'running') locallyInterrupted = false;
+      }
+      if (report.status !== 'running') clearIdle();
+      else settleIdle(clock());
     }
     // An empty relay after a restart is not evidence that the old report is live.
     unavailable = error || Boolean(report && !view);
+    offlineAt = unavailable ? (offlineAt ?? clock()) : null;
   }
   function snapshot(mode) {
-    if (report) return unavailable ? { ...report, status: 'unavailable' } : report;
+    if (report) {
+      const visible = idleReport ?? report;
+      return unavailable ? { ...visible, status: 'unavailable' } : visible;
+    }
     if (!local) return emptyProgress(unavailable ? 'unavailable' : mode === 'eco' ? 'stopped' : 'waiting');
-    const elapsed = Math.max(0, Math.floor(((local.endedAt ?? clock()) - local.startedAt) / 1000));
+    const elapsed = Math.max(0, Math.floor((Math.min(local.endedAt ?? Infinity, offlineAt ?? Infinity, clock()) - local.startedAt) / 1000));
     const status = unavailable ? 'unavailable' : local.endedAt === null ? 'running' : mode === 'eco' ? 'stopped' : 'unreported';
     return emptyProgress(status, elapsed, local.id);
   }
