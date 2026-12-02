@@ -9,7 +9,11 @@ textarea{min-height:72px}button{padding:6px}p{line-height:1.5;margin:8px 0}
 .check{display:flex;align-items:flex-start;gap:8px}.check input{margin-top:3px}
 </style></head>
 <body>
-<h1>Task Progress · 自動連線</h1>
+<h1>Task Progress · 自動連線 v0.3.3</h1>
+<h2>進度面板診斷</h2>
+<p id="health" role="status">檢查中…</p>
+<button id="refresh-health">重新檢查</button>
+<button id="copy-health" disabled>複製診斷結果（不含金鑰）</button>
 <p id="status" role="status"></p>
 <h2>全域設定（只需設定一次）</h2>
 <label class="check"><input id="enabled" type="checkbox" checked>自動配對所有未個別設定的對話</label>
