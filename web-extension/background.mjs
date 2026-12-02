@@ -1,6 +1,6 @@
 import { threadFromUrl, storageKey } from './thread.mjs';
 import { needsRelay, reportingInstruction } from './mode.mjs';
-import { globalKey, preparedKey, resolvePair, preparationRevision } from './pairing.mjs';
+import { globalKey, preparedKey, resolvePair, preparationRevision, shouldPrepareDraft } from './pairing.mjs';
 
 // Only this extension's top-frame content script can request its own conversation.
 // The page never chooses a service URL, seed or arbitrary channel.
@@ -25,7 +25,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       paired: true, mode, binding: revision,
       preparation: {
         instruction: reportingInstruction(mode, pair.channel),
-        revision, auto: pair.prepareDraft, automatic: pair.automatic,
+        revision, auto: false, automatic: pair.automatic,
         prepared: saved[marker] ?? null,
       },
     };
@@ -44,6 +44,10 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
         await chrome.storage.local.set({ [marker]: revision });
         result.preparation.prepared = revision;
       }
+      result.preparation.auto = shouldPrepareDraft({
+        pair, prepared: result.preparation.prepared, hasReport: Boolean(view),
+        busy: message.busy !== false, focused: message.focused === true, empty: message.empty === true,
+      });
       return { ...result, snapshot: view };
     } catch { return { ...result, error: true }; }
   })().then(respond, () => respond({ paired: false, error: true }));
