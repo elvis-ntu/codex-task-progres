@@ -1,83 +1,130 @@
-# Using task progress in Codex and ChatGPT
+# Install Task Progress for Codex
 
-**English** · **[繁體中文](in-conversation.md)**
+[Product overview](../README.md) · English · [繁體中文](in-conversation.md)
 
-The project follows the Claude implementation's milestones, verified counts, and completion semantics. The CLI uses solid bars, while optional inline cards use Candy styling. Timers and rendering do not call the model. Unknown totals remain unknown; never infer percentage from elapsed time.
+Use the CLI footer if you work in a terminal, or the floating Windows panel if you prefer the desktop app. Both read local Codex session information and can show progress without a separate cloud relay.
 
 ## Codex CLI and desktop
 
-Run from a durable checkout. These commands register the plugin for your Codex user across repositories. In desktop plugin settings, the local Codex Task Progress marketplace may also be used.
+| Edition | What you need | Where you see progress |
+| --- | --- | --- |
+| CLI footer (plugin v0.4.0) | Codex CLI 0.171.0+, Node.js 20.12+, Git or a source ZIP | Under the terminal prompt |
+| Windows floating panel | Windows PowerShell 5.1, Node.js 20.12+, local Codex session logs | A separate movable window, optionally following Codex |
+
+Download the [main source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) and extract it to a permanent location, or run:
 
 ```powershell
-codex plugin marketplace add (Get-Location).Path
-codex plugin add task-progress@codex-task-progress
+git clone --branch main https://github.com/elvis-ntu/codex-task-progres.git
+cd codex-task-progres
 ```
 
-- **CLI:** the built-in `/statusline task-progress` shows completed milestones, e.g. Tasks 1/4. Use the custom provider below for timing and counted progress.
-- **Windows desktop:** the optional separate window may follow a selected Codex window, using local logs and reports; it is not native composer integration. The host also offers its native task sidebar.
+### CLI setup
 
-### Custom CLI footer
+![Codex CLI footer](cli-footer.png)
 
-Requires Codex CLI 0.171.0 or later and Node.js 20.12 or later. From the checkout:
+In a regular terminal (not in the Codex chat input), run these PowerShell commands from the permanent checkout:
 
 ```powershell
-codex mcp add task-progress -- node (Join-Path (Get-Location).Path 'statusline.mjs')
+$progressRoot = (Get-Location).Path
+codex plugin marketplace add $progressRoot
+codex plugin add task-progress@codex-task-progress
+codex mcp add task-progress -- node (Join-Path $progressRoot 'statusline.mjs')
 codex features enable tui_extensions_statusline
 ```
 
-Restart Codex. In `/statusline`, choose **Choose a status line provider**, then **Task Progress**. The selection is saved. Alternatively, add the following to the existing `[tui]` table in `$env:CODEX_HOME/config.toml` (default `~/.codex/config.toml`):
+Restart Codex. Enter `/statusline`, choose **Choose a status line provider**, then select **Task Progress**. The provider choice is saved.
 
-```toml
-[tui]
-status_line_provider = { server = "task-progress", tool = "task_progress_statusline" }
+On macOS/Linux with a compatible Codex CLI, the corresponding shell commands are:
+
+```bash
+progress_root="$(pwd)"
+codex plugin marketplace add "$progress_root"
+codex plugin add task-progress@codex-task-progress
+codex mcp add task-progress -- node "$progress_root/statusline.mjs"
+codex features enable tui_extensions_statusline
 ```
 
-If using a custom CODEX_HOME, insert `--env "CODEX_HOME=$env:CODEX_HOME"` before the registration command's separator. The footer reads native plan counts and local reports. Balanced is recommended: use the short user AGENTS.md instruction in [REPORTING.md](../REPORTING.md#english) to reuse the existing plan, or use local `set_tasks` when the native tool is unavailable, without redundant reporter calls. Eco removes extra guidance and Detailed opts into the reporter.
+Use [the reporting setup](../REPORTING.md#english) to enable Balanced reporting across new local conversations by adding guidance to your user `AGENTS.md`. If native `update_plan` is unavailable, the registered local MCP provides `set_tasks`. You do not need a ChatGPT custom cloud plugin or runtime API key for the CLI footer.
 
-Illustrative v0.4.0 provider output (sample values, not a screenshot; actual visible rows depend on the host):
+The timer, reported task counts and supported native statusline fields (model, context, quota, tokens, Git branch when available) share the footer. Codex controls available rows; some task details can be clipped. Optional compact mode: set `CODEX_TASK_PROGRESS_LAYOUT = "compact"` inside the existing `[mcp_servers.task-progress.env]` table in the Codex config. Do not overwrite the rest of the config. To return to the native-only footer, select the default status line provider.
 
-```text
-Working 1m22s · Tasks 1/3 · 47% · ███████╱╱╱╱╱╱╱ · Model high · main · weekly 15% left
-✓ Check input 1/1 12s · 100% · ██████████████
-● Verify 2/5 18s · 40% · ██████╱╱╱╱╱╱╱╱
-○ Review · 0% · ╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+If a custom `CODEX_HOME` is in use, pass the environment setting to the existing MCP registration as described in [combined-statusline details](combined-statusline.md) and make sure the reporter and preview use the same local sessions.
+
+### Windows floating panel
+
+![Windows floating progress window](windows-progress.png)
+
+From the checkout, double-click `Start-Codex-Progress.cmd` or run:
+
+```powershell
+# See a sample before connecting it to real local work.
+.\Start-Codex-Progress.cmd -Demo
+
+# Close the demo and launch the actual watcher.
+.\Start-Codex-Progress.cmd
 ```
 
-Already running the previous provider? Follow the [upgrade steps](combined-statusline.md#upgrade--更新), not the fresh registration instructions above.
+Open Codex and start a multi-step local task. The window follows the most recent active local conversation; use its selector to track a particular conversation. Enable **跟隨視窗** (Follow window) to attach to a selected window, and move the panel to the position you prefer. Toggle **置頂** to keep it on top. The window hides when the followed target is minimized or not active, and remembers spacing; reselect the target after restarting.
 
-The timer starts even before a task plan arrives. Final snapshots stay visible until the next turn; missing end events may initially use the observed stop time and later reconcile with logs. Unknown active totals suppress the overall percentage and bar. The native footer is below the composer, not above it; the host controls available rows and can obscure it in interactive views. From v0.4.0, the provider rebuilds available selected host fields in their configured order, even when idle. The combined leading text contains the overall task progress and host metadata; individual task bars follow and can be clipped by the host's row budget. Set `CODEX_TASK_PROGRESS_LAYOUT = "compact"` in the existing `[mcp_servers.task-progress.env]` table to hide individual task bars while retaining host metadata. See [combined statusline](combined-statusline.md). Reselect the provider if reads time out.
+The panel shows timers, reported progress, task state and an estimated remaining time when enough timed tasks are available. It does not install into the native ChatGPT desktop composer. A cloud-only turn without a corresponding local session log cannot be tracked by this watcher.
+
+## Local browser preview
+
+<img src="composer-preview.en.png" width="360" alt="Local Codex preview showing completed tasks and reported usage">
+
+The local preview tracks a chosen conversation's local events; it is not the Chrome/Edge extension.
+
+```bash
+node composer-preview.mjs YOUR_LOCAL_THREAD_ID
+```
+
+Replace the ID with the desired local Codex thread UUID, then open the printed loopback URL. Select Eco, Balanced or Detailed under the reporting mode control. To apply that selection to future local work, use [the user AGENTS.md instructions](../REPORTING.md#english). Recorded context and quota values update when Codex reports them.
+
+## Update and troubleshoot
+
+If already installed, close Codex, update the **same registered checkout**, run the CLI tests, and restart Codex.
+
+```bash
+git pull --ff-only
+npm run test:cli
+```
+
+Keep the existing provider selection. [Safe upgrade instructions and display limits](combined-statusline.md#upgrade--更新) include steps to locate a Windows registration. Check local modifications before pulling; do not delete a working checkout.
+
+| Symptom | Solution |
+| --- | --- |
+| CLI shows only a native task count | Select the Task Progress provider in `/statusline` and confirm the feature and MCP registration |
+| Timer works, no task list | Load the reporting guidance; use native plan or the local `set_tasks` fallback |
+| Footer text is clipped | Expand the terminal or select compact mode |
+| Floating launcher closes | Check Node.js on PATH; run the demo from a terminal to see the error |
+| Wrong conversation | Choose its thread in the Windows panel; make sure the local session is available |
+| No native plan tool | [CLI fallback guide](cli-fallback.md) |
+
+The local watcher reads `CODEX_HOME/sessions` (default `~/.codex/sessions`). Explicit shell reports live in the local checkout's `.reports/` directory. Keep those records private; do not upload conversation logs.
 
 ## Persistent web panel and Token efficiency
 
-The Chrome/Edge extension v0.2.0 is a separate experimental web solution. Eco shows an observed timer without an MCP relay; Balanced and Detailed use a paired relay and delta reports. See [web setup](web-persistent-progress.en.md) for installation and mode changes, and [Token efficiency](token-efficiency.en.md) for reproducible payload benchmarks and real-model A/B instructions. Real official ChatGPT web UI acceptance is pending. This extension cannot be mounted into the official desktop app; the native CLI footer remains below the prompt.
+For actual ChatGPT in Chrome/Edge, use the separate [v0.3.5 web installation guide](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-persistent-progress.en.md). The main checkout contains the older v0.2.0 extension, not the Windows login manager or global automatic pairing. See [reporting modes and payload benchmark](token-efficiency.en.md).
 
 ## Optional inline Candy cards
 
-An inline card is a snapshot that scrolls with the conversation. Use it only when explicitly requested. To preview, run:
+The optional card is an explicitly requested snapshot inside a conversation, not a persistent footer. To see a local demo:
 
-```powershell
+```bash
 npm ci
 npm run card
 ```
 
-Open `http://127.0.0.1:8787/demo`. The server listens locally by default and exposes Streamable HTTP at `/mcp`. For cloud ChatGPT, use an HTTPS endpoint reachable by ChatGPT or a secure tunnel. The card tool consumes only the supplied snapshot, not local logs. See the [official connection guide](https://developers.openai.com/plugins/deploy/connect-chatgpt).
-
-To register the local snapshot tool in Codex after npm ci:
+Open `http://127.0.0.1:8787/demo`. The server also provides a snapshot MCP at `/mcp`. To register it locally in Codex (PowerShell):
 
 ```powershell
 codex mcp add task-progress-card -- node (Join-Path (Get-Location).Path 'card-server.mjs') --stdio
 ```
 
-Start a new conversation; inline card rendering depends on host support. Package an existing HTTPS MCP endpoint via `python package-plugin.py --mcp-url <HTTPS>/mcp` to create `dist/task-progress-connected.zip`. Where available, use the admin plugin upload interface to install it. This packages a connection, not a hosted service. For a snapshot-card deployment to Sites, `npm run build:site` builds `dist/server/index.js`; configure your own Sites project and its MCP capability. For skills only, `python package-plugin.py` creates `dist/task-progress.zip`.
+Cloud ChatGPT requires a reachable secured HTTPS endpoint or authorized tunnel and account/workspace permission. For custom MCP connection, follow [OpenAI's instructions](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt). The snapshot server advertises `show_task_progress`, not the live panel's `report_task_progress`. If you have an existing HTTPS MCP endpoint and an eligible plugin upload workflow, `python package-plugin.py --mcp-url https://YOUR_HOST/mcp` creates `dist/task-progress-connected.zip`; it packages the connection, not a deployment. `python package-plugin.py` packages the skill only. `npm run build:site` builds the snapshot-card server for a separately configured Sites deployment.
 
-## Try it and verify
+Real in-chat card rendering depends on host support; do not treat a successful local demo as native ChatGPT verification. For an iPhone-oriented live viewer, see the [mobile guide](https://github.com/elvis-ntu/codex-task-progres/blob/codex/iphone-progress/docs/mobile-progress.en.md).
 
-Use a real multi-step request in Balanced or Detailed. Reuse native plan milestones and known verified counts. Report only meaningful changes and finish truthfully. Simple questions and Eco need no additional progress calls. For the persistent web extension, use the instruction generated after pairing rather than repeatedly requesting snapshots.
+## Developer reference
 
-Run `npm test` and `npm run benchmark:progress` from the checkout. See the [web acceptance checklist](web-persistent-progress.en.md) and [real Token A/B guide](token-efficiency.en.md). Host integration and actual model usage are separate from the deterministic payload benchmark.
-
-## CLI fallback / CLI 備援
-
-If `update_plan` is unavailable, use the local MCP `task-progress.set_tasks` tool at verified milestones. Follow the updated [user instruction](../REPORTING.md#english). Do not use `show_task_progress` for the CLI footer.
-
-[CLI recovery and acceptance / 修復及驗收](cli-fallback.md).
+[Combined statusline](combined-statusline.md) · [Platform compatibility research](platform-research.md) · [Reporting protocol](../REPORTING.md) · [Token efficiency](token-efficiency.en.md). Use `npm test` for the branch's tests and `npm run test:cli` for the local provider. Local tests do not consume model calls or establish visual acceptance in every host.
