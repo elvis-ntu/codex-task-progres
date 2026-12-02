@@ -22,7 +22,7 @@ function New-LiveStartInfo {
     $info.UseShellExecute = $false
     $info.CreateNoWindow = $true
     # Do not persist third-party output: it may include sensitive data.
-    foreach ($name in @('CONTROL_PLANE_API_KEY','OPENAI_API_KEY','TUNNEL_ID','MCP_SERVER_URL')) {
+    foreach ($name in @('CONTROL_PLANE_API_KEY','OPENAI_API_KEY','TUNNEL_ID','CONTROL_PLANE_TUNNEL_ID','MCP_SERVER_URL')) {
         $info.EnvironmentVariables.Remove($name)
     }
     if ($Kind -eq 'Relay') {
@@ -33,7 +33,8 @@ function New-LiveStartInfo {
     } else {
         $info.FileName = $Settings.Tunnel
         $info.Arguments = 'run --health.listen-addr 127.0.0.1:8790'
-        $info.EnvironmentVariables['TUNNEL_ID'] = $Settings.TunnelId
+        # Use the official OpenAI tunnel-client configuration variable.
+        $info.EnvironmentVariables['CONTROL_PLANE_TUNNEL_ID'] = $Settings.TunnelId
         $info.EnvironmentVariables['MCP_SERVER_URL'] = 'http://127.0.0.1:8789/mcp'
         $info.EnvironmentVariables['CONTROL_PLANE_API_KEY'] = $ApiKey
     }
@@ -127,11 +128,13 @@ function Test-LiveHttp([string]$Url, [int]$ExpectedStatus) {
     } catch { return $false }
 }
 function Get-LiveStatus {
+    $task = Get-ScheduledTask -TaskName $script:LiveTask -ErrorAction SilentlyContinue
     [pscustomobject]@{
         Relay = Test-LiveHttp 'http://127.0.0.1:8789/progress-state' 401
         TunnelHealth = Test-LiveHttp 'http://127.0.0.1:8790/healthz' 200
+        TunnelReady = Test-LiveHttp 'http://127.0.0.1:8790/readyz' 200
         McpSession = 'Not verified; test in ChatGPT'
-        AutoStart = [bool](Get-ScheduledTask -TaskName $script:LiveTask -ErrorAction SilentlyContinue)
+        AutoStart = ($null -ne $task -and $task.State -ne 'Disabled')
     }
 }
 function Write-LiveLog([string]$Message) {
