@@ -1,3 +1,4 @@
+import { composerTransportError } from './native-diagnostics.mjs';
 import { nativeOrigin, nativeHost, verifyNativeBootstrap } from './native-bootstrap.mjs';
 import { threadFromUrl, storageKey, serverOrigin, channelPattern } from './thread.mjs';
 import { normalizeMode, needsRelay, reportingInstruction } from './mode.mjs';
@@ -164,7 +165,11 @@ async function checkHealth() {
     try {
       const health = await fetch(settings.origin + '/health', {credentials:'omit', redirect:'error', cache:'no-store', signal:AbortSignal.timeout(2500)});
       result.healthHttp = health.status;
-      if (health.ok) result.nativeRelay = (await health.json()).nativeSession === true;
+      if (health.ok) {
+        const body = await health.json();
+        result.nativeRelay = body.nativeSession === true;
+        result.relayVersion = typeof body.version === 'string' && /^[0-9.]+(?:-experimental)?$/.test(body.version) ? body.version : null;
+      }
     } catch { result.health = 'unreachable'; }
   }
   if (pair?.channel && needsRelay(pair.mode)) {
@@ -182,7 +187,17 @@ async function checkHealth() {
   }
   try {
     result.composer = await chrome.tabs.sendMessage(tab.id, { type: 'composer-health' }, { frameId: 0 });
-  } catch { result.composer = { stage: 'content-script-unreachable' }; }
+    if (!result.composer) result.composer = { stage:'content-script-unreachable', transport:'empty-response' };
+  } catch (error) {
+    result.composer = { stage:'content-script-unreachable', transport:composerTransportError(error) };
+  }
+  // An independent worker record can distinguish a failed health ping from
+  // a dead content script. Mark its age; never describe a stale record as live.
+  if (thread && pair?.native && result.composer.stage === 'content-script-unreachable') {
+    try {
+      result.composer.lastPoll = await chrome.runtime.sendMessage({type:'composer-worker-health',thread,tabId:tab.id}) ?? null;
+    } catch (error) { result.composer.workerTransport = composerTransportError(error); }
+  }
   diagnosticResult = result;
   const info = result.composer ?? {};
   const relay = result.relayHttp ? 'Relay HTTP ' + result.relayHttp : result.relay ?? (result.healthHttp ? 'Health HTTP ' + result.healthHttp : result.health ?? '未輪詢');

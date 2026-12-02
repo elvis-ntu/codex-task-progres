@@ -57,3 +57,12 @@ References: https://developers.openai.com/plugins/reference ; https://developers
 此分支為實驗版，不是正式可發布版本。目標是開啟新對話後直接輸入原始需求，不貼配對文字、不修改草稿、不傳遞通道金鑰，且不同對話的進度完全隔離。實驗方案透過 MCP 原生 Session 識別及一次性關聯握手，首次連線可能會出現小型「連接進度面板」狀態提示；不插入任務進度卡。安裝端須一次性設定獨立本機憑證，使用私人 Tunnel，並更新 MCP 工具定義。宿主是否自動載入工具、是否允許 iframe 握手及是否能在生成中即時呈現，均必須實機驗證。
 
 目前 14 項聚焦 Node 測試通過；完整 SDK、真實 ChatGPT 及 Chromium 端對端測試未完成。環境限制不允許瀏覽器開啟本機 fixture，亦無法下載 SDK。不要把這個分支當作已驗收產品，亦不要為掩蓋問題而手動貼入配對文字。
+
+
+## Browser diagnostics (extension v0.4.2)
+
+If the native relay health and authenticated snapshot query both return HTTP 200 but the snapshot is null, do not treat this as a network outage. The conversation may not have claimed its native session. The extension now captures a bounded handshake stage and a last-poll record in the browser's extension session storage. The popup reports the relay version, the direct content-script transport error category, and (if direct messaging fails) a tab- and conversation-scoped worker record with its age. No raw error message, installation key, ticket, reader capability, task name, or prompt is included. Records are removed when the tab closes.
+
+The nativeTrace stage distinguishes no-offer, native-not-ready, route-not-ready, iframe validation failures, claim-pending, claim-rejected (with HTTP status where available), claim-unavailable, accepted, and ack-send-failed. Existing iframe and relay authorization checks are unchanged. An old last-poll record is not proof of current connectivity.
+
+This change improves fault localization, not the experimental host bridge itself. Real ChatGPT end-to-end linking remains unverified. Ten focused Node tests passed, including the actual background handler with mocked browser APIs; the live Edge popup and content-script integration still require acceptance. Update and rebuild only the browser extension, reload the existing installation (do not remove it), and refresh the ChatGPT page. The already-running v0.4.2-experimental relay and native installation credential need no changes.

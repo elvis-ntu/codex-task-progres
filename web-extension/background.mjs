@@ -1,3 +1,4 @@
+import { diagnosticKey, recordNativePoll, readNativePoll } from './native-diagnostics.mjs';
 import { nativeSnapshot } from './native-client.mjs';
 import { threadFromUrl, storageKey } from './thread.mjs';
 import { needsRelay, reportingInstruction } from './mode.mjs';
@@ -7,6 +8,14 @@ import { contextFromUrl, isDraftContext, aliasKey, pendingKey, canAdoptDraft } f
 // Only our top-frame content script can request its own context. Prefer the current
 // tab URL when available, because sender.url can lag during single-page navigation.
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  // Popup recovery path: use the last verified worker poll if the direct
+  // content-script health ping has no receiver. Restrict to our own popup.
+  if (message?.type === 'composer-worker-health') {
+    if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('popup.html') ||
+        !Number.isInteger(message.tabId) || !threadFromUrl('https://chatgpt.com/c/' + message.thread)) return false;
+    readNativePoll(chrome.storage.session, message.tabId, message.thread).then(respond, () => respond(null));
+    return true;
+  }
   if (sender.id !== chrome.runtime.id || sender.frameId !== 0 ||
       !['snapshot', 'prepare', 'draft-prepared', 'claim-draft', 'native-claim'].includes(message?.type)) return false;
   const url = sender.tab?.url ?? sender.url;
@@ -37,7 +46,13 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     const pair = await resolvePair(config, saved[key], context);
     if (!pair) return { paired: false, disabled: saved[key]?.disabled === true,
       reason: !config ? 'global-not-saved' : config.enabled !== true ? 'global-disabled' : 'invalid-binding' };
-    if (pair.native) return nativeSnapshot(pair, message, provisional);
+    if (pair.native) {
+      const result = await nativeSnapshot(pair, message, provisional);
+      if (message.type === 'snapshot' && !provisional && Number.isInteger(tabId)) {
+        try { await recordNativePoll(chrome.storage.session, tabId, thread, message.nativeTrace, result); } catch {}
+      }
+      return result;
+    }
     if (message.type === 'native-claim') return { ok: false };
     // Prepare a fresh opted-in channel locally, before waiting for the relay.
     // Existing conversations still consult the relay before deciding to attach.
@@ -94,4 +109,5 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
 });
 chrome.tabs?.onRemoved?.addListener(tab => {
   void chrome.storage.session.remove(pendingKey(tab)).catch(() => {});
+  void chrome.storage.session.remove(diagnosticKey(tab)).catch(() => {});
 });
