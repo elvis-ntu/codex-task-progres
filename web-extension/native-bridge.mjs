@@ -26,6 +26,23 @@ function trustedPortal(element, event, root, doc) {
   return false;
 }
 
+// Actual host trace: a nested widget in a connector-id sandbox whose outer
+// frame is not a BODY portal and has no assistant ancestor. Do not equate
+// a shared domain suffix with the sender's identity: the complete origin
+// must match the outer frame, with precisely the observed sandbox tokens.
+const connectorOrigin = /^https:\/\/connector-id-[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.web-sandbox\.oaiusercontent\.com$/;
+function connectorFrameStage(element, event, root, doc) {
+  let url;
+  try { url = new URL(element.src); } catch { return null; }
+  if (!connectorOrigin.test(url.origin)) return null;
+  if (url.username || url.password || event.origin !== url.origin) return 'connector-origin-mismatch';
+  if (event.source === root || !doc.body || element.parentElement === doc.body ||
+      element.closest('[data-message-author-role="user"]')) return 'connector-frame-mismatch';
+  const flags = (element.getAttribute('sandbox') ?? '').trim().split(/\s+/).sort();
+  if (flags.join(' ') !== 'allow-forms allow-same-origin allow-scripts') return 'connector-sandbox-mismatch';
+  return 'connector-offer-validated';
+}
+
 export function extractNativeClaim(event, win, doc, observe = () => {}) {
   const data=event.data;
   const reject = reason => { observe(reason); return null; };
@@ -42,9 +59,10 @@ export function extractNativeClaim(event, win, doc, observe = () => {}) {
         if(!element.isConnected)return reject('frame-detached');
         const assistant=Boolean(element.closest('[data-message-author-role="assistant"]'));
         const portal=!assistant && trustedPortal(element,event,frame,doc);
-        if(!assistant&&!portal)return reject('frame-not-assistant');
+        const connector = !assistant && !portal ? connectorFrameStage(element,event,frame,doc) : null;
+        if(!assistant&&!portal&&connector!=='connector-offer-validated')return reject(connector??'frame-not-assistant');
         if(element.closest('[hidden], [aria-hidden="true"]'))return reject('frame-hidden');
-        observe(portal?'portal-offer-validated':'offer-validated');return data.ticket;
+        observe(connector??(portal?'portal-offer-validated':'offer-validated'));return data.ticket;
       }
       if(!frame.parent||frame.parent===frame)return reject('frame-chain-invalid');
       frame=frame.parent;

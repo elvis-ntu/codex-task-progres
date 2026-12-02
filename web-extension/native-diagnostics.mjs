@@ -1,6 +1,6 @@
 // Diagnostic codes are intentionally bounded. Never preserve raw errors, URLs,
 // tickets, reader capabilities, task names, or arbitrary message fields.
-const stages = new Set(['no-offer','native-not-ready','route-not-ready','invalid-ticket','invalid-source','document-hidden','frame-not-found','frame-detached','frame-not-assistant','frame-hidden','frame-chain-invalid','frame-access-error','offer-validated','portal-offer-validated','frame-stale-route','claim-pending','accepted','ack-send-failed','claim-rejected','claim-unavailable']);
+const stages = new Set(['no-offer','native-not-ready','route-not-ready','invalid-ticket','invalid-source','document-hidden','frame-not-found','frame-detached','frame-not-assistant','frame-hidden','frame-chain-invalid','frame-access-error','offer-validated','portal-offer-validated','connector-offer-validated','connector-origin-mismatch','connector-frame-mismatch','connector-sandbox-mismatch','frame-stale-route','claim-pending','accepted','ack-send-failed','claim-rejected','claim-unavailable']);
 export function composerTransportError(error) {
   const message = String(error?.message ?? '').toLowerCase();
   if (message.includes('extension context invalidated')) return 'extension-context-invalidated';
