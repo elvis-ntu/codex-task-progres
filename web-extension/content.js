@@ -15,6 +15,8 @@
   const { contextFromUrl, isNewChatUrl, isDraftContext, instructionEcho } = await import(chrome.runtime.getURL('session-flow.mjs'));
   const { createDock, findComposer, findComposerEditor } = await import(chrome.runtime.getURL('dock.mjs'));
   const { createTurnLifecycle, emptyProgress: empty } = await import(chrome.runtime.getURL('turn-lifecycle.mjs'));
+  const { createNativeClaimGuard } = await import(chrome.runtime.getURL('native-bridge.mjs'));
+  const nativeClaimGuard = createNativeClaimGuard();
   const turn = createTurnLifecycle({ clock: () => Date.now() });
   const language = navigator.language.toLowerCase().startsWith('zh') ? 'zh-TW' : 'en';
   const dock = createDock(document, { language });
@@ -38,6 +40,44 @@
       latestPrep = null;
     }
   });
+  let nativeEnabled = false, claimInFlight = false;
+  let nativeTrace = { stage:'no-offer', offers:0, http:null };
+  function traceNative(stage, http = null) {
+    nativeTrace = { ...nativeTrace, stage, http };
+    diagnostics.nativeTrace = nativeTrace;
+  }
+  // Record only finite diagnostic codes. Do not log a ticket or page content.
+  // Preserve the same fail-closed iframe and conversation checks.
+  window.addEventListener('message', async event => {
+    if (event.data?.type !== 'ctp-native-claim-v1' || claimInFlight) return;
+    if (thread !== contextAt()) return;
+    nativeTrace = { ...nativeTrace, offers:Math.min(10000,nativeTrace.offers+1) };
+    if (!nativeEnabled) { traceNative('native-not-ready'); return; }
+    if (!thread || isDraftContext(thread) || threadFromUrl(location.href) !== thread) {
+      traceNative('route-not-ready'); return;
+    }
+    const ticket = nativeClaimGuard.claim(event, window, document, thread, reason => traceNative(reason));
+    if (!ticket) return;
+    const current = thread, source = event.source;
+    const stillCurrent = () => threadFromUrl(location.href) === current && thread === current;
+    claimInFlight = true;
+    traceNative('claim-pending');
+    try {
+      const result = await chrome.runtime.sendMessage({ type:'native-claim', thread:current, ticket });
+      if (!stillCurrent()) return;
+      if (result?.ok) {
+        diagnostics.nativeClaim = 'accepted';
+        traceNative('accepted', result.http ?? null);
+        try { source.postMessage({type:'ctp-native-ack-v1'}, '*'); }
+        catch { traceNative('ack-send-failed', result.http ?? null); }
+      } else {
+        diagnostics.nativeClaim = result?.http ? 'HTTP ' + result.http : 'not-confirmed';
+        traceNative('claim-rejected', result?.http ?? null);
+      }
+    } catch {
+      if (stillCurrent()) { diagnostics.nativeClaim = 'unavailable'; traceNative('claim-unavailable'); }
+    } finally { claimInFlight = false; }
+  });
   function contextAt() {
     if (isNewChatUrl(location.href) && !draftContext) draftContext = 'draft:' + crypto.randomUUID();
     return contextFromUrl(location.href, draftContext);
@@ -57,7 +97,8 @@
   document.addEventListener('compositionstart', () => { composing = true; }, true);
   document.addEventListener('compositionend', () => { composing = false; }, true);
   const reset = next => {
-    dock.dispose(); thread = next; turn.reset();
+    dock.dispose(); thread = next; turn.reset(); nativeEnabled = false;
+    nativeTrace = { stage:'no-offer', offers:0, http:null };
     binding = mode = localPrepared = null; savedRetired = '';
     latestPrep = pendingSend = attemptedRevision = null;
     if (!isDraftContext(next)) draftContext = null;
@@ -219,6 +260,7 @@
     const current = contextAt();
     try {
       if (document.visibilityState === 'hidden') return;
+      nativeClaimGuard.observeRoute(window, threadFromUrl(location.href));
       if (current !== thread) {
         // A first message can change / into /c/<id>. Retain the provisional
         // channel only when our exact marker is echoed in that sent message.
@@ -268,14 +310,15 @@
       if (mode && turn.observeBusy(before.busy)) { rememberRetired(); dock.update(turn.snapshot(mode)); }
       const requestRevision = turn.revision(), requestEpoch = settingsEpoch;
       const response = await chrome.runtime.sendMessage({
-        type: 'snapshot', thread: current, busy: before.busy, focused: before.focused, empty: before.empty,
+        type: 'snapshot', thread: current, busy: before.busy, focused: before.focused, empty: before.empty, nativeTrace,
       });
       // Navigation may happen while the worker reads another thread.
       // Leave the pending send intact across SPA navigation; the next poll claims or resets it.
       if (contextAt() !== current) return;
       // A new send can race an in-flight read; discard that old read.
       if (requestRevision !== turn.revision() || requestEpoch !== settingsEpoch) return;
-      diagnostics = { stage: 'poll', provisional: isDraftContext(current), paired: response?.paired === true,
+      nativeEnabled = response?.native === true;
+      diagnostics = { stage: 'poll', nativeTrace, native: nativeEnabled, relayHttp: response?.relayHttp ?? null, nativeClaim: diagnostics.nativeClaim ?? null, provisional: isDraftContext(current), paired: response?.paired === true,
         pairingReason: response?.reason ?? null,
         relayError: response?.error === true, mode: response?.mode ?? null,
         reportStatus: response?.snapshot?.status ?? null,

@@ -1,8 +1,9 @@
 # Task Progress｜AI 即時任務進度
 
-> **Web Chat 新版（Native Session 預覽 v0.4.6）**：2026-12-02 已在實際 Edge 新視窗、新對話成功自動配對，不需貼上設定或金鑰。新版包含透明圓角 PNG、Windows 系統匣圖示及中英文 Q&A。若要使用這個模式，請前往[新版專案首頁](https://github.com/elvis-ntu/codex-task-progres/blob/experimental/native-session-pairing/README.zh-TW.md)、[安裝手冊](https://github.com/elvis-ntu/codex-task-progres/blob/experimental/native-session-pairing/docs/web-persistent-progress.md)或[Web Chat Q&A](https://github.com/elvis-ntu/codex-task-progres/blob/experimental/native-session-pairing/docs/web-chat-faq.zh-TW.md)。本 main 分支保留 v0.3.7 舊版 Web Chat 實作；Native Session 仍需多輪及並行對話驗收。
-
 **不必再問 AI「做到哪裡了？」讓進度一直在你眼前。**
+
+**最新版本：Web Chat v0.4.7｜main 統一安裝來源** · [舊版 v0.3.7（歷史版本）](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat Q&A](docs/web-chat-faq.zh-TW.md)
+
 
 [English](README.md) · [安裝與更新](#安裝與更新) · [各平台功能](#各平台安裝設定與功能) · [Token 用量](#token-用量預估) · [隱私安全](#隱私安全與免責聲明)
 
@@ -38,9 +39,9 @@
 
 | 版本 | 包含功能 | 下載 |
 | --- | --- | --- |
-| **統一原始碼（所有平台）** | CLI v0.4.0、Windows 浮動面板及登入自啟管理、Chrome／Edge v0.3.7 | [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [main 分支](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
+| **統一原始碼（所有平台）** | CLI v0.4.0、Windows 浮動面板及登入自啟管理、Chrome／Edge Native Session v0.4.7 預覽版 | [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [main 分支](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
 
-準備 [Node.js](https://nodejs.org/) 20.12 以上；若使用 Git，再安裝 [Git](https://git-scm.com/)。將專案保留在固定目錄，新電腦若要使用三平台預覽版：
+準備 [Node.js](https://nodejs.org/) 20.12 以上；若使用 Git，再安裝 [Git](https://git-scm.com/)。將專案保留在固定目錄，新電腦若要使用三平台版本：
 
 ```powershell
 git clone --branch main https://github.com/elvis-ntu/codex-task-progres.git task-progress
@@ -51,21 +52,23 @@ cd task-progress
 
 ### 已安裝，如何更新？
 
-在原本安裝且沒有未處理本機修改的專案目錄執行：
+在原本安裝且沒有未處理本機修改的專案目錄執行。若先前使用 Native Session 實驗分支，現在可直接切換至 main，無需重新下載或重新配對。先用 `git status --short` 確認本機修改已妥善保留：
 
 ```powershell
 # 安全更新，避免覆蓋本機修改
+git fetch origin
+git switch main
 git pull --ff-only
 
 # 有使用 ChatGPT 網頁版時，重新建置擴充套件
 npm run build:web-extension
 ```
 
-重新啟動 Codex 與 Windows 浮動面板。在 Chrome／Edge 的擴充套件管理頁，重新載入**原本那個**擴充套件，再重新整理 ChatGPT。本次更新包含無主控台啟動器，請再執行一次 `.\Install-AutoStart.cmd` 更新 Windows 登入排程；既有憑證會沿用。後續若只有 Relay 更新，可由系統匣重啟服務。沿用原本專案目錄及擴充套件，可保留既有註冊與一般配對設定。若相依套件有變動，先執行 `npm ci`；更新前確認本機修改已妥善保留。
+重新啟動 Codex 與 Windows 浮動面板。在 Chrome／Edge 的擴充套件管理頁，重新載入**原本那個**擴充套件，再重新整理 ChatGPT。若要更新放大後的 Windows 常駐圖示與啟動器，請在沒有進行中工作時執行 `.\Install-AutoStart.cmd` 更新 Windows 登入排程；既有憑證會沿用。後續若只有 Relay 更新，可由系統匣重啟服務。沿用原本專案目錄及擴充套件，可保留既有註冊與一般配對設定。若相依套件有變動，先執行 `npm ci`；更新前確認本機修改已妥善保留。
 
-ZIP 版本可重新下載 main 的原始碼，更新原本的安裝資料夾，並保留本機設定與回報紀錄。不必為了更新先移除已安裝的擴充套件。
+ZIP 版本可重新下載main 分支的原始碼，更新原本的安裝資料夾，並保留本機設定與回報紀錄。不必為了更新先移除已安裝的擴充套件。
 
-[本機 Codex 完整手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md) · [ChatGPT 網頁完整手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-persistent-progress.md)
+[本機 Codex 完整手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md) · [ChatGPT 網頁完整手冊](docs/web-persistent-progress.md)
 
 ## 各平台安裝設定與功能
 
@@ -111,64 +114,19 @@ codex features enable tui_extensions_statusline
 
 ### 3. ChatGPT Web Chat｜輸入框上方的即時進度
 
-<a href="docs/product/web-progress.zh-TW.png"><img src="docs/product/web-progress.zh-TW.png" alt="v0.3.5 真實 ChatGPT 網頁任務進度：4/4、100%、7m14s" width="920"></a>
+<a href="docs/product/web-progress.zh-TW.png"><img src="docs/product/web-progress.zh-TW.png" alt="既有實機截圖：任務清單與個別進度條" width="920"></a>
 
-*真實 v0.3.5 ChatGPT 工作完成截圖。*
+*既有 v0.3.5 實機畫面。Native Session 新版沿用這個進度面板。*
 
-在 ChatGPT 網頁上，不用捲動對話也能知道 AI 做到哪裡。各列進度條固定對齊，未知精確計數時以金色活動條表示處理中，工作完成後保留最後結果，下一次送出新訊息再重置。擴充套件可保留全域配對設定，並為新對話準備回報指令，但不會替你送出訊息。
+<img src="web-extension/icons/icon-128.png" width="72" alt="透明圓角時鐘與進度條圖示">
 
-**步驟 A — 安裝擴充套件。** 在三平台預覽版專案目錄執行：
+**Native Session（預覽版 v0.4.7）**：一次設定，普通新對話不需貼上配對指令或金鑰。2026-12-02 已在實際 Edge 新視窗、新對話成功連線，看到 3/3 工作項、個別計時及 100% 結束狀態。ChatGPT 仍決定 MCP 是否可用及每輪是否呼叫；多輪及並行對話隔離仍待實機驗收。
 
-```powershell
-npm run build:web-extension
-```
+**安裝與使用：** 先建置並載入擴充套件，使用自己的 Secure MCP Tunnel 安裝 Relay，執行 Enable-NativeSession.cmd，再從 popup 連接本機 Native Session。確認 ChatGPT MCP 提供兩個新版工具。首次設定後直接提出工作需求，若宿主未載入 MCP，必要時用 @ 選取。Eco 可只計時；Native Session 目前支援本機 Balanced。
 
-在 `edge://extensions` 或 `chrome://extensions` 啟用開發人員模式（須符合瀏覽器管理政策），選擇「載入未封裝的擴充功能」，載入產生的 `dist/web-extension` 資料夾。將 Task Progress 固定在工具列並重新整理 ChatGPT。
+**[完整安裝與更新步驟](docs/web-persistent-progress.md) · [Web Chat 常見問題 Q&A](docs/web-chat-faq.zh-TW.md)**
 
-**步驟 B — 選擇只計時或完整回報。** Eco 模式直接選取並儲存全域設定，不需 Relay、Tunnel 或 MCP。Balanced／Detailed 模式則需要即時回報服務、安全的 ChatGPT 連線及自訂 MCP 寫入權限。
-
-Windows 使用者首次需先取得自己的 Tunnel ID、具權限的 Runtime API Key 及官方 Tunnel Client，再在專案目錄執行：
-
-```powershell
-.\Install-AutoStart.cmd
-.\Check-Connection.ps1
-```
-
-安裝器會補齊缺少的相依套件，設定 Windows 登入自啟並管理 Relay 與 Tunnel。檢查 Relay、TunnelHealth、TunnelReady、AutoStart 狀態；本機健康不代表 MCP 工作階段一定有效。詳細步驟見[首次 Tunnel 與 API 設定手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-persistent-progress.md)及 [OpenAI 官方自訂 MCP 指引](https://help.openai.com/zh-hant/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)。
-
-**靜默啟動與連線狀態**
-
-<table>
-<tr><th>背景啟動</th><th>專屬系統匣圖示</th></tr>
-<tr>
-<td align="center" valign="middle"><a href="docs/product/silent-startup.webp"><img src="docs/product/silent-startup.webp" alt="Windows 桌面示意：僅顯示 Task Progress 系統匣圖示" width="295"></a></td>
-<td align="center" valign="middle"><a href="docs/product/tray-states.zh-TW.webp"><img src="docs/product/tray-states.zh-TW.webp" alt="綠點：正常連線，Relay 與 Tunnel 就緒；琥珀點：等待連線，啟動中或連線異常" width="444"></a></td>
-</tr>
-</table>
-
-登入排程採用 GUI 啟動器，設計目標是不跳出主控台視窗。專屬系統匣圖示以綠點表示 Relay 與 Tunnel 就緒，琥珀點表示啟動中、等待或連線異常。按右鍵可使用連線診斷與服務管理。上圖為設計示意，並非 Windows 實機重開機的驗收截圖；狀態點不代表 AI 任務完成比例，也不代表 ChatGPT MCP 工作階段已成功連線。
-
-**步驟 C — 連接 ChatGPT 與配對。** 在有權限的 ChatGPT 工作區新增或選取 Task Progress Live，確認提供 `report_task_progress`。開啟瀏覽器工具列擴充套件，啟用全域自動配對、選擇 Balanced、輸入本機服務根網址 `http://127.0.0.1:8789`，按「儲存全域設定」。新對話可自動準備回報設定，與正常問題一起送出，並確保 MCP 工具可用。
-
-<table>
-<tr><th>全域自動連線與進度診斷</th><th>目前對話與個別設定</th></tr>
-<tr><td align="center" valign="top"><a href="docs/product/web-settings.zh-TW.png"><img src="docs/product/web-settings.zh-TW.png" alt="實際全域設定：Relay HTTP 200、掛載及可見性正常" width="360"></a></td>
-<td align="center" valign="top"><a href="docs/product/web-conversation.zh-TW.png"><img src="docs/product/web-conversation.zh-TW.png" alt="實際對話配對設定，私人配對資訊已遮蔽" width="360"></a></td></tr>
-</table>
-
-*使用者提供的 v0.3.5 實際操作畫面；已遮蔽私人配對資訊。*
-
-Windows 登入自啟管理可在登入後維持服務運作，並提供異常重啟機制；瀏覽器會保存全域設定。一般新對話可在取得對話 ID 前預先準備回報，宿主必要的工具選取仍由使用者確認，不必每次開機重新建立配對。重開機與 Watchdog 完整驗收仍須另外確認。
-
-**[完整網頁版安裝、MCP／API 設定、自動啟動、更新及故障排除 →](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-persistent-progress.md)**
-
-### 新對話免手動貼上與自動停止（v0.3.7）
-
-啟用全域自動配對，勾選「自動準備首次回報設定」及「直接輸入需求，自動附加設定」，儲存一次。之後一般新對話可先於本機準備獨立通道，等到有實際純文字需求時，依輸入、貼上或輸入法完成事件自動附加可見回報設定；不需另送設定訊息。既有授權不會被擅自變更，擴充套件不會代送、攔截送出或替你選取宿主工具。若 MCP 不可用或準備不及，仍以本機計時備援。暫時對話與不支援路徑不適用。
-
-**結束保護：** 宿主停止控制項持續消失達 2.5 秒後，若 Relay 仍回報執行中，面板會鎖定最後確認的快照並顯示已中斷，停止計時及動畫；不會將未完成任務改成完成。遲到的正式結束回報仍可被接受。此判斷依宿主 DOM，真實 Edge／Chrome 第一輪與停止行為仍需實機驗收。
-
-**限制：** 本版免除手動複製貼上，不代表回報設定文字已從對話消失，亦無法保證 ChatGPT 在每個新對話自動載入 MCP。
+Windows 常駐圖示與瀏覽器使用同系列藍色時鐘進度條；v0.4.7 放大圖案、減少留白，保留透明圓角，系統匣綠點表示 Relay 與 Tunnel 就緒，琥珀點表示等待或連線問題。這不是任務完成比例。更新 Windows 圖示需在空閒時重新執行 `.\Install-AutoStart.cmd`，沿用原本有效設定及憑證。
 
 ## Token 用量預估
 
@@ -202,7 +160,7 @@ Windows 登入自啟管理可在登入後維持服務運作，並提供異常重
 
 **免責聲明：** Task Progress 是獨立社群專案，並非 OpenAI 官方產品。使用者須自行管理 ChatGPT／Codex 訂閱、帳號權限、API／Tunnel 使用權及組織政策。自訂 MCP 寫入權限與介面支援依帳號而異。本專案不保證實際帳單或訂閱額度下降、精確剩餘時間、所有宿主相容或服務不中斷。預覽版及自行部署服務請依自身需求與風險使用。
 
-目前 Web Chat v0.3.5 已有實際帳號回報與顯示截圖，但不等同所有版面、重開機、Watchdog、新對話都完成驗收；桌面版也不是官方原生側欄。未宣稱已上架商店或可一鍵完成所有雲端設定。
+2026-12-02 Native Session 已有一次實際新視窗、新對話成功回報；仍不等同所有版面、重開機、Watchdog、多輪及並行對話都完成驗收；桌面版也不是官方原生側欄。未宣稱已上架商店或可一鍵完成所有雲端設定。
 
 ## 其他
 

@@ -1,0 +1,118 @@
+# ChatGPT Web Chat — Frequently asked questions
+
+[Product overview](../README.md) · [繁體中文](web-chat-faq.zh-TW.md) · [Complete installation](web-persistent-progress.en.md)
+
+**Applies to:** Windows + Chrome/Edge, Native Session preview extension v0.4.7, relay v0.4.2-experimental. For the previous pairing workflow, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
+
+## One-time setup, everyday use
+
+### Q: Must I paste setup instructions or a channel key into every new chat?
+
+No. After one-time Native Session installation and permission setup, make an ordinary request. When the loaded Task Progress Live MCP reports milestones, the relay creates a session; the browser claims the connection offer and reads that conversation's task data. No setup text or credential needs to be pasted into the chat.
+
+Follow the [installation guide](web-persistent-progress.en.md) to configure your own Windows relay, Secure MCP Tunnel, custom MCP app and local Native Session. Native Session currently supports local Balanced mode only; Eco is timer-only and Detailed uses the legacy reporting workflow.
+
+### Q: Must I select Task Progress Live with @ every time?
+
+A real Edge test on December 2, 2026 successfully paired a fresh conversation in a new window without pasting a key or setup text. Three task rows, elapsed times and 100% completion appeared.
+
+However, ChatGPT and workspace policy control app availability and whether a model invokes an MCP tool in a turn. If a complex request shows only the timer, check that Task Progress Live is available and use @ to select it when required. The extension does not select apps, submit messages or inject hidden prompts. Automatic reporting on every chat, turn or account is not guaranteed.
+
+### Q: How can I test it?
+
+Start a regular new chat and ask to test task progress, or request three verifiable steps and ask the AI to carry them out. Look for `Task Progress link v2: connected`, milestone rows, actual updates and a terminal result. Simple answers in Balanced mode do not need additional reports.
+
+**Observed acceptance, December 2, 2026:** a real new window and new conversation showed three completed rows, individual durations and `Turn ended · 3/3 tasks complete · 100%` (11 seconds on the panel). This is one end-to-end success, not proof of all subsequent turns, parallel chats, browser versions or reboot scenarios.
+
+## Understand the panel
+
+| Display | Meaning |
+| --- | --- |
+| Working, timer and moving bar only | Host activity observed, but no current MCP task data; percentage unknown |
+| Task row with a green check | Completion has been reported |
+| Amber activity bar, — | In progress without a verified total; no invented percentage |
+| 50% tasks | Half the task rows completed, not half the time or workload |
+| Turn ended | Terminal report received; unfinished rows should remain unfinished |
+| Interrupted | Reported or locally observed interruption, not fabricated completion |
+| Paired · waiting for MCP report | Local setup exists, but no current report has been obtained |
+| No progress report | No usable report for this turn |
+| Connection lost · last report | No usable live snapshot (request failure or missing snapshot); retained data is not current progress |
+
+### Q: Why do I see only Working and no task rows?
+
+Distinguish tool invocation, handshake and task retrieval. Image generation or other tool-only work may not issue a new MCP report; simple questions may legitimately omit it. An MCP response of OK is not proof that the browser received the data. Check the connection indicator and panel diagnostics.
+
+### Q: Why does the next request still show the previous 100%?
+
+That is stale data, not completion of the current request. v0.4.5 fixes one reproduced lifecycle defect where a terminal report received while the host was idle left a local observation open. After a newly observed send/host turn, old tasks should be retired; an unreported turn should show only activity. If the issue recurs, capture both turns and sanitized diagnostics. Real multi-turn acceptance remains necessary.
+
+## Troubleshoot a connection
+
+### Q: The relay is healthy. Why is there no panel data?
+
+Open the extension popup from the active ChatGPT conversation, select **Refresh diagnostics**, then **Copy diagnostics (no keys)**. Do not diagnose a conversation from the extensions management or DevTools tab.
+
+| Diagnostic | Action |
+| --- | --- |
+| `healthHttp: 200`, `nativeRelay: true` | Local relay reachable with Native Session enabled; not proof of a cloud connection |
+| `native: false` | Native browser setup is not enabled; follow one-time local connection instructions |
+| `native: true`, `nativeRelay: true`, `report: null` | Setup exists, no snapshot; check MCP invocation and handshake |
+| `content-script-unreachable`, `no-message-receiver` | Use the right ChatGPT tab; reload the existing extension, refresh the page and check site access |
+| `frame-not-assistant` or `connector-*-mismatch` | Source validation rejected the offer; update the compatibility build and report diagnostics, do not disable validation |
+| `frame-stale-route` | Retained iframe rejected after navigation; refresh the current conversation |
+| `claim-rejected`, HTTP 401/403 | Inspect local authorization and setup without revealing credentials |
+| `accepted` with a snapshot but no rows | Inspect current tab, panel task count and turn status |
+| No `healthHttp` response | Inspect Windows relay and tunnel first |
+
+### Q: Why does the connection indicator stay on waiting for browser?
+
+`result received (metadata); waiting for browser` means the widget obtained the offer but browser acknowledgment is missing. v0.4.4 fixed source validation for the observed nested Edge Connector Sandbox. Check that the extension is current, refresh ChatGPT and inspect `nativeTrace.stage`. If an old widget says `Connecting Task Progress...`, check the relay version too. Never remove origin or conversation isolation checks to make the handshake pass.
+
+### Q: How do I verify local relay health?
+
+In the existing installation directory, run PowerShell:
+
+```powershell
+.\Check-Connection.ps1
+Invoke-RestMethod http://127.0.0.1:8789/health -TimeoutSec 3 | Format-List
+```
+
+Expect `ok: True`, `version: 0.4.2-experimental`, `nativeSession: True`. Scheduled startup is asynchronous; recheck health after starting the service rather than reinstalling after the first failed request.
+
+### Q: Is an inactive extension service worker an error?
+
+Not necessarily. Manifest V3 workers suspend when idle. Use the popup diagnostics first. For advanced debugging, open the service worker console from edge://extensions/ or chrome://extensions/. The ChatGPT page console is a different context and cannot directly call extension-only chrome.tabs APIs.
+
+## Updating, security and support
+
+### Q: How do I update? Why are the versions different?
+
+In the existing checkout, preserve any local edits first. The preview branch has been merged into main:
+
+```powershell
+git status --short
+git fetch origin
+git switch main
+git pull --ff-only
+npm run build:web-extension
+```
+
+The branch should be `main`. Reload the same installed extension, verify v0.4.7, and refresh ChatGPT. Relay remains v0.4.2-experimental: the components have independent version numbers. Do not remove the extension, change its loaded directory or re-enter credentials for a routine update.
+
+To refresh the Windows tray and launcher icons, run `.\Install-AutoStart.cmd` when no work is in progress. Existing valid settings and credentials are retained. Restarting the relay clears in-memory bindings and snapshots; the next reported task must link again. Extension-only upgrades do not normally need a relay restart.
+
+### Q: What do the new icons mean?
+
+The blue clock and progress bar identify Task Progress. v0.4.7 reduces transparent padding and enlarges the artwork for both the browser toolbar and Windows tray. Windows and the browser still control the actual icon slot size. The browser uses transparent rounded PNGs; Windows uses matching multi-resolution ICOs. Green means local relay and tunnel ready; amber means starting, waiting or a connection problem. The dot is not the AI's task completion rate or proof of an MCP handshake.
+
+### Q: Does it use extra tokens or send my credentials to the maintainer?
+
+Local timing, drawing and polling do not invoke an AI. Balanced milestone reports add tool usage. Actual tokens depend on model and task; JSON byte estimates are not billing measurements. [Reporting benchmark](token-efficiency.en.md).
+
+The local installation credential is protected by Windows DPAPI and passed to the authorized extension through Native Messaging. You control your own Tunnel runtime key. Never share keys, tickets or sensitive logs in chats or issues. Reported task names travel through your own relay, whose snapshots are temporary.
+
+### Q: What still needs verification?
+
+A fresh conversation has succeeded in one real Edge environment. Consecutive turns, parallel-chat isolation, cancellation, image generation with no MCP report, relay restart, Chrome and different accounts still need real acceptance. Native Session is a preview, not a documented OpenAI cross-host pairing guarantee.
+
+For issues, include extension and relay versions, new or subsequent turn, connection indicator, panel screenshot and sanitized diagnostics. Redact sensitive task names. [GitHub Issues](https://github.com/elvis-ntu/codex-task-progres/issues).

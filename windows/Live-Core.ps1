@@ -15,14 +15,24 @@ function Get-LiveSettings {
 function Get-LiveKey {
     Get-LivePlaintext (ConvertTo-SecureString (Get-Content -LiteralPath (Join-Path $script:LiveHome 'runtime.dpapi') -Raw).Trim())
 }
+# Native key is separate from the OpenAI tunnel credential and is DPAPI-protected.
+function Get-LiveNativeKey {
+    Add-Type -AssemblyName System.Security
+    $cipher = [Convert]::FromBase64String([IO.File]::ReadAllText((Join-Path $script:LiveHome 'native.dpapi')).Trim())
+    $bytes = [Security.Cryptography.ProtectedData]::Unprotect($cipher, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
+    try {
+        if ($bytes.Length -ne 32) { throw 'Invalid native installation key.' }
+        return [BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
+    } finally { [Array]::Clear($bytes, 0, $bytes.Length) }
+}
 function New-LiveStartInfo {
-    param([ValidateSet('Relay','Tunnel')][string]$Kind, $Settings, [string]$ApiKey)
+    param([ValidateSet('Relay','Tunnel')][string]$Kind, $Settings, [string]$ApiKey, [string]$NativeKey)
     $info = New-Object Diagnostics.ProcessStartInfo
     $info.WorkingDirectory = $Settings.Root
     $info.UseShellExecute = $false
     $info.CreateNoWindow = $true
     # Do not persist third-party output: it may include sensitive data.
-    foreach ($name in @('CONTROL_PLANE_API_KEY','OPENAI_API_KEY','TUNNEL_ID','CONTROL_PLANE_TUNNEL_ID','MCP_SERVER_URL')) {
+    foreach ($name in @('CONTROL_PLANE_API_KEY','OPENAI_API_KEY','TUNNEL_ID','CONTROL_PLANE_TUNNEL_ID','MCP_SERVER_URL','CTP_NATIVE_INSTALL_KEY')) {
         $info.EnvironmentVariables.Remove($name)
     }
     if ($Kind -eq 'Relay') {
@@ -30,6 +40,10 @@ function New-LiveStartInfo {
         $info.Arguments = 'live-server.mjs'
         $info.EnvironmentVariables['HOST'] = '127.0.0.1'
         $info.EnvironmentVariables['PORT'] = '8789'
+        if ($Settings.NativeSession -eq $true) {
+            if ($NativeKey -cnotmatch '^[0-9a-f]{64}$') { throw 'Native installation key missing or invalid.' }
+            $info.EnvironmentVariables['CTP_NATIVE_INSTALL_KEY'] = $NativeKey
+        }
     } else {
         $info.FileName = $Settings.Tunnel
         $info.Arguments = 'run --health.listen-addr 127.0.0.1:8790'

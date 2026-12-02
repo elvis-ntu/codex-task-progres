@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { createProgressStore } from '../live-state.mjs';
+import { createNativeSessionRouter } from '../native-session.mjs';
+import { handleNativeRequest } from '../native-http.mjs';
+import { nativeSnapshot } from './native-client.mjs';
+import { createTurnLifecycle } from './turn-lifecycle.mjs';
+
+test('one native binding supports consecutive reported turns with an unreported turn between them', async t => {
+  let now=1000;
+  const clock=()=>now;
+  const router=createNativeSessionRouter({store:createProgressStore({clock}),clock});
+  const session={'openai/subject':'test-subject','openai/session':'test-conversation'};
+  const key='a'.repeat(64), channel='b'.repeat(64);
+  const server=createServer(async(req,res)=>{if(!await handleNativeRequest(req,res,router,key))res.writeHead(404).end();});
+  server.listen(0,'127.0.0.1');await once(server,'listening');
+  t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));
+  const pair={mode:'balanced',channel,installKey:key,origin:'http://127.0.0.1:'+server.address().port};
+  const request=(url,options)=>fetch(url,{...options,headers:{...options.headers,Origin:'chrome-extension://'+'a'.repeat(32)}});
+  const turn=createTurnLifecycle({clock});
+  const poll=async busy=>{const result=await nativeSnapshot(pair,{type:'snapshot'},false,request);assert.equal(result.relayHttp,200);turn.receive(result.snapshot,{busy});return turn.snapshot('balanced');};
+  const first={turnId:'turn-first-123',sequence:0,status:'running',tasks:[{title:'First',status:'in_progress'}]};
+  const second={turnId:'turn-second-123',sequence:0,status:'running',tasks:[{title:'Second',status:'in_progress',count:{done:1,total:2}}]};
+  assert.equal(router.report(session,first).linked,false);
+  assert.equal((await nativeSnapshot(pair,{type:'native-claim',ticket:router.issue(session)},false,request)).ok,true);
+  turn.begin();
+  assert.equal((await poll(false)).tasks[0].title,'First');
+  now+=172000;
+  assert.equal(router.report(session,{...first,sequence:1,status:'ended',tasks:[{title:'First',status:'completed'}]}).linked,true);
+  assert.equal((await poll(false)).percent,100);
+  // Simulate a missed send event and an intervening turn without an MCP call.
+  now+=1000;
+  let view=await poll(true);
+  assert.equal(view.status,'running');assert.equal(view.tasks.length,0);assert.equal(view.percent,null);
+  now+=4000;
+  view=await poll(false);assert.equal(view.status,'unreported');assert.equal(view.elapsed,4);
+  now+=1000;
+  turn.begin();
+  assert.equal(router.report(session,second).linked,true);
+  view=await poll(true);assert.equal(view.turnId,second.turnId);assert.equal(view.tasks[0].title,'Second');assert.equal(view.percent,50);
+  now+=2000;
+  assert.equal(router.report(session,{...second,sequence:1,status:'ended',tasks:[{title:'Second',status:'completed',count:{done:2,total:2}}]}).linked,true);
+  view=await poll(false);assert.equal(view.status,'ended');assert.equal(view.percent,100);
+  assert.equal(router.issue(session),null);
+  assert.throws(()=>router.report(session,{...first,sequence:2}),/Turn retired/);
+});

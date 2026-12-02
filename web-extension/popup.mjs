@@ -1,3 +1,5 @@
+import { composerTransportError } from './native-diagnostics.mjs';
+import { nativeOrigin, nativeHost, verifyNativeBootstrap } from './native-bootstrap.mjs';
 import { threadFromUrl, storageKey, serverOrigin, channelPattern } from './thread.mjs';
 import { normalizeMode, needsRelay, reportingInstruction } from './mode.mjs';
 import { globalKey, makeGlobalSettings, resolvePair } from './pairing.mjs';
@@ -14,6 +16,9 @@ let settings = values[globalKey], saved = key ? values[key] : null;
 let pair;
 const status = byId('status'), mode = byId('mode'), origin = byId('origin');
 const enabled = byId('enabled'), prepare = byId('prepare'), attach = byId('attach'), instruction = byId('instruction');
+const native = byId('native'), nativeKey = byId('native-key');
+native.checked = settings?.nativeSession === true;
+if (settings?.installKey) nativeKey.placeholder = '已設定（留白保留）';
 mode.value = normalizeMode(settings?.mode ?? saved?.mode);
 origin.value = settings?.origin ?? saved?.origin ?? 'http://127.0.0.1:8789';
 enabled.checked = settings?.enabled === true;
@@ -23,31 +28,36 @@ attach.checked = settings ? settings.attachDraft === true : true;
 if (!settings) status.textContent = '全域設定尚未儲存，請完成一次設定。';
 function syncMode() {
   origin.disabled = !needsRelay(mode.value);
-  prepare.disabled = !enabled.checked || !needsRelay(mode.value);
+  native.disabled = !enabled.checked || mode.value !== 'balanced';
+  nativeKey.disabled = native.disabled || !native.checked;
+  prepare.disabled = !enabled.checked || !needsRelay(mode.value) || (!native.disabled && native.checked);
   attach.disabled = prepare.disabled || !prepare.checked;
 }
 mode.addEventListener('change', syncMode);
 enabled.addEventListener('change', syncMode);
 prepare.addEventListener('change', syncMode);
+native.addEventListener('change', syncMode);
 syncMode();
 
 async function render() {
-  pair = await resolvePair(settings, saved, context);
+  pair = await resolvePair(settings, saved, settings?.nativeSession ? thread : context);
   const msg = !thread ? (isNewChatUrl(tab?.url) && settings?.enabled === true
       ? '新對話：全域設定已啟用，可預先準備回報與計時。' : '目前尚未建立對話；請確認全域設定已儲存。')
     : saved?.disabled ? '已個別停用。'
+    : pair?.native ? 'Native Session · 等待自動握手'
     : pair?.automatic ? '自動配對 · ' + pair.mode
     : pair ? '保留既有個別設定 · ' + pair.mode
     : '尚未啟用，請儲存全域設定。';
   byId('thread-status').textContent = msg;
-  instruction.value = pair ? reportingInstruction(pair.mode, pair.channel)
+  instruction.value = pair?.native ? '' : pair ? reportingInstruction(pair.mode, pair.channel)
     : saved?.disabled ? reportingInstruction('eco') : '';
   byId('copy').disabled = !instruction.value;
   for (const id of ['use-global', 'save-thread', 'unlink']) byId(id).disabled = !thread;
 }
 function requestedSettings() {
   return makeGlobalSettings(settings, { enabled: enabled.checked, mode: mode.value,
-    origin: origin.value.trim(), prepareDraft: prepare.checked, attachDraft: prepare.checked && attach.checked });
+    origin: origin.value.trim(), prepareDraft: prepare.checked, attachDraft: prepare.checked && attach.checked,
+    nativeSession: native.checked && mode.value === 'balanced', installKey: nativeKey.value.trim() });
 }
 async function grant(config) {
   if (!needsRelay(config.mode)) return true;
@@ -60,9 +70,46 @@ byId('save-global').addEventListener('click', async () => {
     if (next.enabled && !await grant(next)) { status.textContent = '未授權進度服務連線。'; return; }
     await chrome.storage.local.set({ [globalKey]: next });
     settings = next;
+    nativeKey.value = '';
+    if (next.installKey) nativeKey.placeholder = '已設定（留白保留）';
     await render();
     status.textContent = next.enabled ? '已儲存全域自動配對設定。' : '已關閉全域自動配對；個別設定仍保留。';
   } catch { status.textContent = '設定失敗，請確認網址與擴充套件權限。'; }
+});
+// Only the settings page may contact the registered native host. The key
+// never enters a prompt, a page message, a diagnostic report or the clipboard.
+byId('copy-extension-id').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(chrome.runtime.id); status.textContent = '已複製擴充套件 ID（不是金鑰）。'; }
+  catch { status.textContent = '請從瀏覽器擴充套件管理頁複製 ID。'; }
+});
+byId('connect-local').addEventListener('click', async () => {
+  const button = byId('connect-local');
+  button.disabled = true;
+  try {
+    const allowed = await chrome.permissions.request({
+      permissions:['nativeMessaging'], origins:['http://127.0.0.1/*'],
+    });
+    if (!allowed) { status.textContent = '未授權本機連線。'; return; }
+    const reply = await chrome.runtime.sendNativeMessage(nativeHost, {type:'get-native-install-key'});
+    const installKey = await verifyNativeBootstrap(reply);
+    const next = makeGlobalSettings(settings, {enabled:true, mode:'balanced', origin:nativeOrigin,
+      prepareDraft:false, attachDraft:false, nativeSession:true, installKey});
+    await chrome.storage.local.set({[globalKey]:next});
+    settings = next;
+    enabled.checked = true; mode.value = 'balanced'; origin.value = nativeOrigin;
+    prepare.checked = attach.checked = false; native.checked = true;
+    nativeKey.value = ''; nativeKey.placeholder = '已設定（留白保留）';
+    syncMode(); await render();
+    status.textContent = '本機 Native Session 已驗證並儲存。請確認 ChatGPT 已更新 MCP 工具定義。';
+    void checkHealth();
+  } catch (error) {
+    const messages = {
+      'native-host-not-configured':'本機安裝尚未完成，請先執行 Enable-NativeSession.cmd。',
+      'native-relay-not-enabled':'Relay 尚未啟用 Native Session，請檢查背景服務。',
+      'native-relay-auth-failed':'本機 Relay 憑證驗證失敗，設定未儲存。',
+    };
+    status.textContent = messages[error?.message] ?? '無法連接本機安裝程式或 Relay。請檢查安裝及擴充套件 ID。';
+  } finally { button.disabled = false; }
 });
 byId('use-global').addEventListener('click', async () => {
   if (!key) return;
@@ -81,7 +128,7 @@ byId('save-thread').addEventListener('click', async () => {
     const explicit = { mode: next.mode };
     if (needsRelay(next.mode)) {
       explicit.origin = next.origin;
-      explicit.channel = pair?.origin === next.origin && channelPattern.test(pair.channel ?? '')
+      explicit.channel = !pair?.native && pair?.origin === next.origin && channelPattern.test(pair.channel ?? '')
         ? pair.channel : Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, '0')).join('');
     }
     await chrome.storage.local.set({ [key]: explicit });
@@ -112,11 +159,23 @@ async function checkHealth() {
   const result = { version: chrome.runtime.getManifest().version, paired: Boolean(pair), mode: pair?.mode ?? null,
     globalSaved: Boolean(settings), globalEnabled: settings?.enabled === true,
     globalPrepareDraft: settings?.prepareDraft === true, globalAttachDraft: settings?.attachDraft === true,
-    explicitOverride: Boolean(saved) };
+    explicitOverride: Boolean(saved), native: settings?.nativeSession === true };
+  // Check relay liveness even before ChatGPT assigns a conversation ID.
+  if (settings?.enabled && needsRelay(settings.mode)) {
+    try {
+      const health = await fetch(settings.origin + '/health', {credentials:'omit', redirect:'error', cache:'no-store', signal:AbortSignal.timeout(2500)});
+      result.healthHttp = health.status;
+      if (health.ok) {
+        const body = await health.json();
+        result.nativeRelay = body.nativeSession === true;
+        result.relayVersion = typeof body.version === 'string' && /^[0-9.]+(?:-experimental)?$/.test(body.version) ? body.version : null;
+      }
+    } catch { result.health = 'unreachable'; }
+  }
   if (pair?.channel && needsRelay(pair.mode)) {
     try {
-      const response = await fetch(pair.origin + '/progress-state', {
-        headers: { Authorization: 'Bearer ' + pair.channel }, credentials: 'omit',
+      const response = await fetch(pair.origin + (pair.native ? '/native-progress-state' : '/progress-state'), {
+        headers: { Authorization: 'Bearer ' + pair.channel, ...(pair.native ? {'X-Task-Progress-Install-Key':pair.installKey} : {}) }, credentials: 'omit',
         redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(2500),
       });
       result.relayHttp = response.status;
@@ -128,10 +187,20 @@ async function checkHealth() {
   }
   try {
     result.composer = await chrome.tabs.sendMessage(tab.id, { type: 'composer-health' }, { frameId: 0 });
-  } catch { result.composer = { stage: 'content-script-unreachable' }; }
+    if (!result.composer) result.composer = { stage:'content-script-unreachable', transport:'empty-response' };
+  } catch (error) {
+    result.composer = { stage:'content-script-unreachable', transport:composerTransportError(error) };
+  }
+  // An independent worker record can distinguish a failed health ping from
+  // a dead content script. Mark its age; never describe a stale record as live.
+  if (thread && pair?.native && result.composer.stage === 'content-script-unreachable') {
+    try {
+      result.composer.lastPoll = await chrome.runtime.sendMessage({type:'composer-worker-health',thread,tabId:tab.id}) ?? null;
+    } catch (error) { result.composer.workerTransport = composerTransportError(error); }
+  }
   diagnosticResult = result;
   const info = result.composer ?? {};
-  const relay = result.relayHttp ? 'Relay HTTP ' + result.relayHttp : result.relay ?? '未輪詢';
+  const relay = result.relayHttp ? 'Relay HTTP ' + result.relayHttp : result.relay ?? (result.healthHttp ? 'Health HTTP ' + result.healthHttp : result.health ?? '未輪詢');
   const count = result.report ? String(result.report.completed) + '/' + String(result.report.tasks) + ' · ' + String(result.report.percent ?? '—') + '%' : '無快照';
   health.textContent = (result.globalSaved ? (result.globalEnabled ? '全域已啟用' : '全域已關閉') : '全域未儲存') + ' | ' + relay + ' | ' + count + ' | Composer: ' + (info.kind ?? info.stage ?? 'unknown') +
     ' | mounted: ' + String(info.mounted ?? false) + ' | visible: ' + String(info.visible ?? false);

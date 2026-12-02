@@ -13,11 +13,15 @@ This page is for maintainers. Users should start with the installation guide.
 - `web-extension/dock.mjs`: finds a safe composer container (including an ID-less semantic ProseMirror editor), mounts in the normal layout flow, and remounts after host changes. If uncertain, it does not insert an overlay.
 - `web-extension/turn-lifecycle.mjs`: observes recognized sends and busy controls, retires stale snapshots, and resets local observation. An unobserved very short turn may end after a grace period rather than yield exact model timing.
 - `composer-progress.mjs` / CSS: preserves row identity and aligned columns. An unknown active total uses an indeterminate track; when totals are unavailable, the aggregate is labeled as completed-task ratio, not workload percentage. A disconnected or finished turn stops activity animation.
-- Windows installer / supervisor: current-user scheduled task targeting a compiled GUI-subsystem launcher, encrypted DPAPI runtime credential, owned child processes, bounded retry delays (5–120 s), and separate liveness/readiness checks. Custom 16/32px progress icons show readiness (green) or waiting (amber); the launcher creates its PowerShell child with CreateNoWindow and retains job ownership. The tray cannot authenticate a ChatGPT MCP session. The runtime key is passed only to the Tunnel child.
+- Windows installer / supervisor: current-user scheduled task targeting a compiled GUI-subsystem launcher, encrypted DPAPI runtime credential, owned child processes, bounded retry delays (5–120 s), and separate liveness/readiness checks. Custom 16/24/32/48/64px ICO progress icons show readiness (green) or waiting (amber); the launcher creates its PowerShell child with CreateNoWindow and retains job ownership. The tray cannot authenticate a ChatGPT MCP session. The runtime key is passed only to the Tunnel child.
 
 Treat writer channels as private. Do not publish raw task labels or credentials. The development relay is not a production multi-tenant service; do not expose it unprotected.
 
-### New conversations: automatic setup and idle protection (v0.3.7)
+### Native Session (v0.4.7 on main; preview feature)
+
+Local Balanced mode can omit a channel key and use Native Messaging credentials, relay-issued claim tickets and validated connector iframe handshakes. One real Edge new-window/new-chat success on December 2, 2026 displayed task rows and 100% completion. Multi-turn, concurrent-chat isolation and other hosts still require acceptance. See [design and limits](native-session-pairing.md) and [FAQ](web-chat-faq.en.md).
+
+### Legacy mode: automatic setup and idle protection (v0.3.7, historical design)
 
 Enable global auto-pairing, automatic preparation, and opt in to visible attachment while typing; save once. A regular new chat prepares an isolated channel locally, then attaches the visible setup to actual plain-text input on typing, paste or IME completion. No separate setup message is required. Existing consent is preserved; the extension never submits, intercepts sends, or selects the host tool. The local timer remains the fallback if the tool is unavailable or preparation is too late. Temporary chats and unsupported routes are excluded.
 
@@ -29,6 +33,10 @@ Enable global auto-pairing, automatic preparation, and opt in to visible attachm
 
 | Version | Change |
 | --- | --- |
+| 0.4.7 | Native Session preview merged into main, larger browser/tray icons, bilingual docs; two focused icon/build tests passed |
+| 0.4.6 | Unified transparent rounded icons and bilingual installation/FAQ |
+| 0.4.5 | Retire stale local turn observations after terminal reports |
+| 0.4.4 | Support the observed nested Connector Sandbox source |
 | 0.3.7 | Local preflight, input-driven attachment and idle protection; 12 focused regression tests passed, real-browser acceptance pending |
 | 0.3.6 | Provisional new-chat binding, confirmed send marker, opt-in visible draft attachment and explicit global diagnostics; real-browser acceptance pending |
 | 0.3.5 | Always-visible running tracks, fixed metric columns, meaningful fallback aggregate, responsive narrow layout, preserved animations |
@@ -48,7 +56,9 @@ npm run build:web-extension
 ```
 Optional local browser fixture: install Python Playwright and Chromium, then run `python composer-render.browser.py`; set `COMPOSER_TEST_CHROME` if using an existing executable. For the local Codex preview with Node Playwright, run `node composer-progress.browser.mjs`. Windows tests: `powershell.exe -NoProfile -File windows/Test-Live.ps1` in the installed checkout.
 
-Recorded evidence: v0.3.3 displayed an actual completed three-task MCP turn in one user's ChatGPT web account. v0.3.4 focused lifecycle and mounting tests were exercised with synthetic hosts; the full integration test upload failed, so the repository does not contain that complete fixture. v0.3.5 local Chromium rendering checks passed 14/14 and focused Node regression checks passed 19/19. These are earlier recorded results, not a fresh full-suite result for the current documentation commit. Physical Windows reboot, watchdog recovery, new conversation behavior and v0.3.5 actual Edge UI still require acceptance.
+Current acceptance: the December 2, 2026 real Edge new-window/new-conversation screenshot shows connected, 3/3 completed tasks, 100% and individual durations. v0.4.7 icon/build tests passed 2/2; the full suite and new icon rendering in a real host were not rerun.
+
+Historical evidence: v0.3.3 displayed an actual completed three-task MCP turn in one user's ChatGPT web account. v0.3.4 focused lifecycle and mounting tests were exercised with synthetic hosts; the full integration test upload failed, so the repository does not contain that complete fixture. v0.3.5 local Chromium rendering checks passed 14/14 and focused Node regression checks passed 19/19. These are earlier recorded results, not a fresh full-suite result for the current documentation commit. Physical Windows reboot, watchdog recovery, new conversation behavior and v0.3.5 actual Edge UI still require acceptance.
 
 ## Acceptance checklist
 

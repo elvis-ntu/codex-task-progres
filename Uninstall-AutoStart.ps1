@@ -16,8 +16,16 @@ if (Test-Path -LiteralPath $launcher) {
         }
     } while ($true)
 }
+# Revoke this application's browser host registration on uninstall.
+foreach ($registryPath in @('HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\com.taskprogress.live','HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.taskprogress.live')) {
+    if (Test-Path -LiteralPath $registryPath) { Remove-Item -LiteralPath $registryPath -Force }
+}
+foreach ($name in @('TaskProgressNative.exe','native-host.json','native-origin.txt')) {
+    $path = Join-Path $script:LiveHome $name
+    if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
+}
 if ($RemoveCredentials) {
-    foreach ($name in @('runtime.dpapi','settings.json')) {
+    foreach ($name in @('runtime.dpapi','native.dpapi','settings.json')) {
         $path = Join-Path $script:LiveHome $name
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
     }

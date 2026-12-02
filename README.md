@@ -1,8 +1,9 @@
 # Task Progress
 
-> **New Web Chat mode (Native Session preview v0.4.6):** On December 2, 2026 a real fresh Edge window/conversation paired without pasted setup or keys. Includes transparent rounded PNGs, matching Windows tray icons and bilingual FAQs. See the [preview README](https://github.com/elvis-ntu/codex-task-progres/blob/experimental/native-session-pairing/README.md), [installation guide](https://github.com/elvis-ntu/codex-task-progres/blob/experimental/native-session-pairing/docs/web-persistent-progress.en.md) or [Web Chat FAQ](https://github.com/elvis-ntu/codex-task-progres/blob/experimental/native-session-pairing/docs/web-chat-faq.en.md). This main branch retains the legacy v0.3.7 Web Chat implementation; multi-turn and parallel-chat acceptance are still pending.
-
 **See what your AI is doing. Right where you work.**
+
+**Latest: Web Chat v0.4.7 — one main-branch installation** · [Legacy v0.3.7 (historical)](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat FAQ](docs/web-chat-faq.en.md)
+
 
 [繁體中文](README.zh-TW.md) · [Install & update](#install--update) · [Features](#platform-setup--features) · [Token usage](#token-usage) · [Privacy](#privacy--security)
 
@@ -38,9 +39,9 @@ Whether you code in a terminal, work in the Codex desktop app, or run a long Cha
 
 | Package | Included | Download |
 | --- | --- | --- |
-| **Unified source — all platforms** | CLI v0.4.0, Windows floating panel and login manager, Chrome/Edge v0.3.7 | [Source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [Main branch](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
+| **Unified source — all platforms** | CLI v0.4.0, Windows floating panel and login manager, Chrome/Edge Native Session v0.4.7 preview | [Source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [Main branch](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
 
-Install [Node.js](https://nodejs.org/) 20.12+ and [Git](https://git-scm.com/) if using Git. Keep one checkout in a permanent folder. To get the all-platform preview on a new machine:
+Install [Node.js](https://nodejs.org/) 20.12+ and [Git](https://git-scm.com/) if using Git. Keep one checkout in a permanent folder. To get the all-platform version on a new machine:
 
 ```powershell
 git clone --branch main https://github.com/elvis-ntu/codex-task-progres.git task-progress
@@ -51,20 +52,22 @@ Alternatively, extract the matching ZIP and open a terminal in that folder. Then
 
 ### Update an existing installation
 
-Run these commands inside your existing clean Git checkout, not a second copy:
+Run these commands inside your existing clean Git checkout, not a second copy. Existing Native Session preview users can migrate to main without reinstalling or pairing again. Check `git status --short` and preserve any local edits first:
 
 ```powershell
 # Get updates without overwriting local changes.
+git fetch origin
+git switch main
 git pull --ff-only
 # Rebuild the browser extension if you use Web Chat.
 npm run build:web-extension
 ```
 
-Restart Codex to reload its provider. Restart the Windows floating panel. In Chrome/Edge, reload the same unpacked extension and refresh ChatGPT. For the new silent Windows launcher, run `.\Install-AutoStart.cmd` once after updating; existing credentials are reused. For later relay-only changes, restart managed services from the tray. Keeping the same checkout and browser extension preserves existing registrations and ordinary pairing settings. If dependencies changed, run `npm ci` first; review local edits before pulling.
+Restart Codex to reload its provider. Restart the Windows floating panel. In Chrome/Edge, reload the same unpacked extension and refresh ChatGPT. To update the Windows tray and launcher icons, run `.\Install-AutoStart.cmd` while idle; existing valid settings and credentials are reused. For later relay-only changes, restart managed services from the tray. Keeping the same checkout and browser extension preserves existing registrations and ordinary pairing settings. If dependencies changed, run `npm ci` first; review local edits before pulling.
 
-ZIP users can download the main source ZIP again and update the existing installation folder while preserving settings and local records. Do not remove a working extension just to upgrade it.
+ZIP users can download the main branch ZIP again and update the existing installation folder while preserving settings and local records. Do not remove a working extension just to upgrade it.
 
-[Full local Codex guide](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.en.md) · [Full Web Chat guide](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-persistent-progress.en.md)
+[Full local Codex guide](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.en.md) · [Full Web Chat guide](docs/web-persistent-progress.en.md)
 
 ## Platform setup & features
 
@@ -109,64 +112,19 @@ Choose the local conversation or use the most recently active one. Select Follow
 
 ### 3. ChatGPT Web Chat — live progress above your message box
 
-<a href="docs/product/web-progress.en.png"><img src="docs/product/web-progress.en.png" alt="Live Web Chat panel: four tasks complete, elapsed time and individual progress bars" width="920"></a>
+<a href="docs/product/web-progress.en.png"><img src="docs/product/web-progress.en.png" alt="Earlier real Web Chat screenshot with task rows and progress bars" width="920"></a>
 
-*Actual v0.3.5 completed-turn data, with English labels localized for this README.*
+*Earlier v0.3.5 screenshot with English-localized labels. Native Session reuses this progress panel.*
 
-Follow an AI task without scrolling away from the conversation. The panel shows aligned bars, an activity indicator when precise counts are unknown, elapsed time, completed milestones and the final result. New sends reset the previous turn. The extension can remember global pairing preferences and prepare a reporting instruction for a new conversation; it never sends a message on your behalf.
+<img src="web-extension/icons/icon-128.png" width="72" alt="Transparent rounded clock and progress bar icon">
 
-**Step A — Install the extension.** From the all-platform preview checkout:
+**Native Session (preview v0.4.7):** configure once, without pasting pairing instructions or keys into regular new chats. On December 2, 2026 a real fresh Edge window/conversation displayed a successful connection, 3/3 tasks, individual times and 100% terminal state. ChatGPT still controls MCP availability and invocation on each turn; multi-turn and parallel-conversation isolation require further acceptance.
 
-```powershell
-npm run build:web-extension
-```
+**Setup:** build and load the extension, install the relay with your own Secure MCP Tunnel, run Enable-NativeSession.cmd, then connect local Native Session in the popup. Check the two new MCP tools. After one-time setup, make normal requests; use @ to select Task Progress Live when the host requires it. Eco can be timer-only; Native Session supports local Balanced mode.
 
-Open `edge://extensions` or `chrome://extensions`, enable Developer mode where your browser policy permits, and **Load unpacked** the generated `dist/web-extension` folder. Pin the extension and refresh ChatGPT.
+**[Full installation and update guide](docs/web-persistent-progress.en.md) · [Web Chat FAQ](docs/web-chat-faq.en.md)**
 
-**Step B — Choose timer-only or full progress.** For Eco, select the mode and save global settings: no relay, Tunnel or MCP is needed. Balanced and Detailed need the live relay, a secure connection to ChatGPT and custom MCP write permission.
-
-On Windows, first obtain your own authorized Tunnel ID, runtime API key and official Tunnel Client. From the checkout, run:
-
-```powershell
-.\Install-AutoStart.cmd
-.\Check-Connection.ps1
-```
-
-The manager installs missing dependencies, sets up login startup, and supervises the local relay and tunnel. Check Relay, TunnelHealth, TunnelReady and AutoStart. Local health alone does not prove a ChatGPT MCP session. See the [step-by-step Tunnel and API setup](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-persistent-progress.en.md) and [OpenAI's custom MCP guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).
-
-**Silent startup & connection status**
-
-<table>
-<tr><th>Background startup</th><th>Custom system tray icons</th></tr>
-<tr>
-<td align="center" valign="middle"><a href="docs/product/silent-startup.webp"><img src="docs/product/silent-startup.webp" alt="Illustration of a Windows desktop with only the Task Progress tray icon visible" width="295"></a></td>
-<td align="center" valign="middle"><a href="docs/product/tray-states.en.webp"><img src="docs/product/tray-states.en.webp" alt="Green: connected, Relay and Tunnel ready. Amber: waiting for connection, starting up or connection issue." width="470"></a></td>
-</tr>
-</table>
-
-The login task uses a GUI launcher designed to avoid opening a console. The custom tray icon indicates local service readiness: green means the Relay and Tunnel are ready; amber means starting, waiting or a connection issue. Right-click the icon for connection diagnostics and service controls. This is a design illustration, not a recorded Windows reboot test; the icon does not represent AI task completion or prove the ChatGPT MCP session is connected.
-
-**Step C — Pair ChatGPT.** Create or select Task Progress Live in your authorized ChatGPT workspace; confirm it exposes `report_task_progress`. In the extension, enable global auto-pairing, select Balanced, enter the local service URL `http://127.0.0.1:8789`, and save. Save the global setup once, then send the visible prepared reporting setup with your normal request when the MCP tool is available.
-
-<table>
-<tr><th>Global settings & connection diagnostics</th><th>Per-conversation controls</th></tr>
-<tr><td align="center" valign="top"><a href="docs/product/web-settings.en.png"><img src="docs/product/web-settings.en.png" alt="English-localized global settings and healthy relay diagnostics" width="360"></a></td>
-<td align="center" valign="top"><a href="docs/product/web-conversation.en.png"><img src="docs/product/web-conversation.en.png" alt="English-localized conversation controls; private pairing details redacted" width="360"></a></td></tr>
-</table>
-
-*English-localized documentation images from the v0.3.5 settings screenshots. Pairing details are redacted; the current extension popup itself uses Traditional Chinese labels.*
-
-Windows login management keeps the relay and tunnel running while you are logged in and supports supervised recovery. Browser settings persist across ordinary restarts. New regular conversations can prepare a channel before a conversation ID is assigned; any required host tool selection remains under user control. Reboot/watchdog acceptance is separate from ordinary live reporting.
-
-**[Full Web Chat installation, MCP and API setup, automatic startup, update and troubleshooting →](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-persistent-progress.en.md)**
-
-### New conversations: automatic setup and idle protection (v0.3.7)
-
-Enable global auto-pairing, automatic preparation, and opt in to visible attachment while typing; save once. A regular new chat prepares an isolated channel locally, then attaches the visible setup to actual plain-text input on typing, paste or IME completion. No separate setup message is required. Existing consent is preserved; the extension never submits, intercepts sends, or selects the host tool. The local timer remains the fallback if the tool is unavailable or preparation is too late. Temporary chats and unsupported routes are excluded.
-
-**Idle protection:** When the host stop control remains absent for 2.5 seconds while the relay still reports running, the panel freezes the last confirmed snapshot and displays Interrupted, without inventing task completion. A late terminal report is still accepted. This depends on host DOM observations; real Edge/Chrome first-turn and cancellation acceptance remain pending.
-
-**Limit:** This removes manual copying, not the visible setup text; ChatGPT may still require the MCP plugin to be available or selected.
+The browser and Windows tray use matching blue clock/progress icons. v0.4.7 enlarges the visible artwork within the system icon slots, retaining transparent rounded corners. A green tray dot means local relay and tunnel ready; amber means waiting or connection trouble, not AI completion. Run `.\Install-AutoStart.cmd` while idle to refresh the Windows tray/launcher icons and retain valid saved settings and credentials.
 
 ## Token usage
 
@@ -200,7 +158,7 @@ These figures exclude tool schemas, result tokens, repeated conversation context
 
 **Disclaimer:** Task Progress is an independent community project, not an official OpenAI product. Your ChatGPT/Codex subscriptions, account permissions, API/tunnel access and organization policies are your responsibility. Custom MCP write access and host UI support vary by account. The project does not promise lower bills or subscription usage, exact completion-time predictions, universal host compatibility or uninterrupted operation. Use previews and self-hosted services at your own discretion.
 
-The provided Web Chat screenshot verifies real v0.3.5 live output in one user's setup; it does not establish every browser layout, reboot, watchdog or new-conversation test. The Windows desktop view is not a native sidebar. No release-store or one-click cloud installation is implied.
+The December 2, 2026 Native Session acceptance verifies one real fresh-window/fresh-conversation success; it does not establish every layout, reboot, watchdog, multi-turn or parallel-chat scenario. The Windows desktop view is not a native sidebar. No release-store or one-click cloud installation is implied.
 
 ## More
 

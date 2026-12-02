@@ -1,7 +1,6 @@
 # Run on Windows PowerShell 5.1. No real API key, tunnel or ChatGPT account is needed.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-. (Join-Path $PSScriptRoot 'Live-Core.ps1')
 $script:passed = 0
 function Assert-That([bool]$Condition, [string]$Message) {
     if (-not $Condition) { throw $Message }
@@ -10,13 +9,16 @@ function Assert-That([bool]$Condition, [string]$Message) {
 }
 
 # Parse every new PowerShell entrypoint before running behavioral tests.
-$files = @(Get-ChildItem -Path $PSScriptRoot -Filter '*.ps1') + @(Get-ChildItem -Path $root -Filter '*-Live.ps1') + @(Get-ChildItem -Path $root -Filter '*-AutoStart.ps1') + @(Get-ChildItem -Path $root -Filter 'Check-Connection.ps1')
+$files = @(Get-ChildItem -Path $PSScriptRoot -Filter '*.ps1') + @(Get-ChildItem -Path $root -Filter '*-Live.ps1') + @(Get-ChildItem -Path $root -Filter '*-AutoStart.ps1') + @(Get-ChildItem -Path $root -Filter 'Check-Connection.ps1') + @(Get-ChildItem -Path $root -Filter 'Enable-NativeSession.ps1')
 foreach ($file in $files) {
     $tokens = $null
     $errors = $null
     [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
     Assert-That ($errors.Count -eq 0) ("Parse " + $file.Name + ": " + ($errors -join '; '))
 }
+
+# Load the implementation only after all entrypoints have passed the real parser.
+. (Join-Path $PSScriptRoot 'Live-Core.ps1')
 
 # The public policy seam must apply a bounded, increasing retry delay.
 Assert-That ((Get-LiveRetryDelay 1) -eq 5) 'First failure waits five seconds'
@@ -39,6 +41,35 @@ try {
     Assert-That (-not $relayInfo.EnvironmentVariables.ContainsKey('CONTROL_PLANE_TUNNEL_ID')) 'Relay does not inherit control-plane tunnel ID'
     Assert-That (-not $tunnelInfo.EnvironmentVariables.ContainsKey('TUNNEL_ID')) 'Obsolete tunnel variable is removed'
 } finally { $env:CONTROL_PLANE_API_KEY = $old }
+
+# Native configuration is explicit, persisted by the installer, and scoped to Relay.
+$oldNative = $env:CTP_NATIVE_INSTALL_KEY
+$env:CTP_NATIVE_INSTALL_KEY = 'b' * 64
+try {
+    $legacyRelay = New-LiveStartInfo -Kind Relay -Settings $settings
+    Assert-That (-not $legacyRelay.EnvironmentVariables.ContainsKey('CTP_NATIVE_INSTALL_KEY')) 'Legacy relay ignores inherited native key'
+    $settings | Add-Member -NotePropertyName NativeSession -NotePropertyValue $true -Force
+    $fakeNative = 'a' * 64
+    $nativeRelay = New-LiveStartInfo -Kind Relay -Settings $settings -NativeKey $fakeNative
+    $nativeTunnel = New-LiveStartInfo -Kind Tunnel -Settings $settings -ApiKey 'fake-runtime-key' -NativeKey $fakeNative
+    Assert-That ($nativeRelay.EnvironmentVariables['CTP_NATIVE_INSTALL_KEY'] -eq $fakeNative) 'Native relay receives its explicit installation key'
+    Assert-That (-not $nativeTunnel.EnvironmentVariables.ContainsKey('CTP_NATIVE_INSTALL_KEY')) 'Tunnel never receives native key'
+    Assert-That (-not $nativeRelay.Arguments.Contains($fakeNative)) 'Native key is never in the command line'
+    $invalidRejected = $false
+    try { $null = New-LiveStartInfo -Kind Relay -Settings $settings -NativeKey 'invalid' } catch { $invalidRejected = $true }
+    Assert-That $invalidRejected 'Native mode never silently starts without a valid key'
+} finally { $env:CTP_NATIVE_INSTALL_KEY = $oldNative }
+
+# Verify the native host compiles using the same .NET Framework compiler as setup.
+$nativeExe = Join-Path ([IO.Path]::GetTempPath()) ('TaskProgress-native-test-' + [Guid]::NewGuid().ToString('N') + '.exe')
+try {
+    $compiler = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'csc.exe'
+    $source = Join-Path $PSScriptRoot 'Native-Bootstrap.cs'
+    & $compiler /nologo /target:exe /reference:System.Security.dll /reference:System.Web.Extensions.dll ("/out:" + $nativeExe) $source
+    Assert-That ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $nativeExe)) 'Native Messaging host compiles'
+} finally {
+    if (Test-Path -LiteralPath $nativeExe) { Remove-Item -LiteralPath $nativeExe -Force }
+}
 
 # Verify the actual Windows executable subsystem, not just a hidden-window switch.
 $testLauncher = Join-Path ([IO.Path]::GetTempPath()) ('TaskProgress-test-' + [Guid]::NewGuid().ToString('N') + '.exe')

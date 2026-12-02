@@ -11,8 +11,11 @@ export function makeGlobalSettings(previous, input) {
   const mode = normalizeMode(input.mode);
   const origin = serverOrigin(input.origin || previous?.origin || 'http://127.0.0.1:8789');
   if (!origin) throw new Error('Invalid progress service origin');
+  const nativeSession = input.nativeSession === true && mode === 'balanced';
+  const installKey = input.installKey || previous?.installKey;
+  if (nativeSession && (new URL(origin).hostname !== '127.0.0.1' || !channelPattern.test(installKey ?? ''))) throw new Error('Native mode requires a local relay and installation key');
   const seed = previous?.origin === origin && channelPattern.test(previous.seed ?? '') ? previous.seed : randomSeed();
-  return { enabled: input.enabled === true, mode, origin, seed, prepareDraft: input.prepareDraft === true, attachDraft: input.attachDraft === true };
+  return { enabled: input.enabled === true, mode, origin, seed, prepareDraft: input.prepareDraft === true, attachDraft: input.attachDraft === true, ...(nativeSession ? { nativeSession: true, installKey } : {}) };
 }
 
 // Existing explicit pairings and opt-outs take precedence over the default.
@@ -25,14 +28,17 @@ export async function resolvePair(config, saved, thread) {
   if (!needsRelay(mode)) return { mode, automatic, prepareDraft: false };
   const origin = serverOrigin(source.origin);
   if (!origin || origin !== source.origin) return null;
+  const native = automatic && source.nativeSession === true && mode === 'balanced';
+  if (native && (new URL(origin).hostname !== '127.0.0.1' || !channelPattern.test(source.installKey ?? ''))) return null;
   let channel = source.channel;
   if (automatic) {
     if (!channelPattern.test(source.seed ?? '')) return null;
     const bytes = Uint8Array.from(source.seed.match(/../g), x => parseInt(x, 16));
     const key = await crypto.subtle.importKey('raw', bytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-    channel = hex(new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('ctp:thread:v1:' + thread))));
+    channel = hex(new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode((native ? 'ctp:native:v1:' : 'ctp:thread:v1:') + thread))));
   }
   if (!channelPattern.test(channel ?? '')) return null;
+  if (native) return { mode, origin, channel, automatic, native: true, installKey: source.installKey, prepareDraft: false };
   return { mode, origin, channel, automatic, prepareDraft: automatic && source.prepareDraft === true, ...(automatic && source.attachDraft === true ? { attachDraft: true } : {}) };
 }
 
