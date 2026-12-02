@@ -1,5 +1,7 @@
 # Task Progress
 
+> **New Web Chat mode (Native Session preview v0.4.6):** On December 2, 2026 a real fresh Edge window/conversation paired without pasted setup or keys. Includes transparent rounded PNGs, matching Windows tray icons and bilingual FAQs. See the [preview README](https://github.com/elvis-ntu/codex-task-progres/blob/experimental/native-session-pairing/README.md), [installation guide](https://github.com/elvis-ntu/codex-task-progres/blob/experimental/native-session-pairing/docs/web-persistent-progress.en.md) or [Web Chat FAQ](https://github.com/elvis-ntu/codex-task-progres/blob/experimental/native-session-pairing/docs/web-chat-faq.en.md). This main branch retains the legacy v0.3.7 Web Chat implementation; multi-turn and parallel-chat acceptance are still pending.
+
 **See what your AI is doing. Right where you work.**
 
 [繁體中文](README.zh-TW.md) · [Install & update](#install--update) · [Features](#platform-setup--features) · [Token usage](#token-usage) · [Privacy](#privacy--security)
@@ -36,7 +38,7 @@ Whether you code in a terminal, work in the Codex desktop app, or run a long Cha
 
 | Package | Included | Download |
 | --- | --- | --- |
-| **Unified source — all platforms** | CLI v0.4.0, Windows floating panel and login manager, Chrome/Edge v0.3.5 | [Source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [Main branch](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
+| **Unified source — all platforms** | CLI v0.4.0, Windows floating panel and login manager, Chrome/Edge v0.3.7 | [Source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [Main branch](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
 
 Install [Node.js](https://nodejs.org/) 20.12+ and [Git](https://git-scm.com/) if using Git. Keep one checkout in a permanent folder. To get the all-platform preview on a new machine:
 

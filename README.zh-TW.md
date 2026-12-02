@@ -1,5 +1,7 @@
 # Task Progress｜AI 即時任務進度
 
+> **Web Chat 新版（Native Session 預覽 v0.4.6）**：2026-12-02 已在實際 Edge 新視窗、新對話成功自動配對，不需貼上設定或金鑰。新版包含透明圓角 PNG、Windows 系統匣圖示及中英文 Q&A。若要使用這個模式，請前往[新版專案首頁](https://github.com/elvis-ntu/codex-task-progres/blob/experimental/native-session-pairing/README.zh-TW.md)、[安裝手冊](https://github.com/elvis-ntu/codex-task-progres/blob/experimental/native-session-pairing/docs/web-persistent-progress.md)或[Web Chat Q&A](https://github.com/elvis-ntu/codex-task-progres/blob/experimental/native-session-pairing/docs/web-chat-faq.zh-TW.md)。本 main 分支保留 v0.3.7 舊版 Web Chat 實作；Native Session 仍需多輪及並行對話驗收。
+
 **不必再問 AI「做到哪裡了？」讓進度一直在你眼前。**
 
 [English](README.md) · [安裝與更新](#安裝與更新) · [各平台功能](#各平台安裝設定與功能) · [Token 用量](#token-用量預估) · [隱私安全](#隱私安全與免責聲明)
@@ -36,7 +38,7 @@
 
 | 版本 | 包含功能 | 下載 |
 | --- | --- | --- |
-| **統一原始碼（所有平台）** | CLI v0.4.0、Windows 浮動面板及登入自啟管理、Chrome／Edge v0.3.5 | [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [main 分支](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
+| **統一原始碼（所有平台）** | CLI v0.4.0、Windows 浮動面板及登入自啟管理、Chrome／Edge v0.3.7 | [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [main 分支](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
 
 準備 [Node.js](https://nodejs.org/) 20.12 以上；若使用 Git，再安裝 [Git](https://git-scm.com/)。將專案保留在固定目錄，新電腦若要使用三平台預覽版：
 
