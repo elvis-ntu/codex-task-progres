@@ -1,3 +1,4 @@
+import { nativeSnapshot } from './native-client.mjs';
 import { threadFromUrl, storageKey } from './thread.mjs';
 import { needsRelay, reportingInstruction } from './mode.mjs';
 import { globalKey, preparedKey, resolvePair, preparationRevision, canPrepareDraft, shouldPrepareDraft } from './pairing.mjs';
@@ -7,7 +8,7 @@ import { contextFromUrl, isDraftContext, aliasKey, pendingKey, canAdoptDraft } f
 // tab URL when available, because sender.url can lag during single-page navigation.
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.id !== chrome.runtime.id || sender.frameId !== 0 ||
-      !['snapshot', 'prepare', 'draft-prepared', 'claim-draft'].includes(message?.type)) return false;
+      !['snapshot', 'prepare', 'draft-prepared', 'claim-draft', 'native-claim'].includes(message?.type)) return false;
   const url = sender.tab?.url ?? sender.url;
   const thread = contextFromUrl(url, message.thread);
   if (!thread || message.thread !== thread) return false;
@@ -32,10 +33,12 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       await chrome.storage.session.remove(pkey);
       return { ok: true };
     }
-    const context = !provisional && isDraftContext(saved[alias]) ? saved[alias] : thread;
+    const context = config?.nativeSession !== true && !provisional && isDraftContext(saved[alias]) ? saved[alias] : thread;
     const pair = await resolvePair(config, saved[key], context);
     if (!pair) return { paired: false, disabled: saved[key]?.disabled === true,
       reason: !config ? 'global-not-saved' : config.enabled !== true ? 'global-disabled' : 'invalid-binding' };
+    if (pair.native) return nativeSnapshot(pair, message, provisional);
+    if (message.type === 'native-claim') return { ok: false };
     // Prepare a fresh opted-in channel locally, before waiting for the relay.
     // Existing conversations still consult the relay before deciding to attach.
     if (message.type === 'prepare' && (!provisional || !pair.automatic || !pair.prepareDraft || pair.attachDraft !== true))

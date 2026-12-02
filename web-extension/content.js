@@ -15,6 +15,7 @@
   const { contextFromUrl, isNewChatUrl, isDraftContext, instructionEcho } = await import(chrome.runtime.getURL('session-flow.mjs'));
   const { createDock, findComposer, findComposerEditor } = await import(chrome.runtime.getURL('dock.mjs'));
   const { createTurnLifecycle, emptyProgress: empty } = await import(chrome.runtime.getURL('turn-lifecycle.mjs'));
+  const { extractNativeClaim } = await import(chrome.runtime.getURL('native-bridge.mjs'));
   const turn = createTurnLifecycle({ clock: () => Date.now() });
   const language = navigator.language.toLowerCase().startsWith('zh') ? 'zh-TW' : 'en';
   const dock = createDock(document, { language });
@@ -38,6 +39,25 @@
       latestPrep = null;
     }
   });
+  let nativeEnabled = false, claimInFlight = false;
+  // The widget retries while the host creates a conversation URL. Claim only
+  // in the settled, current top-frame context; never accept a draft route.
+  window.addEventListener('message', async event => {
+    if (!nativeEnabled || claimInFlight || !thread || isDraftContext(thread) || threadFromUrl(location.href) !== thread) return;
+    const ticket = extractNativeClaim(event, window, document);
+    if (!ticket) return;
+    const current = thread, source = event.source;
+    claimInFlight = true;
+    try {
+      const result = await chrome.runtime.sendMessage({ type:'native-claim', thread:current, ticket });
+      if (threadFromUrl(location.href) === current && thread === current && result?.ok) {
+        // Only acknowledge after the relay accepted the claim.
+        source.postMessage({type:'ctp-native-ack-v1'}, '*');
+        diagnostics.nativeClaim = 'accepted';
+      } else diagnostics.nativeClaim = result?.http ? 'HTTP ' + result.http : 'not-confirmed';
+    } catch { diagnostics.nativeClaim = 'unavailable'; }
+    finally { claimInFlight = false; }
+  });
   function contextAt() {
     if (isNewChatUrl(location.href) && !draftContext) draftContext = 'draft:' + crypto.randomUUID();
     return contextFromUrl(location.href, draftContext);
@@ -57,7 +77,7 @@
   document.addEventListener('compositionstart', () => { composing = true; }, true);
   document.addEventListener('compositionend', () => { composing = false; }, true);
   const reset = next => {
-    dock.dispose(); thread = next; turn.reset();
+    dock.dispose(); thread = next; turn.reset(); nativeEnabled = false;
     binding = mode = localPrepared = null; savedRetired = '';
     latestPrep = pendingSend = attemptedRevision = null;
     if (!isDraftContext(next)) draftContext = null;
@@ -275,7 +295,8 @@
       if (contextAt() !== current) return;
       // A new send can race an in-flight read; discard that old read.
       if (requestRevision !== turn.revision() || requestEpoch !== settingsEpoch) return;
-      diagnostics = { stage: 'poll', provisional: isDraftContext(current), paired: response?.paired === true,
+      nativeEnabled = response?.native === true;
+      diagnostics = { stage: 'poll', native: nativeEnabled, relayHttp: response?.relayHttp ?? null, nativeClaim: diagnostics.nativeClaim ?? null, provisional: isDraftContext(current), paired: response?.paired === true,
         pairingReason: response?.reason ?? null,
         relayError: response?.error === true, mode: response?.mode ?? null,
         reportStatus: response?.snapshot?.status ?? null,

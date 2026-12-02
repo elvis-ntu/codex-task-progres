@@ -1,0 +1,46 @@
+# Native Session pairing (experimental v0.4.0)
+
+This is a development branch, not an accepted product release. The goal is no per-chat setup text, no channel key in a user message, and deterministic conversation isolation. Stable v0.3.7 remains unchanged.
+
+## Design
+
+1. When ChatGPT actually loads the experimental private MCP, the server instructions describe coarse progress reporting. The reporter can omit `channel`; the server uses the host's anonymous subject/session/organization metadata only to correlate calls. Legacy explicit channels still work.
+2. On the first unlinked report, the model is asked to call `connect_task_progress` once. A small MCP App connection indicator (not a progress card) receives a short-lived correlation ticket in UI metadata. It offers that ticket to the ChatGPT top frame. This last cross-frame bridge is **experimental**, not a documented ChatGPT extension API.
+3. The extension accepts only a ticket from a current assistant-owned iframe, after a regular conversation URL exists. It claims the ticket on the private local relay using its separately configured installation key and a browser-derived per-conversation reader capability. Neither credential is put in the chat. Native and legacy reader derivation namespaces differ.
+4. The relay permits one session per reader binding, rejects cross-reader replay, and allows an exact retry. It never guesses by timing or selects the newest active conversation.
+5. The existing bottom dock displays actual snapshots. The extension distinguishes HTTP errors from an unlinked session and independently checks relay health before a thread exists. The v0.3.7 host-idle protection remains.
+
+## Private development configuration (once per installation)
+
+Use a dedicated, authorized Secure MCP Tunnel and a loopback relay only. Do not expose this development relay on a public interface; anonymous session metadata is not authentication. Generate a random 32-byte installation key locally (64 lowercase hex characters). Set the relay environment variable `CTP_NATIVE_INSTALL_KEY` to that key, without writing it into Git or ChatGPT messages. With this variable absent, the legacy MCP schema and routes remain the default.
+
+For a development checkout:
+```powershell
+git switch experimental/native-session-pairing
+npm ci
+npm test
+npm run build:web-extension
+```
+
+Use a separate checkout and test extension profile if possible. Enable the experimental relay with the one-time local environment configuration; restart it and refresh the MCP definition in ChatGPT once. Check that the reporter accepts an omitted channel and the connect tool exists. In the experimental extension settings enable global Balanced and Native Session, enter the same installation key in its password field, and save. Existing explicit thread overrides still take precedence. Native mode is limited to loopback Balanced. Never paste the installation key or any ticket into a conversation.
+
+## Release gate — not yet passed
+
+- From a clean regular new chat, enter a real multi-step request without manually attaching anything. Verify that the tool is available, the MCP UI is actually rendered, the iframe claim is accepted, and the dock shows the correct live task list. The user's text must stay unchanged.
+- Open two new chats simultaneously, including identical requests, and verify that neither receives the other's tasks; navigate between chats during a pending claim. Verify no claim occurs for temporary or unsupported routes.
+- Verify an ordinary simple answer makes no progress calls, and that cancellation, missing final reports, relay restart and reconnect freeze/resume only the correct turn.
+- Check the settings diagnostics: health HTTP status, native relay flag, native claim status, relay HTTP status. Do not share raw credentials. Test an old relay (404), wrong local key (401), unlinked native session (200/null), missing tool metadata and actual browser disconnection.
+- Refresh the MCP app once after schema changes. Verify whether ordinary new chats load the installed plugin without @ selection in this workspace. OpenAI's documented app-selection controls mean this behavior cannot be guaranteed by the extension.
+- Check that the small connection indicator can appear during an active turn, not only after the final answer. If ChatGPT blocks the iframe bridge or does not render the app in time, do not release this design as automatic progress. Do not use prompt injection or network interception to bypass this restriction.
+
+## Evidence
+
+14 focused Node tests passed locally: native routing, private HTTP authorization, MCP adapter with a fake SDK registration boundary, browser claim extraction with fixture frames, and browser client pairing. Real ChatGPT, actual MCP SDK registration, Chromium end-to-end and full repository suite have not been verified. The current environment cannot install the SDK from the network, and Chromium navigation was blocked by administrator policy even for a local fixture. A successful Node test does not prove the host UI bridge works. The latest user screenshot's actual local relay outage is not yet diagnosed.
+
+References: https://developers.openai.com/plugins/reference ; https://developers.openai.com/plugins/build/mcp-server ; https://developers.openai.com/plugins/build/app-quickstart ; https://developers.openai.com/api/docs/guides/custom-mcp-server .
+
+## 繁體中文
+
+此分支為實驗版，不是正式可發布版本。目標是開啟新對話後直接輸入原始需求，不貼配對文字、不修改草稿、不傳遞通道金鑰，且不同對話的進度完全隔離。實驗方案透過 MCP 原生 Session 識別及一次性關聯握手，首次連線可能會出現小型「連接進度面板」狀態提示；不插入任務進度卡。安裝端須一次性設定獨立本機憑證，使用私人 Tunnel，並更新 MCP 工具定義。宿主是否自動載入工具、是否允許 iframe 握手及是否能在生成中即時呈現，均必須實機驗證。
+
+目前 14 項聚焦 Node 測試通過；完整 SDK、真實 ChatGPT 及 Chromium 端對端測試未完成。環境限制不允許瀏覽器開啟本機 fixture，亦無法下載 SDK。不要把這個分支當作已驗收產品，亦不要為掩蓋問題而手動貼入配對文字。
