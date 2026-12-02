@@ -6,3 +6,20 @@
   max-height: min(36vh, 220px);
   overflow-y: auto;
 }
+
+.ctp-setup-notice:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.ctp-setup-notice span { flex: 1; min-width: 180px; }
+.ctp-setup-notice button {
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font: inherit;
+}
+.ctp-setup-notice button:disabled { opacity: .5; cursor: not-allowed; }
