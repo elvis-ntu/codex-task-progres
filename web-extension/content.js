@@ -24,11 +24,20 @@
   const words = {
     prepare: zh ? '附加回報設定' : 'Attach reporting setup',
     waiting: zh ? '首次回報設定可與你的問題一起送出，不必另開一則訊息。' : 'Send the reporting setup together with your first request.',
-    drafted: zh ? '回報設定已附加，請直接輸入問題並照常送出。' : 'Setup attached. Add your request and send normally.',
-    prepared: zh ? '回報設定已送出，請照常提問。' : 'Reporting setup sent; use the chat normally.',
+    autoAttach: zh ? '直接輸入工作需求，設定會自動附加，不需另送。' : 'Type your request; setup attaches automatically. No separate message.',
+    drafted: zh ? '回報設定已附加，照常送出你的需求。' : 'Setup attached. Send your request normally.',
+    prepared: zh ? '回報設定已送出；若無回報，請確認 Task Progress Live 工具可用。' : 'Setup sent. If no report arrives, check Task Progress Live tool availability.',
   };
   let thread, binding, mode, localPrepared, composing = false, savedRetired = '';
   let draftContext = null, latestPrep = null, pendingSend = null, attemptedRevision = null;
+  let insertingDraft = false, inputQueued = false, settingsEpoch = 0;
+  // Do not reuse cached preparation after the user's consent/settings change.
+  chrome.storage.onChanged?.addListener((changes, area) => {
+    if (area === 'local' && (changes['ctp:global:v1'] || (thread && changes['ctp:thread:' + thread]))) {
+      settingsEpoch++;
+      latestPrep = null;
+    }
+  });
   function contextAt() {
     if (isNewChatUrl(location.href) && !draftContext) draftContext = 'draft:' + crypto.randomUUID();
     return contextFromUrl(location.href, draftContext);
@@ -137,7 +146,8 @@
   function prepareDraft(current, prep, explicit = false) {
     if (contextAt() !== current || binding !== prep.revision) return false;
     let state = composerState();
-    if (!state.appendable || (!state.empty && !prep.attach && !explicit) || state.busy ||
+    if (!state.appendable || (!state.empty && !prep.attach && !explicit) ||
+        (state.empty && prep.attach && !explicit) || state.busy ||
         turn.pending() || document.visibilityState !== 'visible' || !document.hasFocus() ||
         (!explicit && !state.focused)) return false;
     if (instructionEcho(state.text, prep.revision)) { attemptedRevision = prep.revision; return true; }
@@ -147,11 +157,12 @@
     state = composerState();
     if (!state.appendable || state.busy || !state.focused || contextAt() !== current) return false;
     const editor = state.editor, oldText = state.text;
-    if (!state.empty && !prep.attach && !explicit) return false;
+    if ((!state.empty && !prep.attach && !explicit) || (state.empty && prep.attach && !explicit)) return false;
     if (instructionEcho(oldText, prep.revision)) return true;
     const textarea = editor.tagName === 'TEXTAREA';
     const selection = window.getSelection();
     let oldRange = null, oldStart = null, oldEnd = null, oldDirection = null;
+    insertingDraft = true;
     try {
       if (!state.empty) {
         if (textarea) {
@@ -164,10 +175,10 @@
           selection.removeAllRanges(); selection.addRange(range);
         }
       }
-      attemptedRevision = prep.revision;
       document.execCommand('insertText', false, (state.empty ? '' : '\n\n') + prep.instruction + '\n\n');
     } catch { return false; }
     finally {
+      insertingDraft = false;
       try {
         if (!state.empty && textarea && oldStart !== null) editor.setSelectionRange(oldStart, oldEnd, oldDirection);
         if (!state.empty && oldRange && selection) { selection.removeAllRanges(); selection.addRange(oldRange); }
@@ -175,9 +186,34 @@
     }
     const actual = editor.value ?? editor.innerText ?? editor.textContent ?? '';
     // Insertion alone is not proof of a sent instruction; no persistent marker here.
-    return instructionEcho(actual, prep.revision) &&
-      (state.empty || normalize(actual).startsWith(normalize(oldText)));
+    const attached = instructionEcho(actual, prep.revision);
+    if (attached) attemptedRevision = prep.revision;
+    return attached && (state.empty || normalize(actual).startsWith(normalize(oldText)));
   }
+
+  function tryAutoAttach() {
+    const prep = latestPrep;
+    if (!thread || !prep?.eligible || !prep.attach || !prep.automatic ||
+        localPrepared === prep.revision || prep.prepared === prep.revision ||
+        attemptedRevision === prep.revision || pendingSend || insertingDraft) return false;
+    if (composerState().empty) return false;
+    return prepareDraft(thread, prep);
+  }
+
+  // The cached pairing is ready locally; typing, paste and IME completion
+  // trigger attachment independently of the relay polling interval.
+  function scheduleAutoAttach(event) {
+    if (!event.isTrusted || composing || insertingDraft || inputQueued || !latestPrep?.attach) return;
+    const editor = findComposerEditor(document);
+    if (!editor || !editor.contains(event.target)) return;
+    inputQueued = true;
+    queueMicrotask(() => {
+      inputQueued = false;
+      if (!composing) tryAutoAttach();
+    });
+  }
+  document.addEventListener('input', scheduleAutoAttach, true);
+  document.addEventListener('compositionend', scheduleAutoAttach, true);
 
   async function poll() {
     const current = contextAt();
@@ -215,9 +251,22 @@
           if (sent?.ok) { localPrepared = pendingSend.revision; pendingSend = null; }
         }
       }
+      // Local preflight creates the provisional channel before relay I/O.
+      // This is not a report or proof that the ChatGPT tool is available.
+      if (isDraftContext(current) && !binding) {
+        const epoch = settingsEpoch;
+        const initial = composerState();
+        const early = await chrome.runtime.sendMessage({ type: 'prepare', thread: current,
+          busy: initial.busy, focused: initial.focused, empty: initial.empty });
+        if (contextAt() !== current || epoch !== settingsEpoch) return;
+        if (early?.paired && early.preparation?.eligible && early.preparation.attach) {
+          binding = early.binding; mode = early.mode; latestPrep = early.preparation;
+          tryAutoAttach();
+        }
+      }
       const before = composerState();
       if (mode && turn.observeBusy(before.busy)) { rememberRetired(); dock.update(turn.snapshot(mode)); }
-      const requestRevision = turn.revision();
+      const requestRevision = turn.revision(), requestEpoch = settingsEpoch;
       const response = await chrome.runtime.sendMessage({
         type: 'snapshot', thread: current, busy: before.busy, focused: before.focused, empty: before.empty,
       });
@@ -225,7 +274,7 @@
       // Leave the pending send intact across SPA navigation; the next poll claims or resets it.
       if (contextAt() !== current) return;
       // A new send can race an in-flight read; discard that old read.
-      if (requestRevision !== turn.revision()) return;
+      if (requestRevision !== turn.revision() || requestEpoch !== settingsEpoch) return;
       diagnostics = { stage: 'poll', provisional: isDraftContext(current), paired: response?.paired === true,
         pairingReason: response?.reason ?? null,
         relayError: response?.error === true, mode: response?.mode ?? null,
@@ -256,22 +305,26 @@
       const busy = busyNow(), view = response.error ? null : response.snapshot;
       const prep = response.preparation;
       latestPrep = prep ?? null;
-      if (prep?.auto && localPrepared !== prep.revision && attemptedRevision !== prep.revision &&
+      if (prep?.attach && (!response.error || isDraftContext(current))) tryAutoAttach();
+      else if (prep?.auto && localPrepared !== prep.revision && attemptedRevision !== prep.revision &&
           !pendingSend && !response.error) prepareDraft(current, prep);
       const prepared = prep && (prep.prepared === prep.revision || localPrepared === prep.revision);
       const changed = prep && prep.prepared && prep.prepared !== prep.revision;
       const state = composerState();
       const drafted = prep && instructionEcho(state.text, prep.revision);
       const notice = prep && !busy && (!view || changed) && !response.error ? {
-        text: prepared ? words.prepared : drafted ? words.drafted : words.waiting,
+        text: prepared ? words.prepared : drafted ? words.drafted : prep.attach && prep.eligible ? words.autoAttach : words.waiting,
         label: words.prepare,
-        disabled: Boolean(prepared || drafted || !state.appendable),
+        disabled: Boolean(prepared || drafted || !state.appendable || (prep.attach && state.empty)),
         action: () => prepareDraft(current, prep, true),
       } : null;
 
       turn.receive(view, { busy, error: response.error === true });
       rememberRetired();
       const panel = turn.snapshot(mode);
+      diagnostics.attachmentReady = Boolean(prep?.eligible && prep.attach);
+      diagnostics.setupAttached = Boolean(drafted);
+      diagnostics.setupSent = Boolean(prepared);
       diagnostics.panelStatus = panel.status;
       diagnostics.panelTasks = panel.tasks.length;
       diagnostics.panelPercent = panel.percent;

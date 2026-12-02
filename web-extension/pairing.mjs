@@ -42,8 +42,14 @@ export function preparationRevision(pair) {
 
 // Prepared means an observed sent instruction or a real report, not merely a visible draft.
 // A changed reporting cadence needs a new instruction even if a prior report remains.
-export function shouldPrepareDraft({ pair, prepared, hasReport, busy, focused, empty }) {
+export function canPrepareDraft({ pair, prepared, hasReport }) {
   const revision = preparationRevision(pair);
   return Boolean(revision && pair.automatic && pair.prepareDraft && prepared !== revision &&
-    (!hasReport || Boolean(prepared)) && !busy && focused && (empty || pair.attachDraft === true));
+    (!hasReport || Boolean(prepared)));
+}
+
+export function shouldPrepareDraft({ pair, prepared, hasReport, busy, focused, empty }) {
+  // Opted-in attachment waits for an actual request; preserve legacy blank-only consent.
+  return canPrepareDraft({ pair, prepared, hasReport }) && !busy && focused &&
+    (pair.attachDraft === true ? !empty : empty);
 }

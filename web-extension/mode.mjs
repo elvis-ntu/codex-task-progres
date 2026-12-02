@@ -15,6 +15,7 @@ export function reportingInstruction(mode, channel) {
   return [
     '本對話啟用 Task Progress（' + mode + '），只用已配對的 report_task_progress 工具：',
     channel,
+    '若此訊息包含實際工作需求，請直接執行，不要另外回覆配對確認。',
     '簡單問答不呼叫。多步驟工作以新 turnId、sequence=0、running 與初始任務清單開始；之後 sequence 遞增，patch=true 只傳變動任務，標題沿用。需要重排/刪除時 patch=false 傳完整清單。' + cadence,
     '結束時用 ended/interrupted、patch=true，tasks 可為空；不得假造計數。不插入進度卡或在一般回覆揭露金鑰。',
   ].join('\n');

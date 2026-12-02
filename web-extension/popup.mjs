@@ -18,7 +18,8 @@ mode.value = normalizeMode(settings?.mode ?? saved?.mode);
 origin.value = settings?.origin ?? saved?.origin ?? 'http://127.0.0.1:8789';
 enabled.checked = settings?.enabled === true;
 prepare.checked = settings?.prepareDraft ?? true;
-attach.checked = settings?.attachDraft === true;
+// Recommend one-time visible attachment on fresh installation; preserve saved consent.
+attach.checked = settings ? settings.attachDraft === true : true;
 if (!settings) status.textContent = '全域設定尚未儲存，請完成一次設定。';
 function syncMode() {
   origin.disabled = !needsRelay(mode.value);

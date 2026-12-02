@@ -1,13 +1,13 @@
 import { threadFromUrl, storageKey } from './thread.mjs';
 import { needsRelay, reportingInstruction } from './mode.mjs';
-import { globalKey, preparedKey, resolvePair, preparationRevision, shouldPrepareDraft } from './pairing.mjs';
+import { globalKey, preparedKey, resolvePair, preparationRevision, canPrepareDraft, shouldPrepareDraft } from './pairing.mjs';
 import { contextFromUrl, isDraftContext, aliasKey, pendingKey, canAdoptDraft } from './session-flow.mjs';
 
 // Only our top-frame content script can request its own context. Prefer the current
 // tab URL when available, because sender.url can lag during single-page navigation.
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.id !== chrome.runtime.id || sender.frameId !== 0 ||
-      !['snapshot', 'draft-prepared', 'claim-draft'].includes(message?.type)) return false;
+      !['snapshot', 'prepare', 'draft-prepared', 'claim-draft'].includes(message?.type)) return false;
   const url = sender.tab?.url ?? sender.url;
   const thread = contextFromUrl(url, message.thread);
   if (!thread || message.thread !== thread) return false;
@@ -36,6 +36,10 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     const pair = await resolvePair(config, saved[key], context);
     if (!pair) return { paired: false, disabled: saved[key]?.disabled === true,
       reason: !config ? 'global-not-saved' : config.enabled !== true ? 'global-disabled' : 'invalid-binding' };
+    // Prepare a fresh opted-in channel locally, before waiting for the relay.
+    // Existing conversations still consult the relay before deciding to attach.
+    if (message.type === 'prepare' && (!provisional || !pair.automatic || !pair.prepareDraft || pair.attachDraft !== true))
+      return { paired: false };
     const { mode } = pair;
     if (!needsRelay(mode)) return { paired: true, mode, binding: 'eco', snapshot: null };
     const revision = preparationRevision(pair);
@@ -53,10 +57,19 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       paired: true, mode, binding: revision,
       preparation: {
         instruction: reportingInstruction(mode, pair.channel),
-        revision, auto: false, automatic: pair.automatic,
+        revision, auto: false, eligible: false, automatic: pair.automatic,
         prepared: saved[marker] ?? null, attach: pair.attachDraft === true,
       },
     };
+    function setPreparation(hasReport) {
+      const state = { pair, prepared: result.preparation.prepared, hasReport,
+        busy: message.busy !== false, focused: message.focused === true, empty: message.empty === true };
+      result.preparation.eligible = canPrepareDraft(state);
+      result.preparation.auto = shouldPrepareDraft(state);
+    }
+    // A new draft has its own independent channel, so no relay read is needed.
+    if (provisional && pair.attachDraft === true) setPreparation(false);
+    if (message.type === 'prepare') return result;
     try {
       const response = await fetch(pair.origin + '/progress-state', {
         headers: { Authorization: 'Bearer ' + pair.channel },
@@ -70,10 +83,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
         await chrome.storage.local.set({ [marker]: revision });
         result.preparation.prepared = revision;
       }
-      result.preparation.auto = shouldPrepareDraft({
-        pair, prepared: result.preparation.prepared, hasReport: Boolean(view),
-        busy: message.busy !== false, focused: message.focused === true, empty: message.empty === true,
-      });
+      setPreparation(Boolean(view));
       return { ...result, snapshot: view };
     } catch { return { ...result, error: true }; }
   })().then(respond, () => respond({ paired: false, error: true }));
