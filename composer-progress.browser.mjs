@@ -51,7 +51,8 @@ try {
   }
   append({ type: 'task_started', turn_id: first }, time - 6000);
   await panel.getByText('處理中', { exact: true }).waitFor();
-  assert.equal(await bar.isVisible(), false);
+  assert.equal(await bar.isVisible(), true);
+  assert.equal(await bar.getAttribute('value'), null);
   assert.match(await clock.textContent(), /\d+s/);
 
   append({ type: 'plan_update', plan: [
@@ -88,8 +89,10 @@ try {
   append({ type: 'plan_update', plan: [
     { step: '檢查 [2/2]', status: 'completed' }, { step: '驗證', status: 'in_progress' },
   ] }, time - 4000);
-  await bar.waitFor({ state: 'hidden' });
-  assert.equal(await panel.locator('.ctp-percent').isVisible(), false);
+  await panel.getByText('任務 50%', { exact: true }).waitFor();
+  assert.equal(await bar.isVisible(), true);
+  assert.equal(await bar.getAttribute('value'), '50');
+  assert.equal(await panel.locator('[data-status="in_progress"] .ctp-task-track').getAttribute('data-indeterminate'), 'true');
   append({ type: 'task_complete', turn_id: first }, time - 3000);
   await panel.getByText(/本輪已結束/).waitFor();
   assert.equal(await clock.textContent(), '3s');
@@ -99,9 +102,10 @@ try {
   append({ type: 'task_started', turn_id: next }, Date.now());
   await panel.getByText('處理中', { exact: true }).waitFor();
   assert.equal(await panel.locator('.ctp-task').count(), 0);
-  assert.equal(await bar.isVisible(), false);
+  assert.equal(await bar.isVisible(), true);
+  assert.equal(await bar.getAttribute('value'), null);
   append({ type: 'plan_update', plan: [{ step: '新任務 [1/1]', status: 'completed' }] }, Date.now());
-  await panel.getByText('100%', { exact: true }).waitFor();
+  await panel.locator('.ctp-percent').filter({ hasText: /^100%$/ }).waitFor();
   assert.equal(await panel.count(), 1);
   assert.deepEqual(pageErrors, []);
   console.log('Chromium passed scroll anchoring at two sizes, lifecycle, verified counts and 100% behavior.');
