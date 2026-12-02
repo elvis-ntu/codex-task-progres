@@ -1,0 +1,49 @@
+import { serverOrigin, channelPattern } from './thread.mjs';
+import { normalizeMode, needsRelay } from './mode.mjs';
+export const globalKey = 'ctp:global:v1';
+export const preparedKey = thread => 'ctp:prepared:' + thread;
+const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+const randomSeed = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+
+// A private browser-local seed is never shared with the page or relay.
+// Changing the relay origin rotates the seed; changing cadence does not.
+export function makeGlobalSettings(previous, input) {
+  const mode = normalizeMode(input.mode);
+  const origin = serverOrigin(input.origin || previous?.origin || 'http://127.0.0.1:8789');
+  if (!origin) throw new Error('Invalid progress service origin');
+  const seed = previous?.origin === origin && channelPattern.test(previous.seed ?? '') ? previous.seed : randomSeed();
+  return { enabled: input.enabled === true, mode, origin, seed, prepareDraft: input.prepareDraft === true };
+}
+
+// Existing explicit pairings and opt-outs take precedence over the default.
+export async function resolvePair(config, saved, thread) {
+  if (saved?.disabled || !thread) return null;
+  const automatic = !saved;
+  const source = saved ?? config;
+  if (!source || (automatic && source.enabled !== true)) return null;
+  const mode = normalizeMode(source.mode);
+  if (!needsRelay(mode)) return { mode, automatic, prepareDraft: false };
+  const origin = serverOrigin(source.origin);
+  if (!origin || origin !== source.origin) return null;
+  let channel = source.channel;
+  if (automatic) {
+    if (!channelPattern.test(source.seed ?? '')) return null;
+    const bytes = Uint8Array.from(source.seed.match(/../g), x => parseInt(x, 16));
+    const key = await crypto.subtle.importKey('raw', bytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    channel = hex(new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('ctp:thread:v1:' + thread))));
+  }
+  if (!channelPattern.test(channel ?? '')) return null;
+  return { mode, origin, channel, automatic, prepareDraft: automatic && source.prepareDraft === true };
+}
+
+export function preparationRevision(pair) {
+  return pair?.channel ? pair.mode + ':' + pair.channel : null;
+}
+
+// Prepared means inserted into a visible draft, never sent or accepted by ChatGPT.
+// A changed reporting cadence needs a new instruction even if a prior report remains.
+export function shouldPrepareDraft({ pair, prepared, hasReport, busy, focused, empty }) {
+  const revision = preparationRevision(pair);
+  return Boolean(revision && pair.automatic && pair.prepareDraft && prepared !== revision &&
+    (!hasReport || Boolean(prepared)) && !busy && focused && empty);
+}
