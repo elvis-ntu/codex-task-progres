@@ -1,5 +1,7 @@
 # Persistent web task progress (experimental)
 
+> **Looking for the latest browser preview?** This branch contains the older v0.2.0 browser extension. For v0.3.5, automatic pairing and the Windows login manager, use the [current web installation guide](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-persistent-progress.en.md). The instructions below describe the legacy extension only.
+
 **English** · **[繁體中文](web-persistent-progress.md)**
 
 **Target:** one panel immediately above the composer in the official ChatGPT web window, outside the scrolling message history. This opt-in Chrome/Edge Manifest V3 extension is not a new native ChatGPT plugin mounting point. Real account UI acceptance is still required. The official Windows desktop app does not support installing this browser extension; native integration is tracked in [openai/codex #64925](https://github.com/openai/codex/issues/64925). The CLI retains its native footer below the prompt.
