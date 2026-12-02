@@ -60,7 +60,7 @@ try {
     if (Test-Path -LiteralPath $stagedLauncher) { Remove-Item -LiteralPath $stagedLauncher -Force }
 }
 if ($null -ne $encrypted) { Set-Content -LiteralPath $secretPath -Value $encrypted -Encoding ASCII }
-[pscustomobject]@{ Root=$PSScriptRoot; Node=$node; Tunnel=$TunnelPath; TunnelId=$TunnelId } |
+[pscustomobject]@{ Root=$PSScriptRoot; Node=$node; Tunnel=$TunnelPath; TunnelId=$TunnelId; NativeSession=($null -ne $existing -and $existing.NativeSession -eq $true) } |
     ConvertTo-Json | Set-Content -LiteralPath (Join-Path $script:LiveHome 'settings.json') -Encoding UTF8
 $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
 $action = New-LiveScheduledAction -Root $PSScriptRoot -Launcher $launcher

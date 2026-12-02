@@ -1,3 +1,4 @@
+import { nativeOrigin, nativeHost, verifyNativeBootstrap } from './native-bootstrap.mjs';
 import { threadFromUrl, storageKey, serverOrigin, channelPattern } from './thread.mjs';
 import { normalizeMode, needsRelay, reportingInstruction } from './mode.mjs';
 import { globalKey, makeGlobalSettings, resolvePair } from './pairing.mjs';
@@ -73,6 +74,41 @@ byId('save-global').addEventListener('click', async () => {
     await render();
     status.textContent = next.enabled ? '已儲存全域自動配對設定。' : '已關閉全域自動配對；個別設定仍保留。';
   } catch { status.textContent = '設定失敗，請確認網址與擴充套件權限。'; }
+});
+// Only the settings page may contact the registered native host. The key
+// never enters a prompt, a page message, a diagnostic report or the clipboard.
+byId('copy-extension-id').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(chrome.runtime.id); status.textContent = '已複製擴充套件 ID（不是金鑰）。'; }
+  catch { status.textContent = '請從瀏覽器擴充套件管理頁複製 ID。'; }
+});
+byId('connect-local').addEventListener('click', async () => {
+  const button = byId('connect-local');
+  button.disabled = true;
+  try {
+    const allowed = await chrome.permissions.request({
+      permissions:['nativeMessaging'], origins:['http://127.0.0.1/*'],
+    });
+    if (!allowed) { status.textContent = '未授權本機連線。'; return; }
+    const reply = await chrome.runtime.sendNativeMessage(nativeHost, {type:'get-native-install-key'});
+    const installKey = await verifyNativeBootstrap(reply);
+    const next = makeGlobalSettings(settings, {enabled:true, mode:'balanced', origin:nativeOrigin,
+      prepareDraft:false, attachDraft:false, nativeSession:true, installKey});
+    await chrome.storage.local.set({[globalKey]:next});
+    settings = next;
+    enabled.checked = true; mode.value = 'balanced'; origin.value = nativeOrigin;
+    prepare.checked = attach.checked = false; native.checked = true;
+    nativeKey.value = ''; nativeKey.placeholder = '已設定（留白保留）';
+    syncMode(); await render();
+    status.textContent = '本機 Native Session 已驗證並儲存。請確認 ChatGPT 已更新 MCP 工具定義。';
+    void checkHealth();
+  } catch (error) {
+    const messages = {
+      'native-host-not-configured':'本機安裝尚未完成，請先執行 Enable-NativeSession.cmd。',
+      'native-relay-not-enabled':'Relay 尚未啟用 Native Session，請檢查背景服務。',
+      'native-relay-auth-failed':'本機 Relay 憑證驗證失敗，設定未儲存。',
+    };
+    status.textContent = messages[error?.message] ?? '無法連接本機安裝程式或 Relay。請檢查安裝及擴充套件 ID。';
+  } finally { button.disabled = false; }
 });
 byId('use-global').addEventListener('click', async () => {
   if (!key) return;

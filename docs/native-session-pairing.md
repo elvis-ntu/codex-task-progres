@@ -1,4 +1,4 @@
-# Native Session pairing (experimental v0.4.0)
+# Native Session pairing (experimental v0.4.1)
 
 This is a development branch, not an accepted product release. The goal is no per-chat setup text, no channel key in a user message, and deterministic conversation isolation. Stable v0.3.7 remains unchanged.
 
@@ -10,7 +10,20 @@ This is a development branch, not an accepted product release. The goal is no pe
 4. The relay permits one session per reader binding, rejects cross-reader replay, and allows an exact retry. It never guesses by timing or selects the newest active conversation.
 5. The existing bottom dock displays actual snapshots. The extension distinguishes HTTP errors from an unlinked session and independently checks relay health before a thread exists. The v0.3.7 host-idle protection remains.
 
-## Private development configuration (once per installation)
+## Windows managed installation: v0.4.1 (once per installation)
+
+The prior installer did not configure the native key for its scheduled Relay process. A healthy Relay returning nativeSession: false is not an activated Native Session.
+
+For an existing installation on this experimental branch:
+- Update the branch and build the extension, then reload the existing extension without removing it.
+- Run Enable-NativeSession.cmd from the installed project directory. Paste the public 32-letter extension ID (from the extension popup or edge://extensions), not a credential.
+- The installer generates and stores a separate random key using Windows DPAPI for the current user, registers an allowlisted Native Messaging host and restarts the existing managed task. It checks nativeSession: true before reporting success. Repeating setup with the same ID retains the key.
+- In the extension, click "Connect local Native Session" (連接本機 Native Session) and approve the browser's optional Native Messaging and loopback permissions. The browser obtains the key through the registered host and validates both relay health and key authentication before saving its global Balanced Native settings. No credential is printed, copied or added to chat text.
+- Refresh the ChatGPT MCP tool definition once. Confirm report_task_progress permits an omitted channel and connect_task_progress exists. Start a fresh conversation with a genuine multi-step request.
+
+The current release is experimental: Windows PowerShell/DPAPI, native host compilation, browser permission and actual ChatGPT end-to-end linking still require Windows/browser acceptance. Five focused Node tests of the browser setup verifier passed; the Windows regression checks are included in windows/Test-Live.ps1 but were not executed in the Linux development environment. A successful local setup is not a successful ChatGPT handshake.
+
+## Advanced manual development configuration (alternative, not required for the managed Windows setup)
 
 Use a dedicated, authorized Secure MCP Tunnel and a loopback relay only. Do not expose this development relay on a public interface; anonymous session metadata is not authentication. Generate a random 32-byte installation key locally (64 lowercase hex characters). Set the relay environment variable `CTP_NATIVE_INSTALL_KEY` to that key, without writing it into Git or ChatGPT messages. With this variable absent, the legacy MCP schema and routes remain the default.
 

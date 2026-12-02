@@ -16,7 +16,7 @@ const task = z.object({
 });
 
 function createMcp(store, native) {
-  const mcp = new McpServer({ name: 'task-progress-live', version: native ? '0.4.0-experimental' : '0.3.0' },
+  const mcp = new McpServer({ name: 'task-progress-live', version: native ? '0.4.1-experimental' : '0.3.0' },
     native ? { instructions: nativeInstructions } : {});
   mcp.registerTool('report_task_progress', {
     title: 'Report live task progress',
@@ -45,7 +45,7 @@ export function createLiveServer({ store = createProgressStore(), nativeInstallK
   if (await handleNativeRequest(request, response, native, nativeInstallKey)) return;
   if (request.url === '/health' && request.method === 'GET') {
     return response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
-      .end(JSON.stringify({ ok: true, service: 'task-progress-live', version: '0.3.0', transport: 'stateless', nativeSession: Boolean(native) }));
+      .end(JSON.stringify({ ok: true, service: 'task-progress-live', version: '0.4.1-experimental', transport: 'stateless', nativeSession: Boolean(native) }));
   }
   if (request.url === '/progress-state') {
     if (request.method !== 'GET') return response.writeHead(405, { Allow: 'GET' }).end();

@@ -63,9 +63,17 @@ function Update-Child([string]$Kind, [bool]$AllowStart, [bool]$Healthy) {
             $key = Get-LiveKey
             try { $info = New-LiveStartInfo -Kind $Kind -Settings $script:settings -ApiKey $key }
             finally { $key = $null }
-        } else { $info = New-LiveStartInfo -Kind $Kind -Settings $script:settings }
+        } else {
+            $nativeKey = $null
+            if ($script:settings.NativeSession -eq $true) { $nativeKey = Get-LiveNativeKey }
+            try { $info = New-LiveStartInfo -Kind $Kind -Settings $script:settings -NativeKey $nativeKey }
+            finally { $nativeKey = $null }
+        }
         try { $script:children[$Kind] = Start-LiveChild $info }
-        finally { $info.EnvironmentVariables.Remove('CONTROL_PLANE_API_KEY') }
+        finally {
+            $info.EnvironmentVariables.Remove('CONTROL_PLANE_API_KEY')
+            $info.EnvironmentVariables.Remove('CTP_NATIVE_INSTALL_KEY')
+        }
         $script:startedAt[$Kind] = $now
         Write-LiveLog "$Kind started."
     } catch { Set-Retry $Kind }
