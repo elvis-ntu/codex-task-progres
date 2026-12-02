@@ -1,56 +1,150 @@
-# Persistent web task progress (experimental)
+# Install Task Progress for ChatGPT web
 
-**English** · **[繁體中文](web-persistent-progress.md)**
+[← Product overview](../README.md) · English · [繁體中文](web-persistent-progress.md)
 
-**Target:** one panel immediately above the composer in the official ChatGPT web window, outside the scrolling message history. This opt-in Chrome/Edge Manifest V3 extension is not a new native ChatGPT plugin mounting point. Real account UI acceptance is still required. The official Windows desktop app does not support installing this browser extension; native integration is tracked in [openai/codex #64925](https://github.com/openai/codex/issues/64925). The CLI retains its native footer below the prompt.
+Keep a live progress panel immediately above the ChatGPT message box in Chrome or Edge. See what is finished, what is running, and how long work has taken without adding progress cards to your chat.
 
-## Architecture
+**Version:** browser extension v0.3.5 (preview). **Source:** `windows/live-autostart-20261202`. This is an unpacked browser extension, not an official ChatGPT feature or a Chrome Web Store listing.
 
-`report_task_progress` MCP → latest snapshot protected by a pairing capability (one Node service) → extension background polling → update the same composer-adjacent DOM component.
+## 1. Choose your setup
 
-- Begin each multi-step turn with a unique `turnId`, sequence 0, running status and an initial list (empty if unknown). Subsequent reports use increasing sequence numbers. With `patch=true`, only changed tasks are merged by title; with false or omitted, the full list replaces the old plan. Retired turns and stale sequences cannot overwrite the current turn.
-- Server timing starts when it receives the first report. The extension may observe a visible host stop control before the first report to show a timer; it does not infer task counts. Ending or interrupting a reported turn stops its clock and retains its tasks; a new turn resets the state. Pairing capabilities isolate conversations. Unknown active-task counts show an indeterminate activity track and fall back to an explicitly labeled completed-task ratio, not an estimated workload percentage. Before any task list, a running turn shows indeterminate activity only; 100% requires every tracked task to be complete.
-- The extension identifies a visible `#prompt-textarea` or ID-less semantic ProseMirror editor, a safe composer container with controls, and the stop control. It does not read chat history, intercept network traffic, read cookies or inject scripts into the page's JavaScript execution environment. Host DOM changes require re-testing selectors.
-- The panel is inserted before the detected composer container in normal layout flow, not a fixed overlay or separate progress window. Anchoring depends on the real host composer dock and is not yet accepted there. The toolbar popup provides one-time global defaults and explicit per-conversation overrides.
+| Setup | What you get | What you need |
+| --- | --- | --- |
+| Eco | A local activity timer; no task list or invented percentage | Chrome/Edge + extension |
+| Balanced (recommended) | Task list, milestone updates, aligned progress bars, timers and final result | Extension + live relay + ChatGPT MCP with write access |
+| Detailed | The same panel with more frequent verified count updates | Same as Balanced |
 
-## Installation and upgrade (Windows PowerShell)
+Windows users can install automatic login startup and supervision for the live relay and Secure MCP Tunnel. Other systems can run a relay manually or use a secured deployment. No additional AI API inference key is needed to draw the panel; the Tunnel runtime key is a separate credential.
 
-1. The Windows Live development branch provides `Install-AutoStart.cmd` for one-time current-user login startup, DPAPI-encrypted credentials and tray supervision. A functioning installation does not need credential re-entry. Eco needs neither relay nor MCP.
-2. Run `npm run build:web-extension`. At `edge://extensions` or `chrome://extensions`, enable developer mode and load unpacked `dist/web-extension`. To update a clean checkout, run `git pull --ff-only`, rebuild, reload the extension at the same path and refresh ChatGPT. Do not load duplicate panels or bypass managed-browser policy.
-3. Balanced/Detailed require a relay that ChatGPT can call. With an existing Windows Tunnel, keep that tunnel and let the browser poll the same relay at `http://127.0.0.1:8789`. With a user-managed HTTPS service, protect the service layer, rate-limit it, and route both MCP and `/progress-state` to the same process. Never expose the unprotected development relay.
-4. Confirm the account already has a Task Progress Live MCP tool named `report_task_progress`. The extension cannot install or select account tools or repair a terminated remote MCP session.
-5. Open the Task Progress toolbar popup. Enable global auto-pairing, choose Balanced, enter the service origin without `/mcp`, optionally enable automatic draft preparation, then save global settings and grant service access once. A browser-local secret derives a stable independent channel for each conversation. Changing the service origin rotates the secret. Explicit legacy bindings and opt-outs take precedence; use the current-conversation global-settings button to migrate. Ordinary browser and Windows restarts preserve settings.
-6. A new conversation must first have a supported URL ID. When automatic preparation is enabled, the relay responds, the composer is empty and the document is focused, the extension prepares a visible reporting draft once. It never overwrites existing text or submits anything. Review and send the instruction, optionally with your next task, while the MCP tool is available. If preparation fails, use the panel's Prepare reporting instruction button or the popup's copy action. Prepared is not sent or accepted; only an actual report proves reporting. The first message before a new conversation has an ID is not guaranteed to report.
-7. After login, check the local services using `Check-Connection.ps1` and test a multi-milestone turn. Verify per-conversation isolation, polling recovery after a relay interruption, final snapshot retention, persistent pairing after reboot, nonempty composer safety, and actual MCP reports. Record Chat and Work separately; only supported regular conversation URLs are handled.
+## 2. Install the browser extension
 
-## Reporting modes
+Install Git and [Node.js](https://nodejs.org/) 20.12 or later. Keep the downloaded folder in a permanent location.
 
-| Mode | Behavior |
+```powershell
+git clone --branch windows/live-autostart-20261202 https://github.com/elvis-ntu/codex-task-progres.git task-progress-live
+cd task-progress-live
+npm run build:web-extension
+```
+
+Alternatively, [download the v0.3.5 preview source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/windows/live-autostart-20261202.zip), extract it, open a terminal there and run the build command.
+
+1. Open `edge://extensions` or `chrome://extensions` in the browser address bar.
+2. Turn on Developer mode for unpacked extensions (only if your browser policy allows it).
+3. Select **Load unpacked** and choose the generated `dist/web-extension` folder, not the repository root.
+4. Pin Task Progress to the toolbar, then refresh ChatGPT.
+
+For **Eco only**, open the extension, choose Eco, enable global auto-pairing and save global settings. No relay or MCP setup is required. Stop any previously enabled reporting instructions and deselect the reporting plugin if you no longer want reports. You can skip sections 3–5.
+
+## 3. Connect the live service (Balanced / Detailed)
+
+The browser reads the local relay at `http://127.0.0.1:8789`; ChatGPT's cloud service writes progress to the same relay via MCP (Model Context Protocol). They must reach the same running Node process. ChatGPT cannot connect directly to your computer's localhost.
+
+### Option A — Windows automatic login startup (recommended for a Windows PC)
+
+**Before installing:** make sure your account/workspace permits custom MCP write tools. OpenAI Platform tunnel access and ChatGPT workspace access are separate permissions. In [OpenAI's Secure MCP Tunnel guide](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels), follow the steps to create or select a tunnel in the correct Platform organization, obtain its `tunnel_id` and a runtime API key with permission to use the tunnel, and download the Windows `tunnel-client.exe` from the [official releases](https://github.com/openai/tunnel-client/releases/latest). Use the official guide if the Platform menus change. The initial Windows setup was exercised with client v0.0.21; check compatibility before using a different version.
+
+Stop any old manually launched relay and tunnel processes from their own terminals before starting the manager. Do not terminate unrelated Node processes.
+
+```powershell
+# Run from the permanent task-progress-live checkout.
+.\Install-AutoStart.cmd
+```
+
+The installer installs missing Node dependencies and prompts for the executable path if it cannot find the client, your existing Tunnel ID, and your runtime API key (hidden input). The key is encrypted with Windows DPAPI for your Windows user and is not written into Git. Do not paste it into ChatGPT. The manager starts the relay and tunnel, registers a current-user login task, and provides a tray menu for restarting services and diagnostics.
+
+```powershell
+.\Check-Connection.ps1
+```
+
+Look for `Relay: True`, `TunnelHealth: True`, `TunnelReady: True`, and `AutoStart: True`. Startup may take several seconds. `McpSession: Not verified; test in ChatGPT` is expected: this command cannot prove the cloud session works.
+
+### Option B — Run your own secured relay
+
+From the same preview checkout, run:
+
+```bash
+npm ci
+npm run live
+```
+
+The default listener is `127.0.0.1:8789`. Keep it running. Use an authorized Secure MCP Tunnel pointing to `http://127.0.0.1:8789/mcp` or an appropriately authenticated/rate-limited HTTPS deployment. Follow the [official tunnel setup](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) for your OS. Do not expose this unauthenticated development relay directly to the internet. If the browser reads a remote relay rather than localhost, it also needs authorized access to that same process's `/progress-state` endpoint. The Windows login manager is not a macOS/Linux service manager.
+
+## 4. Add Task Progress Live to ChatGPT
+
+Do this on ChatGPT web. According to [OpenAI's custom MCP connection guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt), full custom MCP write support is available to Business and Enterprise/Edu workspaces subject to permissions; account eligibility and workspace approval matter. Read-only MCP access is not sufficient for live reporting.
+
+1. Open **Plugins**, choose **+**, then **Add custom MCP server** (or your workspace's supported custom-app setup).
+2. Name the plugin **Task Progress Live**. Choose **Tunnel** and your tunnel ID for Option A, or enter your secured HTTPS `/mcp` endpoint for Option B. Configure authentication as required by your deployment.
+3. Review the connection and risk warning, create the plugin, and install or obtain workspace approval if required.
+4. Check the discovered tools include `report_task_progress`. If you see only `show_task_progress`, that is the separate snapshot-card server, not the live relay.
+5. Open a conversation and select the plugin with `@` when making a request that needs progress. Follow any action confirmations. App selection and approval are controlled by ChatGPT; the extension cannot enable a plugin for you.
+
+See the [official connection instructions](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) for permissions, legacy menus and tool refresh.
+
+## 5. Pair once, then use the panel
+
+In the extension's toolbar popup:
+
+1. Enable **Automatically pair conversations without individual settings**.
+2. Choose **Balanced** (or Detailed) and use the relay origin `http://127.0.0.1:8789` for the local setup; do not append `/mcp`.
+3. Optionally enable preparation of reporting instructions. Click **Save global settings** and grant access to the service.
+4. Open a regular ChatGPT conversation with an existing conversation ID. If it has an old explicit pairing, either keep it or choose **Use global settings for this conversation**. Changing the binding can require a new instruction.
+5. Review and send the prepared reporting instruction once in that conversation, with the plugin available. If the draft is not prepared, use the panel's prepare button or copy the instruction from the popup.
+
+Your browser remembers global settings and derives an independent channel per conversation. Ordinary restarts do not require creating a new pairing. A new conversation needs an ID before it can be paired; the first message may not report, and the first reporting instruction still needs your confirmation. The extension never sends a message for you. Enable the MCP plugin again when the host requires it.
+
+**Try it:** ask ChatGPT to inspect a small project, make a checklist of three verifiable steps, then carry out those steps. Observe the initial list, milestone updates and final state above the message box.
+
+## 6. Use it every day
+
+| Panel state | Meaning |
 | --- | --- |
-| Eco | Browser-local observed timer only; no remote polling, task list, or percentage. Stop previous reporting and deselect additional MCP tools to avoid their schema overhead. |
-| Balanced | Initial plan, major milestone changes, and final report; deltas after initialization. |
-| Detailed | Meaningful changes in verified counts or task state; combine simultaneous changes and send deltas. |
+| Green bar and check mark | Task reported complete |
+| Moving amber segment | Running task without a verified total; no numeric estimate |
+| Numeric bar | Verified done/total progress |
+| `50% tasks` | Two of four tasks completed, not half the total workload |
+| No report / activity only | The model has not reported tasks; a timer can still reflect observed host activity |
+| Connection lost | Last known data; not a live result |
 
-To end a reported turn without changing tasks, send `patch=true`, `tasks=[]` with the appropriate ended/interrupted status. Use a full replacement to reorder or remove rows. Mode instructions guide model behavior; they cannot force the host to call a reporting tool. Eco's extension does not poll the remote relay, but a loaded tool may still add model overhead. The web has no public native task-plan event source available to this implementation, so Eco never guesses tasks. See [Token efficiency](token-efficiency.en.md).
+On sending a new message, the previous task list and timer reset. Typing a draft does not reset them. The last completed turn remains visible until a new send. A simple question in Balanced should not need progress tool calls.
 
-## Privacy and known limits
+## 7. Update or remove
 
-Manual pairings use a random browser-generated capability. Automatic pairings derive a per-conversation capability with HMAC-SHA-256 from a browser-local private seed and the conversation ID. The seed is not transmitted to the relay or page. The capability is not an account credential; the user reviews and sends the visible instruction containing it for the reporting tool. The server stores only its hash and minimum state in memory: at most 128 channels, expiring after 24 hours without a report; restarting the process clears state. Avoid sensitive task titles. Removing pairing only removes the local connection; it does not revoke a shared capability. Re-pairing with a new capability stops reading the old channel. This is a personal self-hosted prototype, not a production multi-tenant service.
+To update an existing clean Git checkout:
 
-There is no native desktop composer API for this component. Browser-extension or self-owned preview tests are not evidence of official desktop acceptance. Actual host DOM compatibility, MCP write permissions and automatic model reporting still need real-account verification. On relay connection failure the panel labels the last report as disconnected rather than claiming live progress.
+```powershell
+git pull --ff-only
+npm run build:web-extension
+```
 
-## Verification
+Reload the **same** extension in the browser's extensions page, then refresh ChatGPT. Check the version in the popup. Keep your existing extension ID and settings; removing it can erase stored pairings. For a relay/server update, use the tray's **Restart managed services**, or stop and restart a manually running relay. If only the extension changed, the service need not restart.
 
-Run `npm test`, `npm run benchmark:progress`, and `npm run build:web-extension`. With Playwright and Chromium installed, `node composer-progress.browser.mjs` tests the self-owned preview. The core tests reported in PR #2 do not establish real browser/MCP integration. Real UI acceptance must include history scrolling, multiple window widths, composer recreation, thread switching, interruption, final snapshot retention, and reset on a new turn.
+| Windows manager action | Command from the checkout |
+| --- | --- |
+| Start | `.\Start-Live.ps1` |
+| Stop | `.\Stop-Live.ps1` |
+| Inspect | `.\Check-Connection.ps1` |
+| Replace runtime credentials | `.\Install-AutoStart.ps1 -Reconfigure` |
+| Remove login startup | `.\Uninstall-AutoStart.ps1` |
+| Also remove saved credentials | `.\Uninstall-AutoStart.ps1 -RemoveCredentials` |
 
-### v0.3.3: integrate auto-pairing and composer compatibility
+Disable/remove the browser extension separately if you want to stop showing the panel. Use ChatGPT's plugin settings to disconnect the custom MCP plugin when no longer needed.
 
-The v0.3.0 Windows auto-start branch was based on an older main and missed the ID-less ProseMirror compatibility fix in `web-composer-persistent-v032`. MCP reports could succeed while no panel appeared. v0.3.3 integrates the semantic composer detector, automatic pairing, remounting and draft preparation. The old selector fails the existing synthetic DOM fixture; the new focused mounting and pairing tests passed 10/10. Real account rendering remains unverified. Rebuild and reload the same extension and refresh ChatGPT without removing existing pairings. If the panel remains absent, refresh and copy the sanitized diagnostics from the toolbar popup: relay HTTP status, snapshot counts, composer detection, mounting and visibility. A successful MCP response alone is not UI acceptance.
+## Troubleshooting
 
-### v0.3.4: reset when a new message is sent
+| What you see | What to do |
+| --- | --- |
+| Open extension to pair | Save global settings and use the matching conversation instruction |
+| Relay or Tunnel check is false | Check the tray and its log folder; confirm your client path, permissions and credentials, then restart managed services |
+| `Session terminated` | Verify local health and readiness; refresh/reconnect the ChatGPT MCP connection and test an actual call |
+| MCP reports OK but no panel | Refresh the page; in the extension use **Refresh diagnostics** / copy sanitized diagnostics, and inspect mount/visibility and relay response |
+| No milestones but the timer works | Enable the correct plugin for the request and send the reporting instruction; the assistant may not report simple questions |
+| PC is asleep or off | The local relay cannot serve reports; keep it running or deploy a secured always-on service |
 
-A recognized send action (send button, Enter or form submission, with semantic stop-control changes as a fallback) immediately clears the previous turn's tasks, percentage and timer. Draft typing, Shift+Enter and IME confirmation do not reset. Before a fresh MCP report only observed time is shown; a short unreported turn never restores the prior completion bar. Bounded retired turn IDs are retained locally to suppress stale snapshots after reload, without storing prompt text, task titles or API keys. If a very short turn has no observable stop control, a short grace period leads to an unreported state rather than claiming an exact model runtime. Reload the same extension; no re-pairing is needed. Synthetic host tests are not real Edge acceptance.
+## Privacy and compatibility
 
-### v0.3.5: persistent activity and aligned columns
+The browser inspects the composer and visible controls, not chat history or cookies. The relay retains minimal channel state in memory for up to 24 hours after the last report; restarting clears progress. Pairing codes are private write/read capabilities, not account passwords. Avoid sensitive task titles. Windows credentials are saved locally; browser storage is specific to your browser profile. Removing a pairing is not revocation of an already shared code.
 
-Unknown active-task counts use a moving amber activity indicator, never an invented numeric percentage. The overall track falls back to the verified completed-task ratio, explicitly labeled, while retaining the existing mean of reported task percentages when known. Fixed metric columns align all bars; a narrow panel switches to two-line rows. Polling preserves task nodes and their animation; ending or disconnecting stops activity animation. The local Chromium fixture went from 3/14 to 14/14 passing rendering checks. With Python Playwright and Chromium installed, run `python composer-render.browser.py` (optionally set `COMPOSER_TEST_CHROME` to the browser executable). This fixture never connects to ChatGPT; actual Edge account rendering still requires acceptance.
+This preview has demonstrated live MCP-to-panel rendering in a real ChatGPT web conversation with v0.3.3; v0.3.5's alignment and active bars were verified in local Chromium fixtures. Final v0.3.5 real-browser acceptance, reboot/watchdog acceptance and every ChatGPT layout are not guaranteed. This extension is not a native Windows desktop or iPhone ChatGPT composer plugin.
+
+[Developer reference and verification](web-development.en.md) · [Reporting modes and benchmark](token-efficiency.en.md)
