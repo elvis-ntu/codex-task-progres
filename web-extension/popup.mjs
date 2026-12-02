@@ -95,3 +95,41 @@ byId('copy').addEventListener('click', async () => {
   catch { instruction.focus(); instruction.select(); status.textContent = '請手動複製選取的指令。'; }
 });
 await render();
+
+const health = byId('health');
+let diagnosticResult;
+async function checkHealth() {
+  byId('copy-health').disabled = true;
+  const result = { version: chrome.runtime.getManifest().version, paired: Boolean(pair), mode: pair?.mode ?? null };
+  if (pair?.channel && needsRelay(pair.mode)) {
+    try {
+      const response = await fetch(pair.origin + '/progress-state', {
+        headers: { Authorization: 'Bearer ' + pair.channel }, credentials: 'omit',
+        redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(2500),
+      });
+      result.relayHttp = response.status;
+      if (response.ok) {
+        const view = await response.json();
+        result.report = view ? { status: view.status, tasks: view.tasks?.length ?? 0, completed: view.completed, percent: view.percent } : null;
+      }
+    } catch { result.relay = 'unreachable'; }
+  }
+  try {
+    result.composer = await chrome.tabs.sendMessage(tab.id, { type: 'composer-health' }, { frameId: 0 });
+  } catch { result.composer = { stage: 'content-script-unreachable' }; }
+  diagnosticResult = result;
+  const info = result.composer ?? {};
+  const relay = result.relayHttp ? 'Relay HTTP ' + result.relayHttp : result.relay ?? '未輪詢';
+  const count = result.report ? String(result.report.completed) + '/' + String(result.report.tasks) + ' · ' + String(result.report.percent ?? '—') + '%' : '無快照';
+  health.textContent = relay + ' | ' + count + ' | Composer: ' + (info.kind ?? info.stage ?? 'unknown') +
+    ' | mounted: ' + String(info.mounted ?? false) + ' | visible: ' + String(info.visible ?? false);
+  byId('copy-health').disabled = false;
+}
+byId('refresh-health').addEventListener('click', checkHealth);
+byId('copy-health').addEventListener('click', async () => {
+  if (!diagnosticResult) return;
+  const text = JSON.stringify(diagnosticResult, null, 2);
+  try { await navigator.clipboard.writeText(text); health.textContent += ' | 已複製'; }
+  catch { health.textContent = text; }
+});
+void checkHealth();
