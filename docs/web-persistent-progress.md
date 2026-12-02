@@ -1,5 +1,7 @@
 # 網頁版常駐任務進度（實驗性）
 
+> **想安裝新版網頁面板？** 此分支包含較舊的 v0.2.0 擴充套件。v0.3.5、全域自動配對與 Windows 登入管理請使用[新版網頁安裝手冊](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-persistent-progress.md)。以下只保留舊版設定供既有安裝參考。
+
 **[English](web-persistent-progress.en.md)** · **繁體中文**
 
 **目標：** 官方 ChatGPT 網頁的同一視窗內、輸入框正上方，獨立於訊息串捲動。此版本為 Chrome/Edge MV3 擴充套件的 opt-in 實作，不是官方 ChatGPT Plugin 新增的原生掛載點。未在真實 ChatGPT 帳戶完成互動式驗收前不得稱為正式支援。官方 Windows Desktop App 不支援安裝這個瀏覽器擴充套件；其原生掛載仍待 [openai/codex #64925](https://github.com/openai/codex/issues/64925)。CLI 保留原生輸入框下方的 Footer。
