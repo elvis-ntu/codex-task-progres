@@ -1,7 +1,6 @@
 # Run on Windows PowerShell 5.1. No real API key, tunnel or ChatGPT account is needed.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-. (Join-Path $PSScriptRoot 'Live-Core.ps1')
 $script:passed = 0
 function Assert-That([bool]$Condition, [string]$Message) {
     if (-not $Condition) { throw $Message }
@@ -17,6 +16,9 @@ foreach ($file in $files) {
     [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
     Assert-That ($errors.Count -eq 0) ("Parse " + $file.Name + ": " + ($errors -join '; '))
 }
+
+# Load the implementation only after all entrypoints have passed the real parser.
+. (Join-Path $PSScriptRoot 'Live-Core.ps1')
 
 # The public policy seam must apply a bounded, increasing retry delay.
 Assert-That ((Get-LiveRetryDelay 1) -eq 5) 'First failure waits five seconds'
