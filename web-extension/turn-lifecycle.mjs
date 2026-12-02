@@ -83,8 +83,14 @@ export function createTurnLifecycle({ clock = Date.now, idleGraceMs = 2500 } = {
         report = view;
         if (view.status !== 'running') locallyInterrupted = false;
       }
-      if (report.status !== 'running') clearIdle();
-      else settleIdle(clock());
+      if (report.status !== 'running') {
+        clearIdle();
+        // A terminal MCP report can arrive without the browser ever seeing a
+        // busy control (for example, a tool-only turn). If the host is idle,
+        // close that local observation as well. Otherwise a later busy edge
+        // can resume the previous observation and keep its completed rows.
+        if (!hostBusy && local && local.endedAt === null) local.endedAt = clock();
+      } else settleIdle(clock());
     }
     // An empty relay after a restart is not evidence that the old report is live.
     unavailable = error || Boolean(report && !view);
