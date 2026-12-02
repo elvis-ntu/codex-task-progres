@@ -1,67 +1,80 @@
-# Task Progress｜Codex 與 ChatGPT 即時任務進度
+# Task Progress｜AI 即時任務進度
 
-**讓 AI 工作看得見，不必再追問「做到哪裡了？」**
+**不必再問 AI「做到哪裡了？」讓進度一直在你眼前。**
 
-[English](README.md) · 繁體中文
+[English](README.md) · [安裝與更新](#安裝與更新) · [各平台功能](#各平台安裝設定與功能) · [Token 用量](#token-用量預估) · [隱私安全](#隱私安全與免責聲明)
 
-研究、程式開發、資料整理或長篇文件，AI 一次可能工作好幾分鐘。Task Progress 將目前任務、已完成項目、進度與時間直接顯示在你工作的地方，不必反覆捲動聊天紀錄找資訊，也不用一直詢問進度。
+無論你在終端機開發程式、使用 Codex 桌面 App，還是在 ChatGPT 網頁執行長時間研究，Task Progress 都能讓目前工作、完成項目、進度條與經過時間清楚可見。不必反覆捲動對話找資訊，也不用一直追問 AI。
 
-![Codex CLI 任務進度：完成項目、計時及原有狀態資訊](docs/cli-footer.png)
+<table>
+<tr>
+<th width="33%">Codex CLI</th>
+<th width="33%">Codex Desktop（Windows）</th>
+<th width="33%">ChatGPT Web Chat</th>
+</tr>
+<tr>
+<td align="center" valign="top"><a href="docs/cli-footer.png"><img src="docs/cli-footer.png" alt="Codex CLI 頁腳：任務進度與使用量" width="300"></a></td>
+<td align="center" valign="top"><a href="docs/windows-progress.png"><img src="docs/windows-progress.png" alt="Windows 桌面 Codex 浮動進度面板" width="300"></a></td>
+<td align="center" valign="top"><a href="docs/product/web-progress.zh-TW.png"><img src="docs/product/web-progress.zh-TW.png" alt="ChatGPT 網頁實機截圖：四項任務完成，7 分 14 秒，100%" width="300"></a></td>
+</tr>
+<tr>
+<td align="center">終端機整合式進度列</td>
+<td align="center">可跟隨工作視窗的獨立面板</td>
+<td align="center">輸入框上方的常駐進度條</td>
+</tr>
+</table>
 
-*Codex CLI：進度與原本的模型、Context、額度資訊一起顯示。*
+*點擊圖片可放大。Web Chat 使用 v0.3.5 真實工作截圖；Desktop 為目前提供的 Windows 浮動面板，並非原生側欄。*
 
-## 選擇適合你的版本
+**一個專案，三種工作環境。** 網頁預覽版原始碼同時包含 CLI Plugin、Windows 桌面面板及瀏覽器擴充套件。你可以在同一台電腦安裝並同時使用三種介面，各自追蹤對應的工作來源；並非跨平台自動同步同一個對話的進度。
 
-| 你使用的環境 | 可以得到什麼 | 安裝 |
+## 安裝與更新
+
+### 下載
+
+| 版本 | 包含功能 | 下載 |
 | --- | --- | --- |
-| **ChatGPT 網頁（Chrome／Edge）** | 輸入框正上方的常駐進度、全域自動配對、Windows 登入自啟管理 | **[網頁 v0.3.5 預覽版 — 安裝手冊](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-persistent-progress.md)** · [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/windows/live-autostart-20261202.zip) |
-| **Codex CLI** | 輸入框下方的任務進度、計時與原有狀態資訊 | **[CLI Plugin v0.4.0 — 安裝手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md#cli-自訂進度條)** · [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) |
-| **Codex Windows 桌面 App** | 可移動、置頂或跟隨 Codex 的獨立進度視窗 | **[Windows 浮動視窗 — 安裝手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md#windows-浮動進度視窗)** · [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) |
-| **iPhone／Safari** | 私人行動進度頁；支援的 ChatGPT 介面可選用即時卡片 | **[手機預覽版 — 安裝手冊](https://github.com/elvis-ntu/codex-task-progres/blob/codex/iphone-progress/docs/mobile-progress.md)** · [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/codex/iphone-progress.zip) |
+| **三平台整合預覽版（推薦試用）** | CLI v0.4.0、Windows 浮動面板、Chrome／Edge v0.3.5、Windows 登入自啟管理 | [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/windows/live-autostart-20261202.zip) · [原始碼分支](https://github.com/elvis-ntu/codex-task-progres/tree/windows/live-autostart-20261202) |
+| **本機 Codex 版** | CLI v0.4.0、Windows 浮動面板 | [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [main 分支](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
 
-**依你的使用環境選一個版本即可。** CLI 與 Windows 浮動視窗使用本機 Codex 工作紀錄。網頁與手機預覽版目前位於各自的開發分支，不在 main 下載檔內；也不是官方商店上架版本。
-
-## 為什麼值得安裝？
-
-- **知道 AI 正在做哪件事：** 里程碑清單、執行中與已完成狀態、可信計數及經過時間。
-- **進度永遠在工作區旁：** 網頁面板位於輸入框上方，CLI 頁腳位於下方，Windows 浮動視窗可跟隨工作視窗。
-- **不偽造百分比：** 綠色代表已回報完成；網頁版若尚無可信總量，使用金色活動條；整體明確標記已完成任務的比例。
-- **新工作重新開始：** 網頁送出新訊息會重置進度，完成結果保留至下一輪；CLI 依本機工作回合更新。
-- **減少回報負擔：** Eco、Balanced、Detailed 三種模式，計時、繪製及輪詢本身不呼叫 AI。
-- **Windows 日常使用更省事：** 網頁預覽版提供登入自啟、系統匣管理、DPAPI 加密 Runtime API Key、服務重啟監控。瀏覽器保留全域設定。
-
-## ChatGPT 網頁版｜快速開始
-
-v0.3.5 適用 Chrome／Edge，輸入框上方保留一個進度面板，顯示對齊的任務條、活動指示、最後結果，各對話使用獨立通道。
-
-**只想先看 AI 工作多久？** 使用 Eco，不需 Relay、Tunnel 或 ChatGPT MCP。
+準備 [Node.js](https://nodejs.org/) 20.12 以上；若使用 Git，再安裝 [Git](https://git-scm.com/)。將專案保留在固定目錄，新電腦若要使用三平台預覽版：
 
 ```powershell
-git clone --branch windows/live-autostart-20261202 https://github.com/elvis-ntu/codex-task-progres.git task-progress-live
-cd task-progress-live
+git clone --branch windows/live-autostart-20261202 https://github.com/elvis-ntu/codex-task-progres.git task-progress
+cd task-progress
+```
+
+也可以下載對應 ZIP，解壓縮後在該資料夾開啟終端機。接著依下方各平台說明，設定你想使用的功能。不需要另外申請付費的 Task Progress 帳號。
+
+### 已安裝，如何更新？
+
+在原本安裝且沒有未處理本機修改的專案目錄執行：
+
+```powershell
+# 安全更新，避免覆蓋本機修改
+git pull --ff-only
+
+# 有使用 ChatGPT 網頁版時，重新建置擴充套件
 npm run build:web-extension
 ```
 
-在瀏覽器開啟 `edge://extensions` 或 `chrome://extensions`，在政策允許下開啟開發人員模式，載入產生的 `dist/web-extension` 資料夾。固定 Task Progress 圖示，開啟 ChatGPT、選 Eco 並儲存全域設定。
+重新啟動 Codex 與 Windows 浮動面板。在 Chrome／Edge 的擴充套件管理頁，重新載入**原本那個**擴充套件，再重新整理 ChatGPT。若 Relay 或常駐管理程式有更新，再從系統匣重啟服務。沿用原本專案目錄及擴充套件，可保留既有註冊與一般配對設定。若相依套件有變動，先執行 `npm ci`；更新前確認本機修改已妥善保留。
 
-**想看到完整任務與即時進度？** 使用 Balanced。Windows 安裝器可在登入時管理本機 Relay 與 OpenAI Secure MCP Tunnel：
+ZIP 版本可重新下載同一分支，更新原本的安裝資料夾，並保留本機設定與回報紀錄。不必為了更新先移除已安裝的擴充套件。
+
+[本機 Codex 完整手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md) · [ChatGPT 網頁完整手冊](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-persistent-progress.md)
+
+## 各平台安裝設定與功能
+
+### 1. Codex CLI｜在終端機直接看進度
+
+<a href="docs/cli-footer.png"><img src="docs/cli-footer.png" alt="Codex CLI 整合式任務進度列" width="820"></a>
+
+顯示本輪經過時間、已完成里程碑、可信任務計數，同時保留可取得的原有狀態資訊，例如模型、Context、額度、Token、Git 分支。不需要架設雲端 Relay，也不需 Tunnel Runtime API Key。
+
+需要 Codex CLI 0.171.0 以上及 Node.js 20.12 以上。在固定的專案目錄開啟 PowerShell：
 
 ```powershell
-.\Install-AutoStart.cmd
-.\Check-Connection.ps1
-```
-
-首次要先取得具權限的 Tunnel ID、Runtime API Key 及官方 Tunnel Client，再於 ChatGPT 加入 Task Progress Live 並儲存瀏覽器全域設定。完整回報須有允許自訂 MCP 寫入的工作區；安裝器不會代替你申請憑證或建立 ChatGPT 外掛程式。新對話需先有 ID，首次回報指令仍須確認送出，擴充套件不會自動代送訊息。
-
-**[查看網頁版完整安裝手冊 →](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-persistent-progress.md)**
-
-## Codex CLI｜快速開始
-
-需要 Codex CLI 0.171.0 以上、Node.js 20.12 以上。在 PowerShell 的固定專案目錄安裝：
-
-```powershell
-git clone --branch main https://github.com/elvis-ntu/codex-task-progres.git
-cd codex-task-progres
 $progressRoot = (Get-Location).Path
 codex plugin marketplace add $progressRoot
 codex plugin add task-progress@codex-task-progress
@@ -69,48 +82,119 @@ codex mcp add task-progress -- node (Join-Path $progressRoot 'statusline.mjs')
 codex features enable tui_extensions_statusline
 ```
 
-重新啟動 Codex，輸入 `/statusline`，在 Provider 選單選擇 **Task Progress**。依[任務回報設定](REPORTING.md#繁體中文)設定使用者 AGENTS.md，讓新對話沿用回報方式。本機版不用架設雲端 Relay，也不用 Tunnel API Key。
+重新啟動 Codex，輸入 `/statusline`，選擇 **Choose a status line provider**，再選 **Task Progress**。依照[任務回報設定](REPORTING.md#繁體中文)設定使用者的 `AGENTS.md`，讓新對話沿用原生計畫或回報已驗證的里程碑。頁腳可用高度由 Codex 決定，窄終端可切換 compact 模式。
 
-**[CLI 完整安裝、macOS／Linux 指令、更新與排錯 →](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md)**
+[macOS／Linux 指令、完整設定與故障排除](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md#cli-自訂進度條)
 
-## Windows 桌面浮動視窗
+### 2. Codex Desktop｜讓進度跟著工作視窗
 
-<img src="docs/windows-progress.png" width="440" alt="Windows 浮動視窗：任務進度、時間及預估剩餘時間">
+<img src="docs/windows-progress.png" alt="Windows 桌面浮動面板：任務進度及預估剩餘時間" width="480">
 
-在本機 Codex 桌面工作時，可以使用獨立、可移動的進度視窗。下載 main 版後雙擊 `Start-Codex-Progress.cmd`；想先試用，執行 `.\Start-Codex-Progress.cmd -Demo`。需要 Windows PowerShell 5.1 與 Node.js 20.12 以上。
+使用可移動、置頂或跟隨 Codex 的 Windows 浮動視窗。讀取本機 Codex 工作紀錄，顯示任務狀態、計時及已回報的進度；有足夠已完成任務的時間資料時，也可估算剩餘時間。
 
-**[安裝及使用 Windows 浮動視窗 →](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md#windows-浮動進度視窗)**
+需要 Windows PowerShell 5.1 與 Node.js 20.12 以上。在專案目錄雙擊 `Start-Codex-Progress.cmd`，或使用下列指令：
 
-## iPhone｜離開電腦也能看進度
+```powershell
+# 先試用示範畫面
+.\Start-Codex-Progress.cmd -Demo
 
-<img src="https://github.com/elvis-ntu/codex-task-progres/blob/codex/iphone-progress/docs/mobile-progress.zh-TW.png?raw=true" width="340" alt="手機進度檢視器的繁體中文 WebKit 測試畫面">
+# 關閉示範後，開始追蹤實際工作
+.\Start-Codex-Progress.cmd
+```
 
-手機預覽版提供 Safari 響應式頁面、私人唯讀連結；相容的 ChatGPT 介面可另開一張即時 MCP Apps 卡片。需要部署手機分支的 HTTPS Relay。這不是原生 iOS App 或輸入框擴充套件；實體 iPhone 與主機部署驗收仍待完成。
+可選擇指定的本機對話，或跟隨最近工作中的對話。「跟隨視窗」可將面板放在 Codex 旁邊。「置頂」可保持面板可見。目前是獨立伴隨視窗，沒有取代官方桌面原生側欄；若雲端工作沒有對應本機 Codex 紀錄，這個面板無法追蹤。
 
-**[手機預覽版安裝及配對 →](https://github.com/elvis-ntu/codex-task-progres/blob/codex/iphone-progress/docs/mobile-progress.md)**
+[完整 Windows 桌面版安裝手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md#windows-浮動進度視窗)
 
-## 三種回報模式
+### 3. ChatGPT Web Chat｜輸入框上方的即時進度
 
-| 模式 | 適合誰 | 行為 |
+<a href="docs/product/web-progress.zh-TW.png"><img src="docs/product/web-progress.zh-TW.png" alt="v0.3.5 真實 ChatGPT 網頁任務進度：4/4、100%、7m14s" width="920"></a>
+
+*真實 v0.3.5 ChatGPT 工作完成截圖。*
+
+在 ChatGPT 網頁上，不用捲動對話也能知道 AI 做到哪裡。各列進度條固定對齊，未知精確計數時以金色活動條表示處理中，工作完成後保留最後結果，下一次送出新訊息再重置。擴充套件可保留全域配對設定，並為新對話準備回報指令，但不會替你送出訊息。
+
+**步驟 A — 安裝擴充套件。** 在三平台預覽版專案目錄執行：
+
+```powershell
+npm run build:web-extension
+```
+
+在 `edge://extensions` 或 `chrome://extensions` 啟用開發人員模式（須符合瀏覽器管理政策），選擇「載入未封裝的擴充功能」，載入產生的 `dist/web-extension` 資料夾。將 Task Progress 固定在工具列並重新整理 ChatGPT。
+
+**步驟 B — 選擇只計時或完整回報。** Eco 模式直接選取並儲存全域設定，不需 Relay、Tunnel 或 MCP。Balanced／Detailed 模式則需要即時回報服務、安全的 ChatGPT 連線及自訂 MCP 寫入權限。
+
+Windows 使用者首次需先取得自己的 Tunnel ID、具權限的 Runtime API Key 及官方 Tunnel Client，再在專案目錄執行：
+
+```powershell
+.\Install-AutoStart.cmd
+.\Check-Connection.ps1
+```
+
+安裝器會補齊缺少的相依套件，設定 Windows 登入自啟並管理 Relay 與 Tunnel。檢查 Relay、TunnelHealth、TunnelReady、AutoStart 狀態；本機健康不代表 MCP 工作階段一定有效。詳細步驟見[首次 Tunnel 與 API 設定手冊](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-persistent-progress.md)及 [OpenAI 官方自訂 MCP 指引](https://help.openai.com/zh-hant/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)。
+
+**步驟 C — 連接 ChatGPT 與配對。** 在有權限的 ChatGPT 工作區新增或選取 Task Progress Live，確認提供 `report_task_progress`。開啟瀏覽器工具列擴充套件，啟用全域自動配對、選擇 Balanced、輸入本機服務根網址 `http://127.0.0.1:8789`，按「儲存全域設定」。每個新對話首次需確認送出準備好的回報指令，並確保 MCP 工具可用。
+
+<table>
+<tr><th>全域自動連線與進度診斷</th><th>目前對話與個別設定</th></tr>
+<tr><td align="center" valign="top"><a href="docs/product/web-settings.zh-TW.png"><img src="docs/product/web-settings.zh-TW.png" alt="實際全域設定：Relay HTTP 200、掛載及可見性正常" width="360"></a></td>
+<td align="center" valign="top"><a href="docs/product/web-conversation.zh-TW.png"><img src="docs/product/web-conversation.zh-TW.png" alt="實際對話配對設定，私人配對資訊已遮蔽" width="360"></a></td></tr>
+</table>
+
+*使用者提供的 v0.3.5 實際操作畫面；已遮蔽私人配對資訊。*
+
+Windows 登入自啟管理可在登入後維持服務運作，並提供異常重啟機制；瀏覽器會保存全域設定。新對話需先取得對話 ID，首次回報指令與宿主必要的工具選取仍需確認，不必每次開機重新建立配對。重開機與 Watchdog 完整驗收仍須另外確認。
+
+**[完整網頁版安裝、MCP／API 設定、自動啟動、更新及故障排除 →](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-persistent-progress.md)**
+
+## Token 用量預估
+
+你可以依工作需求選擇回報頻率。計時、畫面繪製、本機紀錄讀取及快照輪詢本身不呼叫 AI 模型。
+
+| 模式 | 適合的工作 | 額外回報方式 |
 | --- | --- | --- |
-| Eco 極省 | 只需要基本狀態與計時 | CLI 沿用原生計畫；網頁只觀測活動，不輪詢遠端資料 |
-| **Balanced 平衡（推薦）** | 一般長時間、多步驟工作 | 初始清單、主要里程碑、結束回報 |
-| Detailed 詳細 | 批次驗證或有可信細項計數的工作 | 更頻繁地回報已驗證數量或狀態 |
+| Eco 極省 | 只需基本狀態與計時 | 本機 CLI 沿用原生計畫；網頁只觀測活動 |
+| **Balanced 平衡（推薦）** | 程式開發、研究、多步驟工作 | 初始清單、主要里程碑、結束回報 |
+| Detailed 詳細 | 可取得可信細項計數的批次工作 | 更頻繁回報已驗證的數量及狀態 |
 
-簡單問答不需額外回報。計時、繪製及輪詢不消耗 AI 模型呼叫，模型產生回報可能使用 Token。詳見[回報設定](REPORTING.md#繁體中文)與[回報資料量測試](docs/token-efficiency.md)；測試是 JSON 傳輸量，並非實際訂閱額度節省比例。
+**額外用量參考：** 本專案以 10 項任務、每項 5 個已驗證子項進行固定情境測試，量測精簡 JSON 回報參數的資料量。下列 Token 僅用每 3～4 個 UTF-8 bytes 約 1 Token 做粗略換算，並非實際模型 tokenizer 結果。
 
-## 輸入框上方的進度元件
+| 回報策略 | 回報次數 | JSON 參數 bytes | 粗估參數 Token（不含其他成本） | 資料量減少 |
+| --- | ---: | ---: | ---: | ---: |
+| 完整快照（比較基準） | 53 | 49,029 | 12,257～16,343 | — |
+| Detailed 增量回報 | 52 | 13,866 | 3,467～4,622 | 71.7% |
+| **Balanced 增量回報** | **12** | **4,222** | **1,056～1,408** | **91.4%** |
+| Eco | 0 | 0 | 0 | 無額外回報 |
 
-想用瀏覽器追蹤某個**本機 Codex 對話**而非 ChatGPT 網頁？執行 `node composer-preview.mjs YOUR_LOCAL_THREAD_ID`，開啟印出的本機網址，可切換回報模式。[本機預覽手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md#本機瀏覽器預覽)。
+實際 Token 取決於模型、語言、工具定義、工具回傳、重複上下文與快取；不含一般 AI 工作用量。這是網頁回報資料量測試，不能直接套用到本機 CLI 原生計畫。Eco 的 0 代表沒有額外回報參數，不代表 AI 免費使用。簡單問答不必額外回報。[完整量測方式及真實 Token A/B 測試](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/token-efficiency.md)。
 
-## 使用手冊與專案狀態
+## 隱私安全與免責聲明
 
-- **網頁：** [安裝、MCP／Tunnel、更新、解除安裝與故障排除](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-persistent-progress.md)。
-- **本機 Codex：** [安裝與常見問題](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md) · [回報指引](REPORTING.md#繁體中文)。
-- **手機：** [部署與配對](https://github.com/elvis-ntu/codex-task-progres/blob/codex/iphone-progress/docs/mobile-progress.md)。
-- **開發者：** [網頁架構、版本變更與測試](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-development.md) · [CLI 技術文件](docs/combined-statusline.md) · [手機驗證紀錄](https://github.com/elvis-ntu/codex-task-progres/blob/codex/iphone-progress/docs/mobile-verification.md)。
-- **選用內嵌快照卡片：** [本機展示與連線設定](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md#桌面與網頁的糖果卡片)。卡片會隨訊息捲動，並非常駐面板。
+**你的金鑰由你自己保管。** 不需要把 ChatGPT 帳號密碼、OpenAI API Key 或 Tunnel Runtime API Key 提供給本專案的作者，也不需要另外建立作者端的服務帳號。
 
-Task Progress 是非官方社群專案。v0.3.3 已在真實 ChatGPT 網頁帳號展示一輪完整即時回報；v0.3.5 已通過本機 Chromium 渲染檢查，最新版本的完整網頁實測、重開機、Watchdog 及手機真機驗收仍待完成。不提供原生 Windows 或 iPhone ChatGPT App 的輸入框整合。安裝前請確認工作區及瀏覽器政策。
+- **本機 Codex：** CLI 與浮動面板使用本機工作紀錄、任務回報。
+- **ChatGPT 網頁：** 擴充套件觀察輸入框與可見控制項，不讀取對話歷史或 Cookie；已回報的任務名稱及計數透過你自己的配對 Relay 傳送。請避免敏感任務名稱。Relay 於記憶體暫存進度，最後回報後最多 24 小時，程序重啟即清除。
+- **Tunnel API Key：** Windows 安裝器由你在本機輸入自己的 Runtime API Key，使用 Windows DPAPI 加密保存，啟動時交給官方 Tunnel 子程序；不需要將金鑰交給作者。
+- **配對安全：** 各對話配對碼是私人通道憑證，不是帳號 API Key；請勿分享，文件截圖已遮蔽。不要上傳敏感工作紀錄，也不要直接公開未受保護的 Relay。
+
+**免責聲明：** Task Progress 是獨立社群專案，並非 OpenAI 官方產品。使用者須自行管理 ChatGPT／Codex 訂閱、帳號權限、API／Tunnel 使用權及組織政策。自訂 MCP 寫入權限與介面支援依帳號而異。本專案不保證實際帳單或訂閱額度下降、精確剩餘時間、所有宿主相容或服務不中斷。預覽版及自行部署服務請依自身需求與風險使用。
+
+目前 Web Chat v0.3.5 已有實際帳號回報與顯示截圖，但不等同所有版面、重開機、Watchdog、新對話都完成驗收；桌面版也不是官方原生側欄。未宣稱已上架商店或可一鍵完成所有雲端設定。
+
+## 其他
+
+### iPhone／Safari 預覽版
+
+<img src="https://github.com/elvis-ntu/codex-task-progres/blob/codex/iphone-progress/docs/mobile-progress.zh-TW.png?raw=true" width="280" alt="手機 WebKit 進度檢視預覽">
+
+另有手機預覽版，提供 Safari 響應式進度頁、私人唯讀連結與支援宿主的即時卡片。需自行部署手機分支的受保護 HTTPS Relay，並非 iPhone 原生輸入框擴充套件；實體裝置及主機部署仍待驗收。[手機版手冊](https://github.com/elvis-ntu/codex-task-progres/blob/codex/iphone-progress/docs/mobile-progress.md) · [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/codex/iphone-progress.zip)。
+
+### 輸入框上方的進度元件
+
+若要用瀏覽器追蹤某個本機 Codex 對話，執行 `node composer-preview.mjs YOUR_LOCAL_THREAD_ID`，開啟印出的本機網址，可切換回報模式。[本機預覽手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md#本機瀏覽器預覽)。
+
+### 技術文件與支援
+
+[本機回報規則](REPORTING.md#繁體中文) · [CLI 技術細節](docs/combined-statusline.md) · [網頁架構、版本變更及測試](https://github.com/elvis-ntu/codex-task-progres/blob/windows/live-autostart-20261202/docs/web-development.md) · [手機驗證紀錄](https://github.com/elvis-ntu/codex-task-progres/blob/codex/iphone-progress/docs/mobile-verification.md) · [問題回報](https://github.com/elvis-ntu/codex-task-progres/issues)
 
 靈感來自 [Claude Code Task Progress](https://github.com/elvis-ntu/claude-code-task-progress)。
