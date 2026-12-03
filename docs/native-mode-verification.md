@@ -18,6 +18,8 @@ Red: [Windows Actions run 47039005175](https://github.com/elvis-ntu/codex-task-p
 
 Green: [Windows Actions run 47039149026](https://github.com/elvis-ntu/codex-task-progres/actions/runs/47039149026), fix commit `940c41e0cb9d9f5daa101aad47b67c942dd83452`. Windows CI completed successfully: **9/9 new tests and 39/39 existing tests passed**, zero failures; the existing process stress test explicitly verified 50 independent process restarts and 100 new turns with no wrong-reader results. The test uses real Node HTTP handlers, browser request module, progress store, session router, recovery implementation and MCP report adapter; Chromium extension installation and hosted ChatGPT rendering are not part of this test.
 
+Final release gate: [Windows Actions run 47039355355](https://github.com/elvis-ntu/codex-task-progres/actions/runs/47039355355) tested PR #10 head `c3ca4f68e89b3a155d5ef8a880bb3140e37afa79`. All **125/125 full project tests** passed, including browser extension build and the new regression tests. The separate 9/9 and 39/39 runs also passed. PR #10 merged at `95f51cb36972a7a5c6ae26dae76eaff1cca9bdf6`. Hosted ChatGPT and the actual installed browser are not covered by this acceptance gate.
+
 Run locally:
 ```sh
 node --test native-mode.test.mjs
