@@ -180,6 +180,10 @@ def open_popup(ctx,extension_id):
     popup.goto('chrome-extension://'+extension_id+'/popup.html')
     expect(popup.locator('#mode')).to_be_visible(timeout=10000)
     expect(popup.locator('#copy-health')).to_be_enabled(timeout=15000)
+    # Historical fixtures predating dynamic version labels remain unchanged.
+    version=popup.evaluate('()=>chrome.runtime.getManifest().version')
+    if tuple(map(int,version.split('.'))) >= (0,4,14):
+        expect(popup.locator('#extension-version')).to_have_text('Native Session · v'+version)
     return popup
 def quick_ui(popup):
     return popup.locator('#saved-state').count()==1
