@@ -1,0 +1,41 @@
+name: Installed Chromium extension acceptance
+on:
+  push:
+    branches: [sandbox-extension-acceptance]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build exact old and current extensions
+        run: |
+          npm ci
+          npm run build:web-extension
+          git worktree add --detach "$RUNNER_TEMP/ctp-old" 6c1d1536eb1a827c387743428b0b796427fe4094
+          node "$RUNNER_TEMP/ctp-old/web-extension/build.mjs"
+      - name: Install test Chromium
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - name: Installed extension, real browser storage, widget and MCP HTTP
+        env:
+          CTP_OLD_EXTENSION: ${{ runner.temp }}/ctp-old/dist/web-extension
+        run: python -u tests/installed-extension-acceptance.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: installed-extension-evidence
+          path: dist/installed-extension-evidence/
+          if-no-files-found: error
