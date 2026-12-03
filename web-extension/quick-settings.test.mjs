@@ -129,3 +129,11 @@ test('Chrome storage can reorder fields without turning successful persistence i
   assert.equal(f.local[globalKey].mode,'detailed');
   assert.equal(f.local[globalKey].seed,prior.seed);
 });
+
+test('settings handoff opens only the extension-owned page, with no arbitrary URL',async()=>{
+  const {openQuickSettingsTab}=await import('./quick-settings.mjs');
+  const api={runtime:{getURL:path=>'chrome-extension://fixture-extension/'+path},
+    tabs:{create:async options=>{assert.deepEqual(options,{url:'chrome-extension://fixture-extension/popup.html',active:true});return {id:7};}}};
+  assert.equal(await openQuickSettingsTab(api),7);
+  await assert.rejects(openQuickSettingsTab({...api,tabs:{create:async()=>({})}}),/settings-tab-unavailable/);
+});

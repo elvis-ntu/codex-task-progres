@@ -4,7 +4,7 @@ import { nativeOrigin } from './native-bootstrap.mjs';
 import { threadFromUrl, storageKey, serverOrigin, channelPattern } from './thread.mjs';
 import { normalizeMode, needsRelay, reportingInstruction } from './mode.mjs';
 import { globalKey, makeGlobalSettings, resolvePair, pairingFailure } from './pairing.mjs';
-import { preferredTransport } from './quick-settings.mjs';
+import { preferredTransport, openQuickSettingsTab } from './quick-settings.mjs';
 import { aliasKey, isDraftContext, isNewChatUrl } from './session-flow.mjs';
 
 const byId=id=>document.getElementById(id);
@@ -78,8 +78,8 @@ async function applySelection(action){
     else if(reply?.reason==='permission-required'&&pending){
       say('需要瀏覽器授權；尚未套用。');
       // An actual tab has a stable lifetime during a browser permission
-      // dialog. Use the supported options-page API, not an external URL.
-      if(!inSettingsTab)try{await chrome.runtime.openOptionsPage();}catch{say('請使用「允許瀏覽器連線」繼續設定。',true);}
+      // dialog. Use the extension's own tab API, not an external URL.
+      if(!inSettingsTab)try{await openQuickSettingsTab(chrome);}catch{say('無法自動開啟設定分頁；請從擴充套件圖示的「選項」開啟。',true);}
     }else say((failures[reply?.reason]??'無法套用設定。')+' 原設定保留。',true);
   }catch{
     try{await loadSaved();}catch{}
@@ -102,7 +102,7 @@ nativeKey.addEventListener('change',()=>{if(nativeKey.value.trim())void applySel
 byId('repair-native').addEventListener('click',()=>void applySelection({type:'global-select',mode:currentMode,transport:'native',repair:true}));
 byId('allow-connection').addEventListener('click',async()=>{
   if(!pending||busy)return;
-  if(!inSettingsTab){try{await chrome.runtime.openOptionsPage();}catch{say('無法開啟擴充套件設定頁。',true);}return;}
+  if(!inSettingsTab){try{await openQuickSettingsTab(chrome);}catch{say('無法自動開啟設定分頁；請從擴充套件圖示的「選項」開啟。',true);}return;}
   // Called directly from the user's click; Chrome requires a user gesture.
   const id=pending.id,permissions=pending.permissions;
   busy=true;syncControls();

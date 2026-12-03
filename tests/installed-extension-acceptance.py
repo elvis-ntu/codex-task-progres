@@ -511,18 +511,15 @@ def permission_flow():
         return worker.evaluate("""()=>chrome.permissions.contains({permissions:['nativeMessaging'],origins:['http://127.0.0.1/*']})""")
       check('Actual fresh browser with unmodified manifest has no Native permission',not has_permissions())
       def options_page():
-        # Supported extension API; no external chrome-extension:// navigation.
+        # Call the exact production extension helper from a trusted extension
+        # document. No external URL, manifest change, or permission injection.
+        trigger=open_popup(ctx,extension_id)
         url='chrome-extension://'+extension_id+'/popup.html'
-        # A Python sleep loop over cached ctx.pages does not dispatch
-        # Playwright target events. Await the actual new page/navigation.
-        try:
-            with ctx.expect_page(timeout=15000) as opened:
-                worker.evaluate('()=>chrome.runtime.openOptionsPage()')
-            page=opened.value
-            page.wait_for_url(url,timeout=15000)
-        except BaseException:
-            print('OPTIONS API DIAGNOSTIC:',worker.evaluate("""async()=>({options:chrome.runtime.getManifest().options_ui,tabs:(await chrome.tabs.query({})).map(t=>({id:t.id,extensionPage:t.url?.startsWith(chrome.runtime.getURL(''))??false,hasUrl:!!t.url}))})"""),flush=True)
-            raise
+        with ctx.expect_page(timeout=15000) as opened:
+            trigger.evaluate("""async()=>{const m=await import(chrome.runtime.getURL('quick-settings.mjs'));return m.openQuickSettingsTab(chrome)}""")
+        page=opened.value
+        page.wait_for_url(url,timeout=15000)
+        trigger.close()
         expect(page.locator('#mode')).to_be_enabled(timeout=10000)
         return page
       popup=options_page()
@@ -535,7 +532,7 @@ def permission_flow():
       popup.close()
       popup=options_page()
       expect(popup.locator('#pending-box')).to_be_visible(timeout=10000)
-      check('Official options page resumes bounded pending intent after close')
+      check('Extension-owned settings tab resumes bounded pending intent after close')
       popup.locator('#cancel-connection').click()
       expect(popup.locator('#pending-box')).to_be_hidden(timeout=10000)
       expect_mode(popup,'off')
@@ -543,7 +540,7 @@ def permission_flow():
       popup.screenshot(path=str(OUT/'19-permission-canceled.png'))
     finally:
       if ctx: ctx.close()
-      (OUT/'results.json').write_text(json.dumps(dict(passed=CHECKS,scope='actual built Chromium manifest, no optional permission pregrant, official options API and pending/cancel; interactive grant dialog is not automated'),indent=2))
+      (OUT/'results.json').write_text(json.dumps(dict(passed=CHECKS,scope='actual built Chromium manifest, no optional permission pregrant, extension-owned tab API and pending/cancel; interactive grant dialog is not automated'),indent=2))
   print('PERMISSION FLOW ACCEPTANCE:',len(CHECKS),'checks passed',flush=True)
 
 if __name__=='__main__':

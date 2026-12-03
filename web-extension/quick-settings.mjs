@@ -135,3 +135,11 @@ export function createQuickSettingsController(api,{request=fetch,clock=Date.now}
     return job;
   };
 }
+
+// Open our own trusted extension page through the browser's tab API. This
+// needs no broad tabs permission and never navigates to a page-supplied URL.
+export async function openQuickSettingsTab(api) {
+  const tab=await api.tabs.create({url:api.runtime.getURL('popup.html'),active:true});
+  if(!Number.isInteger(tab?.id))throw Error('settings-tab-unavailable');
+  return tab.id;
+}
