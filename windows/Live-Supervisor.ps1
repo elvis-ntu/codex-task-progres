@@ -80,14 +80,28 @@ function Update-Child([string]$Kind, [bool]$AllowStart, [bool]$Healthy) {
 }
 try {
     $script:settings = Get-LiveSettings
+    # Capture this checkout's package version once at supervisor startup.
+    # It is not the actual loaded browser-extension version.
+    $packageVersion = Get-LiveWebPackageVersion (Split-Path $PSScriptRoot -Parent)
+    $packageLabel = if ($packageVersion) { 'v' + $packageVersion } else { 'unknown' }
     $tray = New-Object Windows.Forms.NotifyIcon
     # Keep both custom icons alive until the notification icon is disposed.
     $readyIcon = New-Object Drawing.Icon (Join-Path $PSScriptRoot 'progress-ready.ico')
     $waitingIcon = New-Object Drawing.Icon (Join-Path $PSScriptRoot 'progress-waiting.ico')
     $tray.Icon = $waitingIcon
-    $tray.Text = 'Task Progress Live: starting'
+    $tray.Text = "Task Progress $packageLabel"
     $tray.Visible = $true
     $menu = New-Object Windows.Forms.ContextMenuStrip
+    $packageItem = $menu.Items.Add("Supervisor package at start: $packageLabel")
+    $packageItem.Enabled = $false
+    $relayVersionItem = $menu.Items.Add('Relay version: unknown')
+    $relayVersionItem.Enabled = $false
+    # Probe the actual running Relay on menu opening, not on every timer tick.
+    $menu.Add_Opening({
+        $health = Get-LiveRelayHealth
+        $relayLabel = if ($health.Version) { $health.Version } else { 'unknown' }
+        $relayVersionItem.Text = "Relay version: $relayLabel"
+    })
     $statusItem = $menu.Items.Add('Starting...')
     $statusItem.Enabled = $false
     $sessionItem = $menu.Items.Add('ChatGPT MCP session: not verified')
@@ -134,7 +148,7 @@ try {
             Update-Child Relay $true $relayOk
             Update-Child Tunnel $relayOk $tunnelOk
             $statusItem.Text = "Relay: $relayOk | Tunnel live: $tunnelOk | ready: $tunnelReady"
-            $tray.Text = "Task Progress: relay=$relayOk ready=$tunnelReady"
+            # Keep the startup package label visible on hover; health is in the menu.
             if ($relayOk -and $tunnelOk -and $tunnelReady) { $tray.Icon = $readyIcon }
             else { $tray.Icon = $waitingIcon }
         } catch {

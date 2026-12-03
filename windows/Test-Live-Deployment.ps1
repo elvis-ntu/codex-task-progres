@@ -8,7 +8,7 @@ function Assert-That([bool]$Condition, [string]$Message) {
     $script:passed++
     Write-Host "PASS: $Message"
 }
-foreach ($file in @('Install-AutoStart.ps1','Start-Live.ps1','Stop-Live.ps1','Restart-Live.ps1','Enable-NativeSession.ps1','Check-Connection.ps1','Update-Live.ps1','windows\Live-Core.ps1','windows\Live-Deployment.ps1')) {
+foreach ($file in @('Install-AutoStart.ps1','Start-Live.ps1','Stop-Live.ps1','Restart-Live.ps1','Enable-NativeSession.ps1','Check-Connection.ps1','Update-Live.ps1','windows\Live-Core.ps1','windows\Live-Deployment.ps1','windows\Live-Supervisor.ps1')) {
     $tokens = $null; $errors = $null
     [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path $root $file),[ref]$tokens,[ref]$errors)
     Assert-That ($errors.Count -eq 0) ("Parse " + $file + ": " + ($errors -join '; '))
@@ -56,6 +56,23 @@ $rejected=$false
 try { $null=Ensure-LiveScheduledAction $null $new { throw 'Simulated registration denied' } } catch { $rejected=$true }
 Assert-That ($rejected -and $null -eq $script:currentTask) 'Failed first registration does not continue'
 Assert-That ((Ensure-LiveScheduledAction $null $new $register) -eq 'updated' -and $script:registers -eq 1) 'New setup registers and verifies exactly once'
+# Source and built versions are deliberately independent of a running browser.
+$packageVersion = Get-LiveWebPackageVersion $root
+$manifestVersion = (Get-Content -LiteralPath (Join-Path $root 'web-extension\manifest.json') -Raw | ConvertFrom-Json).version
+Assert-That ($packageVersion -ceq $manifestVersion -and -not [string]::IsNullOrWhiteSpace($packageVersion)) 'Package version matches the source manifest'
+$versionFixture = Join-Path $env:TEMP ('ctp-version-' + [Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path (Join-Path $versionFixture 'web-extension') -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $versionFixture 'dist\web-extension') -Force | Out-Null
+try {
+    Set-Content -LiteralPath (Join-Path $versionFixture 'web-extension\manifest.json') -Value '{"version":"9.8.7"}'
+    Set-Content -LiteralPath (Join-Path $versionFixture 'dist\web-extension\manifest.json') -Value '{"version":"9.8.6"}'
+    Assert-That ((Get-LiveWebPackageVersion $versionFixture) -ceq '9.8.7') 'Source version is read dynamically'
+    Assert-That ((Get-LiveWebPackageVersion $versionFixture -Built) -ceq '9.8.6') 'Built version is read independently'
+    Set-Content -LiteralPath (Join-Path $versionFixture 'dist\web-extension\manifest.json') -Value '{'
+    Assert-That ($null -eq (Get-LiveWebPackageVersion $versionFixture -Built)) 'Corrupt built manifest reports unknown'
+    Set-Content -LiteralPath (Join-Path $versionFixture 'web-extension\manifest.json') -Value '{"version":"untrusted"}'
+    Assert-That ($null -eq (Get-LiveWebPackageVersion $versionFixture)) 'Invalid version is not displayed'
+} finally { Remove-Item -LiteralPath $versionFixture -Recurse -Force }
 $expected=Get-LiveRootVersion $root
 Assert-That ($expected -match '^\d+\.\d+\.\d+(?:-experimental)?$') 'Expected version extracted from real checkout'
 Assert-That (Test-LiveRelayVersion ([pscustomobject]@{Version=$expected;NativeSession=$true}) $expected $true) 'Correct runtime version and mode match'

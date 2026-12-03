@@ -8,6 +8,8 @@ import { preferredTransport, openQuickSettingsTab } from './quick-settings.mjs';
 import { aliasKey, isDraftContext, isNewChatUrl } from './session-flow.mjs';
 
 const byId=id=>document.getElementById(id);
+// Read the loaded extension version before asynchronous settings requests.
+byId('extension-version').textContent='Native Session · v'+chrome.runtime.getManifest().version;
 const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
 const thread=threadFromUrl(tab?.url),key=thread&&storageKey(thread),alias=thread&&aliasKey(thread);
 const inSettingsTab=Boolean(await chrome.tabs.getCurrent?.());

@@ -41,6 +41,18 @@ function Get-LiveRootVersion([string]$Root) {
     } catch {}
     return $null
 }
+# The manifest is the release version source, not proof of what Edge has loaded.
+function Get-LiveWebPackageVersion([string]$Root, [switch]$Built) {
+    if ([string]::IsNullOrWhiteSpace($Root)) { return $null }
+    try {
+        $relative = if ($Built) { 'dist\web-extension\manifest.json' } else { 'web-extension\manifest.json' }
+        $manifest = Get-Content -LiteralPath (Join-Path $Root $relative) -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+        if ($manifest.version -is [string] -and $manifest.version -cmatch '^\d{1,5}\.\d{1,5}\.\d{1,5}(?:\.\d{1,5})?$') {
+            return $manifest.version
+        }
+    } catch {}
+    return $null
+}
 function Get-LiveDeploymentInfo($Root, $Settings, $Task, $Launcher) {
     $scheduledRoot = if ($null -ne $Task -and @($Task.Actions).Count -eq 1) { @($Task.Actions)[0].WorkingDirectory } else { $null }
     $configuredRoot = $Settings.Root

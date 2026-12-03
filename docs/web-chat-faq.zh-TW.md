@@ -2,7 +2,7 @@
 
 [回產品首頁](../README.zh-TW.md) · [English](web-chat-faq.en.md) · [完整安裝步驟](web-persistent-progress.md)
 
-**適用：** Windows + Chrome／Edge，Native Session 預覽版擴充套件 v0.4.13、Relay v0.4.10-experimental。舊版可參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
+**適用：** Windows + Chrome／Edge，Native Session 預覽版擴充套件 v0.4.14、Relay v0.4.10-experimental。舊版可參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
 
 ## 一次設定，日常使用
 
@@ -70,6 +70,10 @@ Detailed 改變的是回報頻率及細項計數指引，不會憑空產生進�
 ### Q：為何開始新的工作，畫面還顯示上一輪 100%？
 
 上一輪完整工作項曾殘留，這是生命週期問題，不是本輪已完成。v0.4.5 修正了宿主忙碌訊號漏失、終止報告收到時本機觀察未結束的一個已重現情境。新版應在偵測到新工作時清除舊任務；未回報的工作只顯示計時。如果仍重現，請保留前後兩輪的截圖及診斷結果，這是尚需實機驗收的行為。
+
+### Q：為什麼 Edge 與設定選單的版本不同，系統匣沒有版號？
+
+**v0.4.14 預覽版（2026-12-03）：** 瀏覽器設定選單直接讀取實際載入的 manifest 版本，不再寫死版號。Windows 系統匣顯示常駐程式啟動時的套件版本及健康端點回傳的實際 Relay 版本；`Check-Connection.ps1` 比對原始碼與建置後的擴充套件版本，但不能據此判定 Edge 實際載入哪個套件。Relay 協定版本維持 v0.4.10-experimental。請在空閒時更新同一個已註冊的專案，再 Reload 原擴充套件並重新整理 ChatGPT。本次維護不改 MCP 工具格式或回報規則。Popup 初始化聚焦測試已通過，Windows 與實際安裝瀏覽器驗收另行確認。
 
 ## 排除連線問題
 
