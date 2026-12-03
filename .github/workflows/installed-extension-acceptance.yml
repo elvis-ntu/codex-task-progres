@@ -42,7 +42,8 @@ jobs:
         env:
           CTP_OLD_EXTENSION: ${{ runner.temp }}/ctp-old/dist/web-extension
         run: python -u tests/installed-extension-acceptance.py
-      - name: Complete Node regression after browser acceptance
+      - name: Complete Node regression independent of browser verdict
+        if: always()
         run: npm test
       - uses: actions/upload-artifact@v4
         if: always()

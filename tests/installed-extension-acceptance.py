@@ -89,7 +89,30 @@ def install(source,target):
     manifest.write_text(json.dumps(m))
     assert all(p.read_bytes()==(target/p.relative_to(source)).read_bytes() for p in source.rglob('*') if p.is_file() and p.name!='manifest.json')
     return m['version']
-def launch(p,profile,ext,home,widget,reload_after_copy=False):
+def wait_worker(browser,ext,probe,extension_id=None):
+    # Playwright can announce the Worker target before its Chrome runtime API
+    # exists. Wait for the actual script and version, not merely the CDP event.
+    manifest=json.loads((ext/'manifest.json').read_text())
+    expected=manifest['background']['service_worker']
+    seen=[]
+    deadline=time.monotonic()+20
+    while time.monotonic()<deadline:
+        for worker in browser.service_workers:
+            if not worker.url.startswith('chrome-extension://'): continue
+            if extension_id and worker.url.split('/')[2]!=extension_id: continue
+            if worker.url.split('/')[-1]!=expected: continue
+            try:
+                version=worker.evaluate("()=>globalThis.chrome?.runtime?.getManifest()?.version??null")
+                if version==manifest['version']:
+                    print('ACTUAL WORKER:',expected,'version',version,flush=True)
+                    return worker
+                seen.append(str(version))
+            except Exception:
+                seen.append('initializing')
+        probe.wait_for_timeout(200)
+    raise AssertionError('Worker not ready for '+expected+' version '+manifest['version']+'; observed '+str(seen[-8:]))
+
+def launch(p,profile,ext,home,widget):
     browser=p.chromium.launch_persistent_context(str(profile),channel='chromium',headless=True,
         args=['--disable-extensions-except='+str(ext),'--load-extension='+str(ext),'--no-sandbox'],
         env={**os.environ,'HOME':str(home),'XDG_CONFIG_HOME':str(home/'.config')},viewport={'width':1100,'height':780},locale='en-US',timeout=20000)
@@ -102,38 +125,31 @@ def launch(p,profile,ext,home,widget,reload_after_copy=False):
         else:
             r.abort()
     browser.route('**/*',route)
-    manifest=json.loads((ext/'manifest.json').read_text())
-    expected_worker=manifest['background']['service_worker']
-    if reload_after_copy:
-        # Actual unpacked extension reload, not merely writing files or
-        # restarting Chromium. Wake the old worker if it is not yet active.
-        probe=browser.new_page();probe.goto('https://chatgpt.com/c/'+A)
-        previous=browser.service_workers[0] if browser.service_workers else browser.wait_for_event('serviceworker',timeout=15000)
-        print('PRE-RELOAD WORKER:',previous.url.split('/')[-1],flush=True)
-        with browser.expect_event('serviceworker',predicate=lambda w:w.url.endswith('/'+expected_worker),timeout=20000) as event:
-            try: previous.evaluate("()=>{setTimeout(()=>chrome.runtime.reload(),50);return true}")
-            except Exception: pass
-            probe.wait_for_timeout(700)
-            probe.reload()
-        worker=event.value
-        probe.close()
-    else:
-        worker=next((w for w in browser.service_workers if w.url.endswith('/'+expected_worker)),None)
-        if worker is None:
-            probe=browser.new_page();probe.goto('https://chatgpt.com/c/'+A)
-            worker=next((w for w in browser.service_workers if w.url.endswith('/'+expected_worker)),None)
-            if worker is None: worker=browser.wait_for_event('serviceworker',predicate=lambda w:w.url.endswith('/'+expected_worker),timeout=15000)
-            probe.close()
-    assert worker.evaluate('chrome.runtime.getManifest().version')==manifest['version'], 'actual worker manifest version mismatch'
-    print('ACTUAL WORKER ENTRY:',expected_worker,flush=True)
+    probe=browser.new_page();probe.goto('https://chatgpt.com/c/'+A)
+    worker=wait_worker(browser,ext,probe)
     ext_id=worker.url.split('/')[2]
     host_manifest(home,ext_id)
-    # Chromium distributions may resolve native hosts relative to their profile.
-    # Only isolated fixture directories are written.
     manifest_dir=profile/'NativeMessagingHosts'
     manifest_dir.mkdir(exist_ok=True)
     shutil.copyfile(home/'.config'/'chromium'/'NativeMessagingHosts'/'com.taskprogress.live.json',manifest_dir/'com.taskprogress.live.json')
+    probe.close()
     return browser,worker,ext_id
+
+def upgrade_in_place(browser,page,ext,source,extension_id):
+    # Reproduce the documented sequence: overwrite built files, explicitly
+    # reload the SAME extension, then reload the chat tab. A browser restart
+    # alone is not an extension reload.
+    popup=open_popup(browser,extension_id)
+    old_version=popup.evaluate('()=>chrome.runtime.getManifest().version')
+    new_version=install(source,ext)
+    assert new_version!=old_version
+    popup.evaluate("()=>{setTimeout(()=>chrome.runtime.reload(),100);return true}")
+    page.wait_for_timeout(800)
+    page.reload()
+    worker=wait_worker(browser,ext,page,extension_id)
+    if not popup.is_closed():
+        popup.close()
+    return worker,extension_id
 def open_chat(ctx,thread):
     page=ctx.new_page()
     page.goto('https://chatgpt.com/c/'+thread)
@@ -149,23 +165,8 @@ def connect_native(popup,mode):
     popup.locator('#connect-local').click()
     expect(popup.locator('#connect-local')).to_be_enabled(timeout=12000)
     status=popup.locator('#status').inner_text()
-    if '本機 Native Session 已驗證並儲存' in status:
-        print('NATIVE HOST: real fixture native messaging succeeded',flush=True)
-    else:
-        # Linux native host discovery is not the Windows DPAPI/native host.
-        # Diagnose it independently; continue with the production popup's
-        # supported password-field fallback, using ONLY the synthetic key.
-        reason=popup.evaluate("""async()=>{try{let r=await chrome.runtime.sendNativeMessage('com.taskprogress.live',{type:'get-native-install-key'});return r?.ok===true?'host-replied':'host-invalid-reply'}catch(e){let m=String(e.message).toLowerCase();return m.includes('not found')?'host-not-found':m.includes('permission')?'permission-denied':m.includes('forbidden')?'forbidden':m.includes('exited')?'host-exited':'host-unavailable'}}""")
-        print('LIMITATION: Linux fixture native messaging not verified ('+reason+'); exercising actual built popup fallback instead',flush=True)
-        popup.locator('#enabled').check()
-        popup.locator('#native').check()
-        if popup.locator('#prepare').is_enabled(): popup.locator('#prepare').uncheck()
-        if popup.locator('#attach').is_enabled(): popup.locator('#attach').uncheck()
-        popup.locator('details summary').click()
-        popup.locator('#native-key').fill(KEY)
-        popup.locator('#save-global').click()
-        expect(popup.locator('#status')).to_contain_text('已儲存',timeout=10000)
-        assert popup.locator('#native-key').input_value()==''
+    assert '本機 Native Session 已驗證並儲存' in status, 'Actual native messaging setup failed: '+status
+    print('NATIVE HOST: real fixture native messaging succeeded',flush=True)
     assert popup.locator('#native').is_checked()
     assert popup.locator('#enabled').is_checked()
 def set_mode(popup,mode):
@@ -236,16 +237,14 @@ def main():
       expect(page.locator('.ctp-task-count')).to_have_count(0,timeout=8000)
       page.screenshot(path=str(OUT/'02-old-detailed-no-tasks.png'))
       check('Old Detailed mode loses actual task rows despite successful reporter')
-      ctx.close();ctx=None
-      assert install(current,ext)==current_version
-      ctx,worker,new_id=launch(p,profile,ext,home,widget,reload_after_copy=True)
+      worker,new_id=upgrade_in_place(ctx,page,ext,current,extension_id)
       check('Upgrade keeps installed extension ID and real browser storage',new_id==extension_id and config_summary(worker)['mode']=='detailed')
       check('Actual MV3 worker is the new version after explicit reload',worker.evaluate('chrome.runtime.getManifest().version')==current_version)
       if current_version=='0.4.10': check('Candidate uses content-addressed new entry',worker.url.split('/')[-1].startswith('background-'))
-      page=open_chat(ctx,A)
+      expect(page.locator('.ctp-extension-dock')).to_be_visible(timeout=12000)
       popup=open_popup(ctx,extension_id)
       connect_native(popup,'detailed')
-      check('Real new popup saves Detailed with restored native authorization (native host or synthetic fallback)',config_summary(worker)=={'enabled':True,'mode':'detailed','native':True,'hasKey':True,'hasSeed':True})
+      check('Real new popup restores Detailed using real native messaging',config_summary(worker)=={'enabled':True,'mode':'detailed','native':True,'hasKey':True,'hasSeed':True})
       popup.screenshot(path=str(OUT/'03-new-popup.png'))
       popup.close();page.bring_to_front()
       # Previously linked session: no new widget is required. Use the browser
@@ -300,6 +299,6 @@ def main():
     finally:
       if ctx: ctx.close()
       stop_relay(process)
-      (OUT/'results.json').write_text(json.dumps(dict(passed=CHECKS,scope='real Chromium extension, pre-authorized fixture manifest, real local MCP SDK, synthetic chat/native host or synthetic popup fallback; not hosted ChatGPT/Windows'),indent=2))
+      (OUT/'results.json').write_text(json.dumps(dict(passed=CHECKS,scope='real Chromium extension, pre-authorized fixture manifest, real local MCP SDK, synthetic chat and Linux native host; not hosted ChatGPT/Windows'),indent=2))
   print('INSTALLED EXTENSION ACCEPTANCE:',len(CHECKS),'checks passed',flush=True)
 if __name__=='__main__': main()
