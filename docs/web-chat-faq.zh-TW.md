@@ -2,7 +2,7 @@
 
 [回產品首頁](../README.zh-TW.md) · [English](web-chat-faq.en.md) · [完整安裝步驟](web-persistent-progress.md)
 
-**適用：** Windows + Chrome／Edge，Native Session 預覽版擴充套件 v0.4.12、Relay v0.4.10-experimental。舊版可參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
+**適用：** Windows + Chrome／Edge，Native Session 預覽版擴充套件 v0.4.13、Relay v0.4.10-experimental。舊版可參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
 
 ## 一次設定，日常使用
 
@@ -42,7 +42,8 @@
 
 | 畫面 | 意義 |
 | --- | --- |
-| Working，只有活動條與計時 | 本輪正在進行，但尚未收到可顯示的 MCP 任務資料；不是已知百分比 |
+| 處理中 · 尚未收到任務回報（v0.4.13，Balanced／Detailed） | 已觀察到工作活動，但本輪尚無可用的任務回報；不能據此認定是工具漏呼叫或斷線，不捏造百分比 |
+| Working，只有活動條與計時 | Eco 或僅計時狀態；百分比未知 |
 | 工作項與綠色勾勾 | 已回報完成的項目 |
 | 琥珀色活動條、— | 執行中，沒有可信的細項總數；不捏造百分比 |
 | 50% tasks | 已完成工作項比例，不代表總工時完成一半 |
