@@ -230,7 +230,8 @@ def fresh_install():
     tmp=Path(directory);home=tmp/'home';home.mkdir()
     ext=tmp/'extension';profile=tmp/'profile'
     current=Path(os.environ.get('CTP_CURRENT_EXTENSION',str(ROOT/'dist'/'web-extension')))
-    install(current,ext)
+    upgrade_from=os.environ.get('CTP_UPGRADE_FROM')
+    install(Path(upgrade_from) if upgrade_from else current,ext)
     process=start_relay(tmp);ctx=None;page=None
     try:
       widget=rpc('resources/read',{'uri':'ui://task-progress/session-link.html'})['contents'][0]['text']
@@ -248,6 +249,21 @@ def fresh_install():
       rows(page,'2/3','66%','02-fresh-66.png')
       report(A,'fresh-install-turn',2,3);end_turn(page);rows(page,'3/3','100%','03-fresh-100.png')
       check('Fresh Detailed 100% shown')
+      if upgrade_from:
+        # The user's current v0.4.9 installation already has a valid binding.
+        # Upgrade the exact same browser profile and extension path. Do NOT
+        # click Connect or Save, and do not change local credentials.
+        saved_before=config_summary(worker)
+        worker,new_id=upgrade_in_place(ctx,page,ext,current,extension_id)
+        check('Direct upgrade preserves ID and Detailed authorization without reconnect',new_id==extension_id and config_summary(worker)==saved_before)
+        expect(page.locator('.ctp-extension-dock')).to_be_visible(timeout=12000)
+        page.wait_for_timeout(2500);new_turn(page)
+        check('Direct upgrade continues Detailed MCP without link request','Detailed:' in report(A,'direct-upgrade-turn',0,1))
+        rows(page,'1/3','33%','06-direct-upgrade-33.png')
+        assert 'Detailed:' in report(A,'direct-upgrade-turn',1,2)
+        rows(page,'2/3','66%','07-direct-upgrade-66.png')
+        report(A,'direct-upgrade-turn',2,3);end_turn(page);rows(page,'3/3','100%','08-direct-upgrade-100.png')
+        check('Direct upgrade displays 1/3, 2/3 and 3/3 without changing settings')
       popup=open_popup(ctx,extension_id);set_mode(popup,'balanced');popup.close();page.bring_to_front()
       page.wait_for_timeout(2500);new_turn(page)
       check('Balanced cadence after Detailed','OK'==report(A,'fresh-balanced-turn',0,1))

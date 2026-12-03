@@ -2,7 +2,7 @@
 
 **See what your AI is doing. Right where you work.**
 
-**Latest: Web Chat v0.4.9 + Relay v0.4.10-experimental — one main-branch installation** · [Legacy v0.3.7 (historical)](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat FAQ](docs/web-chat-faq.en.md)
+**Latest: Web Chat v0.4.10 + Relay v0.4.10-experimental — one main-branch installation** · [Legacy v0.3.7 (historical)](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat FAQ](docs/web-chat-faq.en.md)
 
 
 [繁體中文](README.zh-TW.md) · [Install & update](#install--update) · [Features](#platform-setup--features) · [Token usage](#token-usage) · [Privacy](#privacy--security)
@@ -39,7 +39,7 @@ Whether you code in a terminal, work in the Codex desktop app, or run a long Cha
 
 | Package | Included | Download |
 | --- | --- | --- |
-| **Unified source — all platforms** | CLI v0.4.0, Windows floating panel and login manager, Chrome/Edge Native Session v0.4.9 preview | [Source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [Main branch](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
+| **Unified source — all platforms** | CLI v0.4.0, Windows floating panel and login manager, Chrome/Edge Native Session v0.4.10 preview | [Source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [Main branch](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
 
 Install [Node.js](https://nodejs.org/) 20.12+ and [Git](https://git-scm.com/) if using Git. Keep one checkout in a permanent folder. To get the all-platform version on a new machine:
 
@@ -63,7 +63,7 @@ git pull --ff-only
 if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 ```
 
-The updater checks the registered startup path, branch, clean worktree, Git update, dependencies, recovery tests, diagnostic tests, extension build and the running Relay version. It stops on failures without automatically stashing local work or re-registering the task. **Do not re-enter keys or remove the existing extension for a routine update.** Reload the same installed unpacked extension (v0.4.9), refresh ChatGPT and run .\Check-Connection.ps1. CheckoutMatchesConfiguration, ScheduleMatchesConfiguration and RelayVersionMatches should be True. The current Relay is v0.4.10-experimental; extension and Relay versions are independent.
+The updater checks the registered startup path, branch, clean worktree, Git update, dependencies, recovery tests, diagnostic tests, extension build and the running Relay version. It stops on failures without automatically stashing local work or re-registering the task. **Do not re-enter keys or remove the existing extension for a routine update.** Reload the same installed unpacked extension (v0.4.10), refresh ChatGPT and run .\Check-Connection.ps1. CheckoutMatchesConfiguration, ScheduleMatchesConfiguration and RelayVersionMatches should be True. The current Relay is v0.4.10-experimental; extension and Relay versions are independent.
 
 For an intentional move to a different checkout, run .\Install-AutoStart.ps1 from the new root while idle. Existing valid credentials and recovery state are reused. If Task Scheduler denies access (0x80070005), use authorized elevation under the same Windows account; if policy forbids this, contact the administrator. Do not delete the task or bypass permissions.
 
@@ -122,11 +122,11 @@ Choose the local conversation or use the most recently active one. Select **Foll
 
 **Where it appears:** immediately above the ChatGPT message composer. Edge/Chrome does **not** need a separate right sidebar. The Windows tray icon manages services; it is not a task progress panel.
 
-**Native Session (preview v0.4.9):** configure once, without pasting pairing instructions or keys into regular new chats. On December 2, 2026 a real fresh Edge window/conversation displayed a successful connection, 3/3 tasks, individual times and 100% terminal state (11 seconds). This capture predates the later Windows reboot check. ChatGPT still controls MCP availability and invocation on each turn; multi-turn and parallel-conversation isolation require further acceptance.
+**Native Session (preview v0.4.10):** configure once, without pasting pairing instructions or keys into regular new chats. On December 2, 2026 a real fresh Edge window/conversation displayed a successful connection, 3/3 tasks, individual times and 100% terminal state (11 seconds). This capture predates the later Windows reboot check. ChatGPT still controls MCP availability and invocation on each turn; multi-turn and parallel-conversation isolation require further acceptance.
 
 **Setup:** build and load the extension, install the relay with your own Secure MCP Tunnel, run Enable-NativeSession.cmd, then connect local Native Session in the popup. Check the two new MCP tools. After one-time setup, make normal requests; use @ to select Task Progress Live when the host requires it. Native Session supports local Balanced and Detailed; Eco displays timing only.
 
-**Switch reporting modes:** In extension v0.4.9 choose Balanced or Detailed, keep Native Session selected, then click Save global settings. Both modes share the same secure native binding; no chat text is modified. Detailed requires Relay v0.4.10-experimental or newer and requests updates for meaningful, verified task status or subitem count changes. Eco displays local timing and retains the existing authorization; ChatGPT still controls whether MCP is invoked. If an older extension removed your Native Session setting when Detailed was saved, select Detailed and click Connect local Native Session once to recover the authorization through the registered local host. No key entry is needed. Existing per-chat overrides take precedence; use global settings for that chat if intended. [Mode verification](docs/native-mode-verification.md).
+**Switch reporting modes:** In extension v0.4.10 choose Balanced or Detailed, keep Native Session selected, then click Save global settings. Both modes share the same secure native binding; no chat text is modified. Detailed requires Relay v0.4.10-experimental or newer and requests updates for meaningful, verified task status or subitem count changes. Eco displays local timing and retains the existing authorization; ChatGPT still controls whether MCP is invoked. If an older extension removed your Native Session setting when Detailed was saved, select Detailed and click Connect local Native Session once to recover the authorization through the registered local host. No key entry is needed. Existing per-chat overrides take precedence; use global settings for that chat if intended. [Mode verification](docs/native-mode-verification.md).
 
 **[Full installation and update guide](docs/web-persistent-progress.en.md) · [Web Chat FAQ](docs/web-chat-faq.en.md)**
 
@@ -181,3 +181,5 @@ Inspired by [Claude Code Task Progress](https://github.com/elvis-ntu/claude-code
 **Relay v0.4.9-experimental (2026-12-03):** additional sandbox-tested recovery fixes. A missing in-memory baseline after a mid-turn relay crash now returns actionable RECOVERY_REQUIRED instructions; the reporter must resend the full verified plan with the same turn ID and sequence zero. Unacknowledged offers permit a new link request on a later report after 90 seconds; a terminal report also requests linking if no offer is active. No task content is saved to disk. Update the existing checkout and restart managed services when idle; refresh the MCP tool definition if needed. At this historical Relay release, the browser extension was v0.4.7. See [sandbox verification](docs/sandbox-recovery-verification.md) for actual test commands and limitations.
 
 **Acceptance:** On December 2 a real new Edge conversation showed 3/3 and 100%. On December 3, v0.4.9 saved a verified binding before reboot; after the reported Windows reboot, all four same-conversation MCP reports returned OK without another connect call. This supports automatic link/report recovery in that environment. The post-reboot panel rendering and a fresh conversation after reboot remain unverified. Native Session remains a preview; the Windows desktop panel is not an official native sidebar. [Windows deployment and recovery evidence](docs/windows-deployment-verification.md).
+
+**Installed Chromium acceptance:** extension v0.4.10 packages its service-worker module graph under a content-addressed filename; Relay remains v0.4.10-experimental. Both the original v0.4.9 and v0.4.10 candidate passed the real installed-browser scenario when Chrome's extension manager explicitly reloaded the package before reloading the chat page. This is prevention of stale worker code, not proof that stale code was the sole cause of the earlier user's failure. The new browser acceptance suite uses actual popup actions, real Native Messaging (Linux fixture host), production MCP HTTP relay and widget, and a synthetic ChatGPT page. See [browser acceptance evidence](docs/installed-browser-verification.md).

@@ -2,7 +2,7 @@
 
 [回首頁](../README.zh-TW.md) · [English](web-persistent-progress.en.md) · [常見問題](web-chat-faq.zh-TW.md)
 
-**main 統一安裝來源，Native Session 預覽功能：** 擴充套件 v0.4.9、Relay v0.4.10-experimental。Windows／Chrome、Edge。新對話不需貼配對文字，但仍取決於 ChatGPT 是否載入並呼叫 MCP。舊版 Eco／Detailed 與可見配對設定請參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
+**main 統一安裝來源，Native Session 預覽功能：** 擴充套件 v0.4.10、Relay v0.4.10-experimental。Windows／Chrome、Edge。新對話不需貼配對文字，但仍取決於 ChatGPT 是否載入並呼叫 MCP。舊版 Eco／Detailed 與可見配對設定請參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
 
 ## 1. 準備與安裝
 
@@ -42,7 +42,7 @@ Invoke-RestMethod http://127.0.0.1:8789/health -TimeoutSec 3 | Format-List
 
 成功後全域自動配對開啟、所選的 Balanced 或 Detailed 模式、本機 URL `http://127.0.0.1:8789`、Native Session 啟用，舊版兩項文字附加選項關閉。若某個舊對話有個別設定，可按「此對話改用全域設定」。不需要複製憑證。
 
-**切換回報模式：** 在擴充套件 v0.4.9 選擇 Balanced 或 Detailed、保留 Native Session 勾選，再按「儲存全域設定」。兩者共用原生安全配對，不用修改對話文字。Detailed 需要 Relay v0.4.10-experimental 或更新版，會在有效的工作狀態或已驗證子項計數變動時增量回報。Eco 僅顯示本機計時，保留既有授權；ChatGPT 是否呼叫 MCP 仍由宿主決定。若曾用舊版儲存 Detailed 而遺失 Native Session 選項，選 Detailed 後按「連接本機 Native Session（首次啟用／恢復授權）」一次即可利用已註冊的本機宿主恢復，不需要輸入金鑰。舊版個別對話設定優先；如有需要，按「此對話改用全域設定」。 [回報模式驗證](native-mode-verification.md).
+**切換回報模式：** 在擴充套件 v0.4.10 選擇 Balanced 或 Detailed、保留 Native Session 勾選，再按「儲存全域設定」。兩者共用原生安全配對，不用修改對話文字。Detailed 需要 Relay v0.4.10-experimental 或更新版，會在有效的工作狀態或已驗證子項計數變動時增量回報。Eco 僅顯示本機計時，保留既有授權；ChatGPT 是否呼叫 MCP 仍由宿主決定。若曾用舊版儲存 Detailed 而遺失 Native Session 選項，選 Detailed 後按「連接本機 Native Session（首次啟用／恢復授權）」一次即可利用已註冊的本機宿主恢復，不需要輸入金鑰。舊版個別對話設定優先；如有需要，按「此對話改用全域設定」。 [回報模式驗證](native-mode-verification.md).
 
 ## 4. 在 ChatGPT 加入 MCP
 
@@ -63,7 +63,7 @@ git pull --ff-only
 if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 ```
 
-更新腳本會檢查排程路徑、分支、工作樹、Git 更新、相依套件、恢復與診斷測試、擴充套件建置，以及實際執行的 Relay 版本。任何失敗即停止，不會自行 stash 本機修改或重新註冊排程。**例行更新不用重新輸入金鑰或移除擴充套件。** 完成後 Reload 同一個原本安裝的擴充套件（v0.4.9），重新整理 ChatGPT，執行 .\Check-Connection.ps1。CheckoutMatchesConfiguration、ScheduleMatchesConfiguration、RelayVersionMatches 應為 True。目前 Relay 為 v0.4.10-experimental，兩個元件版本獨立。
+更新腳本會檢查排程路徑、分支、工作樹、Git 更新、相依套件、恢復與診斷測試、擴充套件建置，以及實際執行的 Relay 版本。任何失敗即停止，不會自行 stash 本機修改或重新註冊排程。**例行更新不用重新輸入金鑰或移除擴充套件。** 完成後 Reload 同一個原本安裝的擴充套件（v0.4.10），重新整理 ChatGPT，執行 .\Check-Connection.ps1。CheckoutMatchesConfiguration、ScheduleMatchesConfiguration、RelayVersionMatches 應為 True。目前 Relay 為 v0.4.10-experimental，兩個元件版本獨立。
 
 只有刻意搬移安裝目錄時，才在新目錄、無工作進行時執行 .\Install-AutoStart.ps1；原本有效的憑證與恢復檔會沿用。若 Windows 排程回報 0x80070005，需同一帳號的授權管理員權限；若管理政策不允許，請聯絡管理員，不刪除排程或繞過權限。
 
@@ -88,3 +88,5 @@ if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 **Relay v0.4.9-experimental（2026-12-03）：** 沙盒實測後補強斷線恢復。工作中途重啟導致基準快照遺失時，回報端會收到 RECOVERY_REQUIRED，必須用同一 turn ID、sequence 0 重送完整且已驗證的工作清單。沒有收到握手確認時，90 秒後的下一次回報可再次要求連線；未建立連線且沒有進行中的握手時，結束回報也會要求連線。任務內容仍不寫入磁碟。更新原本的專案並在空閒時重啟管理服務；必要時更新 MCP 工具定義。該 Relay 歷史版本當時的擴充套件為 v0.4.7。實際測試及限制見 [沙盒驗證紀錄](sandbox-recovery-verification.md)。
 
 **驗收證據：** 12 月 2 日實際 Edge 新對話曾顯示 3/3 與 100%。12 月 3 日 v0.4.9 在重開機前成功保存已驗證配對；使用者回報重開機後，同一對話四次 MCP 回報均為 OK，沒有重新呼叫 connect。這支持該環境的自動配對及回報恢復，但本輪重開機後畫面呈現與全新對話仍未取得驗收證據。Native Session 仍是預覽功能；Windows 桌面面板不是官方原生側欄。 [完整 Windows 安裝與恢復驗證](windows-deployment-verification.md).
+
+**瀏覽器安裝驗收：** 擴充套件 v0.4.10 將背景 worker 與依賴整合為內容雜湊命名的檔案；Relay 維持 v0.4.10-experimental。原版 v0.4.9 與候選版 v0.4.10 都在 Chromium 管理頁確實 Reload、再重新整理對話後通過真正安裝擴充套件的測試。此改動是防止沿用舊 worker 的保障，不是已證明先前使用者實機失敗的唯一根因。驗收使用實際設定頁操作、Native Messaging（Linux 測試主機）、正式 MCP HTTP Relay 與 widget，以及合成 ChatGPT 頁面。詳見 [瀏覽器安裝驗收證據](installed-browser-verification.md)。

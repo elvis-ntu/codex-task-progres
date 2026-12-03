@@ -1,7 +1,8 @@
 name: Installed Chromium extension acceptance
 on:
   push:
-    branches: [sandbox-extension-acceptance]
+    branches: [main, sandbox-extension-acceptance]
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,6 +33,7 @@ jobs:
           python -m pip install playwright==1.56.0
           python -m playwright install chromium
       - name: Independent current extension fresh-install acceptance
+        id: fresh
         continue-on-error: true
         env:
           CTP_SCENARIO: fresh
@@ -48,6 +50,19 @@ jobs:
         env:
           CTP_OLD_EXTENSION: ${{ runner.temp }}/ctp-old/dist/web-extension
         run: python -u tests/installed-extension-acceptance.py
+      - name: Direct v0.4.9 upgrade with existing authorization
+        id: direct
+        if: always() && steps.fresh.outcome != 'skipped'
+        env:
+          CTP_SCENARIO: fresh
+          CTP_UPGRADE_FROM: ${{ runner.temp }}/ctp-baseline/dist/web-extension
+          CTP_EVIDENCE_LABEL: direct
+        run: python -u tests/installed-extension-acceptance.py
+      - name: Require fresh-install result
+        if: always()
+        env:
+          FRESH_OUTCOME: ${{ steps.fresh.outcome }}
+        run: test "$FRESH_OUTCOME" = success
       - name: Complete Node regression independent of browser verdict
         if: always()
         run: npm test
