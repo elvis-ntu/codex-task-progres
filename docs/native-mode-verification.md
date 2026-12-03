@@ -16,7 +16,7 @@ The user selected and saved Detailed in the browser extension. The composer pane
 
 Red: [Windows Actions run 47039005175](https://github.com/elvis-ntu/codex-task-progres/actions/runs/47039005175), exact old production code plus new tests at `a754b150d1321a993d0355ef9ded7083081521fe`: 0/9 passed, including "Detailed discarded the native opt-in" and "switch to Detailed lost verified task rows."
 
-Green candidate: [Windows Actions run 47039149026](https://github.com/elvis-ntu/codex-task-progres/actions/runs/47039149026), fix commit `940c41e0cb9d9f5daa101aad47b67c942dd83452`. See run conclusions and logs. The test uses real Node HTTP handlers, browser request module, progress store, session router, recovery implementation and MCP report adapter; Chromium extension installation and hosted ChatGPT rendering are not part of this test.
+Green: [Windows Actions run 47039149026](https://github.com/elvis-ntu/codex-task-progres/actions/runs/47039149026), fix commit `940c41e0cb9d9f5daa101aad47b67c942dd83452`. Windows CI completed successfully: **9/9 new tests and 39/39 existing tests passed**, zero failures; the existing process stress test explicitly verified 50 independent process restarts and 100 new turns with no wrong-reader results. The test uses real Node HTTP handlers, browser request module, progress store, session router, recovery implementation and MCP report adapter; Chromium extension installation and hosted ChatGPT rendering are not part of this test.
 
 Run locally:
 ```sh

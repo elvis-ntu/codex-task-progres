@@ -20,3 +20,11 @@ jobs:
       - name: Existing native recovery and isolation tests
         shell: pwsh
         run: node --test native-session.test.mjs native-mcp.test.mjs native-http.test.mjs native-recovery-regression.test.mjs native-recovery.test.mjs sandbox-process.test.mjs sandbox-retry.test.mjs web-extension/native-client.test.mjs web-extension/pairing.test.mjs web-extension/relay-health.test.mjs web-extension/native-diagnostics.test.mjs
+      - name: Build and run complete project regression suite
+        shell: pwsh
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --check web-extension/popup.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm test
