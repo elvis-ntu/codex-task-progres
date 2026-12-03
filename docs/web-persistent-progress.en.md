@@ -2,7 +2,7 @@
 
 [Product overview](../README.md) · [繁體中文](web-persistent-progress.md) · [FAQ](web-chat-faq.en.md)
 
-**Unified main branch; Native Session preview feature:** extension v0.4.12, relay v0.4.10-experimental. Windows / Chrome and Edge. New conversations need no pasted pairing text when the app is available and invoked. For Eco, Detailed and legacy visible setup, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
+**Unified main branch; Native Session preview feature:** extension v0.4.13, relay v0.4.10-experimental. Windows / Chrome and Edge. New conversations need no pasted pairing text when the app is available and invoked. For Eco, Detailed and legacy visible setup, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
 
 ## 1. Requirements and installation
 
@@ -73,7 +73,9 @@ git pull --ff-only
 if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 ```
 
-The updater checks the registered startup path, branch, clean worktree, Git update, dependencies, recovery tests, diagnostic tests, extension build and the running Relay version. It stops on failures without automatically stashing local work or re-registering the task. **Do not re-enter keys or remove the existing extension for a routine update.** Reload the same installed unpacked extension (v0.4.12), refresh ChatGPT and run .\Check-Connection.ps1. CheckoutMatchesConfiguration, ScheduleMatchesConfiguration and RelayVersionMatches should be True. The current Relay is v0.4.10-experimental; extension and Relay versions are independent.
+The updater checks the registered startup path, branch, clean worktree, Git update, dependencies, recovery tests, diagnostic tests, extension build and the running Relay version. It stops on failures without automatically stashing local work or re-registering the task. **Do not re-enter keys or remove the existing extension for a routine update.** Reload the same installed unpacked extension (v0.4.13), refresh ChatGPT and run .\Check-Connection.ps1. CheckoutMatchesConfiguration, ScheduleMatchesConfiguration and RelayVersionMatches should be True. The current Relay is v0.4.10-experimental; extension and Relay versions are independent.
+
+**v0.4.13 preview (2026-12-03):** preserves last-confirmed task rows across ambiguous tool-approval pauses and resumes; resumes live progress only on verified task changes, accepts terminal reports, and distinguishes unreported turns from real progress. Detailed now explicitly requests verified `count: { done, total }` at meaningful checkpoints; metric columns accommodate typical percentages and counts. This release updates MCP reporting guidance without changing the schema or Relay protocol version. After updating, reload the existing extension, restart the managed Relay (the updater does this), refresh the Task Progress Live MCP tool definitions, and refresh ChatGPT. No new key, new extension ID, or reinstallation is needed for an intact installation. See [PR #14](https://github.com/elvis-ntu/codex-task-progres/pull/14) and the Web Chat FAQ. The 22 focused Node tests passed again on the candidate; real ChatGPT approval/resume and Detailed counts still require live acceptance. Dot is not supported by this release.
 
 For an intentional move to a different checkout, run .\Install-AutoStart.ps1 from the new root while idle. Existing valid credentials and recovery state are reused. If Task Scheduler denies access (0x80070005), use authorized elevation under the same Windows account; if policy forbids this, contact the administrator. Do not delete the task or bypass permissions.
 
