@@ -3,7 +3,7 @@ import { taskPercent } from './progress-math.mjs';
 
 const labels = {
   en: {
-    region: 'Task progress', working: 'Working', ended: 'Turn ended',
+    region: 'Task progress', working: 'Working', reportPending: 'Working · no task report yet', ended: 'Turn ended',
     interrupted: 'Interrupted', failed: 'Turn failed',
     unavailable: 'Connection lost · last report', unreported: 'No progress report', stopped: 'Stopped · timer only',
     unpaired: 'Open extension to enable global setup', waiting: 'Paired · waiting for MCP report',
@@ -13,7 +13,7 @@ const labels = {
     reportedProgress: 'Average reported task progress', activity: 'Working; percentage unknown',
   },
   'zh-TW': {
-    region: '任務進度', working: '處理中', ended: '本輪已結束',
+    region: '任務進度', working: '處理中', reportPending: '處理中 · 尚未收到任務回報', ended: '本輪已結束',
     interrupted: '已中斷', failed: '本輪失敗',
     unavailable: '連線中斷 · 最後回報', unreported: '未收到進度回報', stopped: '工作已停止 · 僅計時',
     unpaired: '開啟擴充套件啟用全域設定', waiting: '已配對 · 等待 MCP 回報',
@@ -108,7 +108,7 @@ export function mountComposerProgress(composer, { language = 'en' } = {}) {
       if (snapshot == null) return;
       const { tasks, completed, hasUnknown, turnId } = snapshot;
       const reason = (pairingLabels[language]??pairingLabels.en)[snapshot.pairingReason];
-      const current = reason ?? (snapshot.status === 'running' ? strings.working
+      const current = reason ?? (snapshot.status === 'running' ? (snapshot.reportPending && !tasks.length ? strings.reportPending : strings.working)
         : snapshot.failed ? strings.failed : strings[snapshot.status]);
       const label = tasks.length ? current + ' · ' + strings.total(completed, tasks.length) : current;
       setText(status, label);
