@@ -1,7 +1,7 @@
 name: Installed Chromium extension acceptance
 on:
   push:
-    branches: [main, sandbox-extension-acceptance, native-settings-recovery]
+    branches: [main, sandbox-extension-acceptance, native-settings-recovery, quick-settings-ux]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -64,6 +64,13 @@ jobs:
           CTP_SCENARIO: fresh
           CTP_RECOVERY_FAULT: missing-key
           CTP_EVIDENCE_LABEL: credential-recovery
+        run: python -u tests/installed-extension-acceptance.py
+      - name: One-action recovery of actual disabled settings and closing the settings page
+        if: always() && steps.fresh.outcome != 'skipped'
+        env:
+          CTP_SCENARIO: fresh
+          CTP_QUICK_SETTINGS: '1'
+          CTP_EVIDENCE_LABEL: quick-settings
         run: python -u tests/installed-extension-acceptance.py
       - name: Require fresh-install result
         if: always()

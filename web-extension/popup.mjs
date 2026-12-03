@@ -1,180 +1,149 @@
 import { composerTransportError, inspectRelayHealth, minimumRelayForMode } from './native-diagnostics.mjs';
 import { nativeSnapshot } from './native-client.mjs';
-import { nativeOrigin, nativeHost, verifyNativeBootstrap } from './native-bootstrap.mjs';
+import { nativeOrigin } from './native-bootstrap.mjs';
 import { threadFromUrl, storageKey, serverOrigin, channelPattern } from './thread.mjs';
 import { normalizeMode, needsRelay, reportingInstruction } from './mode.mjs';
-import { globalKey, makeGlobalSettings, makeNativeConnectionSettings, resolvePair, pairingFailure } from './pairing.mjs';
+import { globalKey, makeGlobalSettings, resolvePair, pairingFailure } from './pairing.mjs';
+import { preferredTransport } from './quick-settings.mjs';
 import { aliasKey, isDraftContext, isNewChatUrl } from './session-flow.mjs';
 
-const byId = id => document.getElementById(id);
-const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-const thread = threadFromUrl(tab?.url);
-const key = thread && storageKey(thread);
-const alias = thread && aliasKey(thread);
-const values = await chrome.storage.local.get(key ? [globalKey, key, alias] : [globalKey]);
-const context = isDraftContext(values[alias]) ? values[alias] : thread;
-let settings = values[globalKey], saved = key ? values[key] : null;
-let pair;
-const status = byId('status'), mode = byId('mode'), origin = byId('origin');
-const enabled = byId('enabled'), prepare = byId('prepare'), attach = byId('attach'), instruction = byId('instruction');
-const native = byId('native'), nativeKey = byId('native-key');
-native.checked = settings?.nativeSession === true;
-if (settings?.installKey) nativeKey.placeholder = '已設定（留白保留）';
-mode.value = normalizeMode(settings?.mode ?? saved?.mode);
-origin.value = settings?.origin ?? saved?.origin ?? 'http://127.0.0.1:8789';
-enabled.checked = settings?.enabled === true;
-prepare.checked = settings?.prepareDraft ?? true;
-// Recommend one-time visible attachment on fresh installation; preserve saved consent.
-attach.checked = settings ? settings.attachDraft === true : true;
-if (!settings) status.textContent = '全域設定尚未儲存，請完成一次設定。';
-function syncMode() {
-  origin.disabled = !needsRelay(mode.value);
-  native.disabled = !enabled.checked || !needsRelay(mode.value);
-  nativeKey.disabled = native.disabled || !native.checked;
-  prepare.disabled = !enabled.checked || !needsRelay(mode.value) || (!native.disabled && native.checked);
-  attach.disabled = prepare.disabled || !prepare.checked;
+const byId=id=>document.getElementById(id);
+const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+const thread=threadFromUrl(tab?.url),key=thread&&storageKey(thread),alias=thread&&aliasKey(thread);
+const inSettingsTab=Boolean(await chrome.tabs.getCurrent?.());
+let settings,saved,context,pair,pending,busy=false;
+const status=byId('status'),mode=byId('mode'),origin=byId('origin'),transport=byId('transport');
+const prepare=byId('prepare'),attach=byId('attach'),instruction=byId('instruction'),nativeKey=byId('native-key');
+const labels={off:'停用',eco:'Eco',balanced:'Balanced',detailed:'Detailed'};
+const failures={
+ 'native-host-not-configured':'本機宿主尚未安裝或未正確授權。請檢查 Enable-NativeSession.cmd。',
+ 'native-host-unavailable':'無法連接本機宿主，請檢查擴充套件 ID 與 Windows 安裝。',
+ 'native-host-timeout':'本機宿主未回應。',
+ 'native-relay-not-enabled':'Relay 尚未啟用 Native Session。',
+ 'native-relay-auth-failed':'Relay 憑證驗證失敗。',
+ 'relay-unreachable':'本機 Relay 無法連線。',
+ 'permission-required':'需要瀏覽器授權，尚未套用。',
+ 'manual-key-permission-required':'請先授權本機連線，再使用備援憑證。',
+ 'settings-changed':'設定已在其他視窗變更，請重新選擇。',
+ 'storage-failed':'瀏覽器未能儲存設定。',
+ 'invalid-origin':'Relay 網址無效。',
+};
+function say(text,error=false){status.textContent=text;status.dataset.error=String(error);}
+function syncControls(){
+  const relay=settings?.enabled===true&&needsRelay(settings.mode),legacy=transport.value==='legacy';
+  mode.disabled=busy;transport.disabled=busy||!relay;
+  origin.disabled=busy||!relay||!legacy;
+  prepare.disabled=busy||!relay||!legacy;attach.disabled=prepare.disabled||!prepare.checked;
+  nativeKey.disabled=busy||!relay||legacy;
+  byId('repair-native').disabled=busy||!relay||legacy;
+  byId('allow-connection').disabled=busy;byId('cancel-connection').disabled=busy;
+  byId('save-thread').disabled=busy||!thread||!relay;
+  byId('use-global').disabled=busy||!thread;byId('unlink').disabled=busy||!thread;
 }
-mode.addEventListener('change', syncMode);
-enabled.addEventListener('change', syncMode);
-prepare.addEventListener('change', syncMode);
-native.addEventListener('change', syncMode);
-syncMode();
-
-async function render() {
-  pair = await resolvePair(settings, saved, settings?.nativeSession ? thread : context);
-  const msg = !thread ? (isNewChatUrl(tab?.url) && settings?.enabled === true
-      ? '新對話：全域設定已啟用，可預先準備回報與計時。' : '目前尚未建立對話；請確認全域設定已儲存。')
-    : saved?.disabled ? '已個別停用。'
-    : pair?.native ? 'Native Session · ' + pair.mode + ' · 自動配對'
-    : pair?.automatic ? '自動配對 · ' + pair.mode
-    : pair ? '保留既有個別設定 · ' + pair.mode
-    : '配對未完成 · ' + (pairingFailure(settings,saved,settings?.nativeSession?thread:context)??'invalid-binding') + '。請查看上方診斷。';
-  byId('thread-status').textContent = msg;
-  instruction.value = pair?.native ? '' : pair ? reportingInstruction(pair.mode, pair.channel)
-    : saved?.disabled ? reportingInstruction('eco') : '';
-  byId('copy').disabled = !instruction.value;
-  for (const id of ['use-global', 'save-thread', 'unlink']) byId(id).disabled = !thread;
+async function loadSaved(){
+  const values=await chrome.storage.local.get(key?[globalKey,key,alias]:[globalKey]);
+  settings=values[globalKey];saved=key?values[key]:null;
+  context=isDraftContext(values[alias])?values[alias]:thread;
+  mode.value=settings?.enabled===true?normalizeMode(settings.mode):'off';
+  transport.value=preferredTransport(settings);
+  origin.value=settings?.origin??nativeOrigin;
+  prepare.checked=settings?.prepareDraft===true;attach.checked=settings?.attachDraft===true;
+  nativeKey.value='';nativeKey.placeholder=settings?.installKey?'已設定（留白保留）':'備援憑證';
+  pair=await resolvePair(settings,saved,settings?.nativeSession?thread:context);
+  byId('saved-state').textContent=settings?.enabled===true
+    ?(labels[normalizeMode(settings.mode)]+(settings.mode==='eco'?' · 僅本機計時':settings.nativeSession?' · Native 已啟用':' · 舊版已啟用'))
+    :'全域已停用';
+  byId('thread-status').textContent=!thread?'目前非既有對話頁面。'
+    :saved?.disabled?'此對話已個別停用。':pair?.native?'此對話使用 Native 自動配對。'
+    :pair?.automatic?'此對話使用全域設定。':pair?'此對話保留舊版個別設定。'
+    :'此對話尚未啟用進度回報。';
+  instruction.value=pair?.native?'':pair?reportingInstruction(pair.mode,pair.channel):saved?.disabled?reportingInstruction('eco'):'';
+  byId('copy').disabled=!instruction.value;
+  syncControls();
 }
-function settingsInput() {
-  return { enabled: enabled.checked, mode: mode.value,
-    origin: origin.value.trim(), prepareDraft: prepare.checked, attachDraft: prepare.checked && attach.checked,
-    nativeSession: native.checked, installKey: nativeKey.value.trim() };
+async function getPending(){
+  const reply=await chrome.runtime.sendMessage({type:'global-pending'});
+  pending=reply?.pending??null;
+  byId('pending-box').hidden=!pending;
+  if(pending)byId('pending-text').textContent=labels[pending.mode]+' 需要首次瀏覽器授權。原設定尚未變更。';
 }
-function requestedSettings() { return makeGlobalSettings(settings,settingsInput()); }
-async function grant(config) {
-  if (!needsRelay(config.mode)) return true;
-  const url = new URL(config.origin);
-  return chrome.permissions.request({ origins: [url.protocol + '//' + url.hostname + '/*'] });
+async function applySelection(action){
+  if(busy)return;
+  busy=true;syncControls();say('正在套用設定…');
+  try{
+    const reply=await chrome.runtime.sendMessage(action);
+    await loadSaved();await getPending();
+    if(reply?.ok)say('已自動儲存 · '+labels[mode.value]);
+    else if(reply?.reason==='permission-required'&&pending){
+      say('需要瀏覽器授權；尚未套用。');
+      // An actual tab has a stable lifetime during a browser permission
+      // dialog. Use the supported options-page API, not an external URL.
+      if(!inSettingsTab)try{await chrome.runtime.openOptionsPage();}catch{say('請使用「允許瀏覽器連線」繼續設定。',true);}
+    }else say((failures[reply?.reason]??'無法套用設定。')+' 原設定保留。',true);
+  }catch{
+    try{await loadSaved();}catch{}
+    say('設定未確認儲存；請重新開啟擴充套件查看實際狀態。',true);
+  }finally{busy=false;syncControls();void checkHealth();}
 }
-byId('save-global').addEventListener('click', async () => {
-  const button=byId('save-global');
-  button.disabled=true;
-  try {
-    const input=settingsInput();
-    let nativeGranted=false;
-    // Save is an explicit user gesture. If an older configuration lost the
-    // key, this button can perform the same verified local setup as Connect,
-    // rather than leaving checked but unsaved controls on the screen.
-    if(input.enabled&&input.nativeSession&&needsRelay(input.mode)&&
-      !channelPattern.test(input.installKey||settings?.installKey||'')){
-      if(serverOrigin(input.origin)!==nativeOrigin){status.textContent='Native Session 必須使用本機 Relay 網址。設定未儲存。';return;}
-      const allowed=await chrome.permissions.request({permissions:['nativeMessaging'],origins:['http://127.0.0.1/*']});
-      if(!allowed){status.textContent='未授權本機 Native Session。設定未儲存。';return;}
-      nativeGranted=true;
-      input.installKey=await verifyNativeBootstrap(await chrome.runtime.sendNativeMessage(nativeHost,{type:'get-native-install-key'}));
-      input.prepareDraft=input.attachDraft=false;
-    }
-    const next=makeGlobalSettings(settings,input);
-    if(next.enabled&&!nativeGranted&&!await grant(next)){status.textContent='未授權進度服務連線。設定未儲存。';return;}
-    await chrome.storage.local.set({ [globalKey]: next });
-    settings = next;
-    nativeKey.value = '';
-    if (next.installKey) nativeKey.placeholder = '已設定（留白保留）';
-    prepare.checked=next.prepareDraft;attach.checked=next.attachDraft;syncMode();
-    await render();
-    status.textContent = next.enabled ? (next.mode==='detailed'&&!next.nativeSession ? '已儲存 Detailed（舊配對模式）。若先前用 Native Session，請按「連接本機 Native Session」一次，恢復原授權。' : '已儲存全域設定 · ' + next.mode) : '已關閉全域自動配對；個別設定仍保留。';
-    void checkHealth();
-  } catch { status.textContent = '設定未儲存。請檢查本機 Native Session 授權、Relay 或網址，原設定保留。'; }
-  finally{button.disabled=false;}
+mode.addEventListener('change',()=>void applySelection({type:'global-select',mode:mode.value}));
+transport.addEventListener('change',()=>void applySelection({type:'global-select',mode:mode.value,transport:transport.value}));
+origin.addEventListener('change',()=>void applySelection({type:'global-select',mode:mode.value,transport:'legacy',origin:origin.value.trim()}));
+prepare.addEventListener('change',()=>void applySelection({type:'global-select',mode:mode.value,transport:'legacy',prepareDraft:prepare.checked,attachDraft:prepare.checked&&attach.checked}));
+attach.addEventListener('change',()=>void applySelection({type:'global-select',mode:mode.value,transport:'legacy',prepareDraft:prepare.checked,attachDraft:attach.checked}));
+nativeKey.addEventListener('change',()=>{if(nativeKey.value.trim())void applySelection({type:'global-select',mode:mode.value,transport:'native',installKey:nativeKey.value.trim()});});
+byId('repair-native').addEventListener('click',()=>void applySelection({type:'global-select',mode:mode.value,transport:'native',repair:true}));
+byId('allow-connection').addEventListener('click',async()=>{
+  if(!pending||busy)return;
+  if(!inSettingsTab){try{await chrome.runtime.openOptionsPage();}catch{say('無法開啟擴充套件設定頁。',true);}return;}
+  // Called directly from the user's click; Chrome requires a user gesture.
+  const id=pending.id,permissions=pending.permissions;
+  busy=true;syncControls();
+  let allowed=false;
+  try{allowed=await chrome.permissions.request(permissions);}catch{}
+  busy=false;
+  if(allowed)await applySelection({type:'global-resume',id});
+  else{
+    await applySelection({type:'global-cancel',id});
+    say('未授予瀏覽器權限，原設定保留。',true);
+  }
 });
-// Only the settings page may contact the registered native host. The key
-// never enters a prompt, a page message, a diagnostic report or the clipboard.
-byId('copy-extension-id').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(chrome.runtime.id); status.textContent = '已複製擴充套件 ID（不是金鑰）。'; }
-  catch { status.textContent = '請從瀏覽器擴充套件管理頁複製 ID。'; }
+byId('cancel-connection').addEventListener('click',()=>{if(pending)void applySelection({type:'global-cancel',id:pending.id});});
+byId('copy-extension-id').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(chrome.runtime.id);say('已複製擴充套件 ID（不是金鑰）。');}
+  catch{say('請從瀏覽器擴充套件管理頁複製 ID。',true);}
 });
-byId('connect-local').addEventListener('click', async () => {
-  const button = byId('connect-local');
-  button.disabled = true;
-  try {
-    const allowed = await chrome.permissions.request({
-      permissions:['nativeMessaging'], origins:['http://127.0.0.1/*'],
-    });
-    if (!allowed) { status.textContent = '未授權本機連線。'; return; }
-    const reply = await chrome.runtime.sendNativeMessage(nativeHost, {type:'get-native-install-key'});
-    const installKey = await verifyNativeBootstrap(reply);
-    const next = makeNativeConnectionSettings(settings, mode.value, nativeOrigin, installKey);
-    await chrome.storage.local.set({[globalKey]:next});
-    settings = next;
-    enabled.checked = true; mode.value = next.mode; origin.value = nativeOrigin;
-    prepare.checked = attach.checked = false; native.checked = true;
-    nativeKey.value = ''; nativeKey.placeholder = '已設定（留白保留）';
-    syncMode(); await render();
-    status.textContent = '本機 Native Session 已驗證並儲存 · ' + next.mode + '。請確認 ChatGPT 已更新 MCP 工具定義。';
-    void checkHealth();
-  } catch (error) {
-    const messages = {
-      'native-host-not-configured':'本機安裝尚未完成，請先執行 Enable-NativeSession.cmd。',
-      'native-relay-not-enabled':'Relay 尚未啟用 Native Session，請檢查背景服務。',
-      'native-relay-auth-failed':'本機 Relay 憑證驗證失敗，設定未儲存。',
-    };
-    status.textContent = messages[error?.message] ?? '無法連接本機安裝程式或 Relay。請檢查安裝及擴充套件 ID。';
-  } finally { button.disabled = false; }
+byId('use-global').addEventListener('click',async()=>{
+  if(!key)return;try{await chrome.storage.local.remove(key);await loadSaved();say('此對話已改用全域設定。');}catch{say('無法更新設定。',true);}
 });
-byId('use-global').addEventListener('click', async () => {
-  if (!key) return;
-  try {
-    await chrome.storage.local.remove(key);
-    saved = null;
-    await render();
-    status.textContent = '此對話已改用全域設定。';
-  } catch { status.textContent = '無法更新設定。'; }
+byId('unlink').addEventListener('click',async()=>{
+  if(!key)return;try{await chrome.storage.local.set({[key]:{disabled:true}});await loadSaved();say('此對話已停用。');}catch{say('無法更新設定。',true);}
 });
-byId('save-thread').addEventListener('click', async () => {
-  if (!key) return;
-  try {
-    const next = requestedSettings();
-    if (!await grant(next)) { status.textContent = '未授權進度服務連線。'; return; }
-    const explicit = { mode: next.mode };
-    if (needsRelay(next.mode)) {
-      explicit.origin = next.origin;
-      explicit.channel = !pair?.native && pair?.origin === next.origin && channelPattern.test(pair.channel ?? '')
-        ? pair.channel : Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, '0')).join('');
-    }
-    await chrome.storage.local.set({ [key]: explicit });
-    saved = explicit;
-    await render();
-    status.textContent = '已儲存此對話的個別設定。請使用回報指令。';
-  } catch { status.textContent = '設定失敗，請確認網址與擴充套件權限。'; }
+byId('save-thread').addEventListener('click',async()=>{
+  if(!key||!settings?.enabled||!needsRelay(settings.mode))return;
+  try{
+    // This is a deliberate legacy per-conversation override, not a global
+    // Save confirmation. Do not silently convert any existing native reader.
+    const next=makeGlobalSettings(settings,{enabled:true,mode:settings.mode,origin:settings.origin,nativeSession:false});
+    const url=new URL(next.origin);
+    if(!await chrome.permissions.request({origins:[url.protocol+'//'+url.hostname+'/*']})){say('未授權進度服務連線。',true);return;}
+    const channel=!pair?.native&&pair?.origin===next.origin&&channelPattern.test(pair.channel??'')?pair.channel:
+      Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
+    await chrome.storage.local.set({[key]:{mode:next.mode,origin:next.origin,channel}});
+    await loadSaved();say('已套用此對話的舊版個別設定。');
+  }catch{say('設定失敗，原設定保留。',true);}
 });
-byId('unlink').addEventListener('click', async () => {
-  if (!key) return;
-  try {
-    await chrome.storage.local.set({ [key]: { disabled: true } });
-    saved = { disabled: true };
-    await render();
-    status.textContent = '此對話已停用。請停用 MCP 或使用下方停止回報指令。';
-  } catch { status.textContent = '無法更新設定。'; }
+byId('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(instruction.value);say('已複製回報指令。');}catch{instruction.focus();instruction.select();}});
+await loadSaved();
+await getPending();
+chrome.storage.onChanged?.addListener((changes,area)=>{
+  if(busy)return;
+  if(area==='local'&&(changes[globalKey]||(key&&changes[key])))void loadSaved().then(()=>checkHealth()).catch(()=>say('設定讀取失敗。',true));
+  if(area==='session'&&changes['ctp:quick-settings-pending:v1'])void getPending().catch(()=>{});
 });
-byId('copy').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(instruction.value); status.textContent = '已複製回報指令。'; }
-  catch { instruction.focus(); instruction.select(); status.textContent = '請手動複製選取的指令。'; }
-});
-await render();
-
 const health = byId('health');
-let diagnosticResult;
+let diagnosticResult, healthRevision=0;
 async function checkHealth() {
+  const revision=++healthRevision;
   byId('copy-health').disabled = true;
   const result = { version: chrome.runtime.getManifest().version, paired: Boolean(pair), mode: pair?.mode ?? null,
     globalSaved: Boolean(settings), globalEnabled: settings?.enabled === true,
@@ -214,7 +183,7 @@ async function checkHealth() {
     } catch { result.relay = 'unreachable'; }
   }
   try {
-    result.composer = await chrome.tabs.sendMessage(tab.id, { type: 'composer-health' }, { frameId: 0 });
+    result.composer = await chrome.tabs.sendMessage(tab?.id, { type: 'composer-health' }, { frameId: 0 });
     if (!result.composer) result.composer = { stage:'content-script-unreachable', transport:'empty-response' };
   } catch (error) {
     result.composer = { stage:'content-script-unreachable', transport:composerTransportError(error) };
@@ -233,6 +202,7 @@ async function checkHealth() {
     result.effectivePaired=true;result.effectiveMode=info.mode;result.effectiveNative=info.native===true;
     result.credentialRecovery='verified';result.effectivePairingReason=info.pairingReason;
   }
+  if(revision!==healthRevision)return;
   diagnosticResult = result;
   const relay = result.relayHttp ? 'Relay HTTP ' + result.relayHttp : result.relay ?? (result.healthHttp ? 'Health HTTP ' + result.healthHttp : result.health ?? '未輪詢');
   const count = result.report ? String(result.report.completed) + '/' + String(result.report.tasks) + ' · ' + String(result.report.percent ?? '—') + '%' : '無快照';

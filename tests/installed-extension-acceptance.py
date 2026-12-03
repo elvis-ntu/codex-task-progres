@@ -181,7 +181,25 @@ def open_popup(ctx,extension_id):
     expect(popup.locator('#mode')).to_be_visible(timeout=10000)
     expect(popup.locator('#copy-health')).to_be_enabled(timeout=15000)
     return popup
+def quick_ui(popup):
+    return popup.locator('#saved-state').count()==1
 def connect_native(popup,mode):
+    if quick_ui(popup):
+        popup.locator('#mode').select_option(mode)
+        # Older enabled legacy installations retain their explicit transport;
+        # switching to Native is a single deliberate advanced action.
+        expect(popup.locator('#mode')).to_be_enabled(timeout=15000)
+        if popup.locator('#transport').input_value()!='native':
+            popup.locator('#advanced summary').click()
+            popup.locator('#transport').select_option('native')
+        elif 'Native' not in popup.locator('#saved-state').inner_text():
+            popup.locator('#advanced summary').click()
+            popup.locator('#repair-native').click()
+        expect(popup.locator('#saved-state')).to_contain_text('Native 已啟用',timeout=15000)
+        expect(popup.locator('#mode')).to_have_value(mode)
+        expect(popup.locator('#save-global')).to_have_count(0)
+        print('NATIVE HOST: real fixture native messaging succeeded via one-action settings',flush=True)
+        return
     popup.locator('#mode').select_option(mode)
     popup.locator('#connect-local').click()
     expect(popup.locator('#connect-local')).to_be_enabled(timeout=12000)
@@ -192,8 +210,13 @@ def connect_native(popup,mode):
     assert popup.locator('#enabled').is_checked()
 def set_mode(popup,mode):
     popup.locator('#mode').select_option(mode)
-    popup.locator('#save-global').click()
-    expect(popup.locator('#status')).to_contain_text('已儲存',timeout=10000)
+    if quick_ui(popup):
+        expect(popup.locator('#mode')).to_be_enabled(timeout=15000)
+        expect(popup.locator('#mode')).to_have_value(mode)
+        expect(popup.locator('#status')).to_contain_text('已自動儲存',timeout=10000)
+    else:
+        popup.locator('#save-global').click()
+        expect(popup.locator('#status')).to_contain_text('已儲存',timeout=10000)
 def link(page,thread):
     result=tool('connect_task_progress',thread,{})
     assert result.get('_meta',{}).get('ctp/claim'), 'Missing verified claim result'
@@ -249,6 +272,36 @@ def fresh_install():
       rows(page,'2/3','66%','02-fresh-66.png')
       report(A,'fresh-install-turn',2,3);end_turn(page);rows(page,'3/3','100%','03-fresh-100.png')
       check('Fresh Detailed 100% shown')
+      if os.environ.get('CTP_QUICK_SETTINGS')=='1':
+        # Reproduce the user's exact saved state (disabled, legacy flags,
+        # intact original reader seed, no native key). Actual UI interaction
+        # must restore it without a second click or a save button.
+        worker.evaluate("""async()=>{const k='ctp:global:v1',c=(await chrome.storage.local.get(k))[k];delete c.nativeSession;delete c.installKey;delete c.transportPreference;c.enabled=false;c.prepareDraft=true;c.attachDraft=true;await chrome.storage.local.set({[k]:c});}""")
+        popup=open_popup(ctx,extension_id)
+        expect(popup.locator('#mode')).to_have_value('off')
+        expect(popup.locator('#save-global')).to_have_count(0)
+        popup.locator('#mode').select_option('balanced')
+        expect(popup.locator('#saved-state')).to_contain_text('Balanced · Native 已啟用',timeout=15000)
+        popup.screenshot(path=str(OUT/'14-quick-settings-enabled.png'))
+        popup.close()
+        check('Single mode selection restores the exact disabled saved config',config_summary(worker)=={'enabled':True,'mode':'balanced','native':True,'hasKey':True,'hasSeed':True})
+        popup=open_popup(ctx,extension_id)
+        expect(popup.locator('#mode')).to_have_value('balanced')
+        check('Closing and reopening settings retains the enabled selection')
+        # Submit another selection then immediately destroy the settings page.
+        # The worker must complete the transaction after the page is gone.
+        popup.locator('#mode').select_option('detailed')
+        popup.close()
+        wait_for(lambda: config_summary(worker)['mode']=='detailed')
+        check('Worker persists selection when settings page closes immediately')
+        popup=open_popup(ctx,extension_id)
+        expect(popup.locator('#mode')).to_have_value('detailed')
+        popup.close();page.bring_to_front();page.wait_for_timeout(2500);new_turn(page)
+        check('One-action recovery resumes Detailed without a new claim','Detailed:' in report(A,'quick-recovered-turn',0,1))
+        rows(page,'1/3','33%','15-quick-recovery-33.png')
+        report(A,'quick-recovered-turn',1,2);rows(page,'2/3','66%','16-quick-recovery-66.png')
+        report(A,'quick-recovered-turn',2,3);end_turn(page);rows(page,'3/3','100%','17-quick-recovery-100.png')
+        check('One-action recovery shows actual 33%, 66%, and 100%')
       if os.environ.get('CTP_RECOVERY_FAULT')=='missing-key':
         # Test fixture only: remove the key from an already opted-in native
         # configuration, leaving its valid seed and all visible choices intact.
@@ -268,11 +321,14 @@ def fresh_install():
         # native flag and key. Exercise the real Save button, not Connect.
         worker.evaluate("""async()=>{const k='ctp:global:v1',c=(await chrome.storage.local.get(k))[k];delete c.nativeSession;delete c.installKey;await chrome.storage.local.set({[k]:c});}""")
         popup=open_popup(ctx,extension_id)
-        popup.locator('#mode').select_option('balanced')
-        popup.locator('#native').check()
-        popup.locator('#save-global').click()
-        expect(popup.locator('#status')).to_contain_text('已儲存',timeout=12000)
-        check('Actual popup Save restores older missing native flag and key without Connect',config_summary(worker)=={**before,'mode':'balanced'})
+        if quick_ui(popup):
+            connect_native(popup,'balanced')
+        else:
+            popup.locator('#mode').select_option('balanced')
+            popup.locator('#native').check()
+            popup.locator('#save-global').click()
+            expect(popup.locator('#status')).to_contain_text('已儲存',timeout=12000)
+        check('Actual settings restore older missing native flag and key',config_summary(worker)=={**before,'mode':'balanced'})
         popup.close();page.bring_to_front();page.wait_for_timeout(2500);new_turn(page)
         check('Recovered Balanced retains original verified reader without new link',report(A,'recover-save-turn',0,1)=='OK')
         rows(page,'1/3','33%','12-save-recovery-33.png')

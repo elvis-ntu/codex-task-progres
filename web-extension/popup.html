@@ -2,49 +2,39 @@
 <html lang="zh-Hant">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Task Progress</title><style>
-body{font:14px system-ui,sans-serif;width:330px;padding:14px;color-scheme:light dark}
-h1{font-size:17px;margin:0 0 10px}h2{font-size:14px;margin:15px 0 4px}
-label,input:not([type=checkbox]),select,textarea,button{display:block;box-sizing:border-box;width:100%;margin:7px 0}
-textarea{min-height:72px}button{padding:6px}p{line-height:1.5;margin:8px 0}
-.check{display:flex;align-items:flex-start;gap:8px}.check input{margin-top:3px}
+:root{color-scheme:light dark;--muted:light-dark(#53616d,#b0b9c1);--line:light-dark(#dce3e9,#454b52);--surface:light-dark(#f3f6f9,#252a31);--accent:light-dark(#147b89,#6dd5df)}
+body{font:14px/1.5 system-ui,sans-serif;width:332px;max-width:calc(100vw - 32px);padding:16px;margin:0 auto;color-scheme:light dark}
+header{display:flex;align-items:center;gap:10px;margin-bottom:16px}header img{width:38px;height:38px}h1{font-size:17px;margin:0;line-height:1.2}small,.muted{color:var(--muted);font-size:12px}
+h2{font-size:13px;margin:16px 0 7px}label,input:not([type=checkbox]),select,textarea,button{box-sizing:border-box}select,input:not([type=checkbox]),textarea,button{display:block;width:100%;margin:7px 0;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+select,input,textarea{background:Canvas;color:CanvasText}button{cursor:pointer;background:var(--surface);color:CanvasText}button:disabled,select:disabled{opacity:.6;cursor:default}button.primary{background:var(--accent);color:light-dark(white,#10272a);font-weight:650;border-color:transparent}
+p{margin:6px 0;overflow-wrap:anywhere}.state{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:13px}
+#status{min-height:20px;font-size:12px;color:var(--muted)}#status[data-error=true]{color:light-dark(#aa332c,#ff9b91)}
+.check{display:flex;align-items:flex-start;gap:8px;margin:8px 0}.check input{margin-top:4px}details{border-top:1px solid var(--line);margin-top:12px;padding-top:9px}summary{cursor:pointer;font-size:13px;font-weight:600}textarea{min-height:72px}#health{font-size:11px;color:var(--muted)}#pending-box{border:1px solid var(--line);border-radius:9px;padding:9px;margin:10px 0}[hidden]{display:none!important}
 </style></head>
 <body>
-<h1>Task Progress · Native Session 實驗版 v0.4.11</h1>
-<h2>進度面板診斷</h2>
-<p id="health" role="status">檢查中…</p>
-<button id="refresh-health">重新檢查</button>
-<button id="copy-health" disabled>複製診斷結果（不含金鑰）</button>
-<p id="status" role="status"></p>
-<h2>全域設定（只需設定一次）</h2>
-<label class="check"><input id="enabled" type="checkbox">自動配對所有未個別設定的對話</label>
-<label for="mode">預設回報模式（選擇後按「儲存全域設定」）</label>
-<select id="mode">
-<option value="eco">Eco · 僅本機計時、不需 MCP</option>
-<option value="balanced" selected>Balanced · 里程碑增量回報（建議）</option>
-<option value="detailed">Detailed · 已驗證子項增量回報</option>
+<header><img src="icons/icon-48.png" alt=""><div><h1>Task Progress</h1><small>Native Session · v0.4.12</small></div></header>
+<div class="state"><strong id="saved-state">讀取設定中…</strong><p class="muted" id="thread-status"></p></div>
+<label for="mode"><strong>全域回報模式</strong> <small>選擇即自動儲存</small></label>
+<select id="mode" disabled>
+<option value="off">停用</option>
+<option value="eco">Eco · 僅計時</option>
+<option value="balanced">Balanced · 主要里程碑（建議）</option>
+<option value="detailed">Detailed · 細部增量回報</option>
 </select>
-<label for="origin">進度服務根網址</label>
-<input id="origin" type="url" placeholder="http://127.0.0.1:8789">
-<label class="check"><input id="prepare" type="checkbox" checked>自動準備首次回報設定</label>
-<label class="check"><input id="attach" type="checkbox" checked>直接輸入需求，自動附加設定（建議；可見、保留原文、不代送；只需授權一次）</label>
-<label class="check"><input id="native" type="checkbox">Native Session（實驗版）：不修改對話文字，支援本機 Balanced 與 Detailed（Detailed 需 Relay v0.4.10 以上）</label>
-<button id="connect-local">連接本機 Native Session（首次啟用／恢復授權）</button>
-<p>先在 Windows 執行 Enable-NativeSession.cmd。安裝程式要求的是擴充套件 ID，不是金鑰。之後按上方按鈕安全連接，不用複製憑證。</p>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="pending-box" hidden><p id="pending-text"></p><button id="allow-connection" class="primary">允許瀏覽器連線</button><button id="cancel-connection">取消</button></div>
+<details id="advanced"><summary>進階設定</summary>
+<label for="transport">連線方式</label><select id="transport"><option value="native">Native Session · 不修改對話文字</option><option value="legacy">舊版回報（備援）</option></select>
+<button id="repair-native">修復本機 Native Session</button>
+<label for="origin">舊版 Relay 網址（修改後自動儲存）</label><input id="origin" type="url" placeholder="http://127.0.0.1:8789">
+<label class="check"><input id="prepare" type="checkbox">舊版：準備首次回報設定</label>
+<label class="check"><input id="attach" type="checkbox">舊版：自動附加可見設定</label>
+<label for="native-key">手動本機憑證（備援；不可貼到 ChatGPT）</label><input id="native-key" type="password" autocomplete="off" placeholder="留白即沿用已授權本機宿主">
+<p class="muted">首次安裝本機宿主：在 Windows 執行 Enable-NativeSession.cmd。僅需提供擴充套件 ID，非金鑰。</p>
 <button id="copy-extension-id">複製擴充套件 ID（非金鑰）</button>
-<details><summary>進階：舊版手動本機設定</summary>
-<label for="native-key">本機安裝憑證（備援；不可貼到 ChatGPT）</label>
-<input id="native-key" type="password" autocomplete="off" placeholder="64 位十六進位安裝憑證">
+<h2>目前對話</h2><button id="use-global">此對話改用全域設定</button><button id="unlink">停用此對話</button>
+<button id="save-thread">此對話使用舊版個別配對</button>
+<label for="instruction">舊版回報指令</label><textarea id="instruction" readonly></textarea><button id="copy">複製回報指令</button>
 </details>
-<button id="save-global">儲存全域設定</button>
-<p>設定保留於此瀏覽器設定檔。勾選 Native Session 後儲存，可透過已安裝的本機宿主恢復缺少的憑證。舊配對及個別停用設定優先，避免破壞原本的對話。</p>
-<hr>
-<h2>目前對話</h2>
-<p id="thread-status" role="status"></p>
-<button id="use-global">此對話改用全域設定</button>
-<button id="save-thread">以上設定僅套用此對話（個別設定）</button>
-<button id="unlink">停用此對話</button>
-<label for="instruction">回報指令（備援：手動複製）</label>
-<textarea id="instruction" readonly></textarea>
-<button id="copy">複製回報指令</button>
-<p>Native Session 模式不修改對話文字，仍需 ChatGPT 載入新版 MCP 並完成實驗握手。舊模式才使用可見的自動附加設定。若工具不可用或握手未成功，可能只有計時。Eco 僅顯示本機計時、保留既有 Native 授權；宿主 MCP 是否呼叫仍由 ChatGPT 決定。切換回 Balanced／Detailed 不需重輸金鑰。請勿分享配對金鑰。</p>
+<details id="diagnostics"><summary>連線診斷</summary><p id="health" role="status">檢查中…</p><button id="refresh-health">重新檢查</button><button id="copy-health" disabled>複製診斷結果（不含金鑰）</button></details>
 <script type="module" src="popup.mjs"></script></body></html>
