@@ -12,6 +12,10 @@ try {
     if ($changes) { throw 'Local changes exist. Preserve them in a commit or stash before updating; nothing was overwritten.' }
     & git pull --ff-only
     if ($LASTEXITCODE -ne 0) { throw 'Git update failed; later steps were not run.' }
+    $head = & git rev-parse HEAD
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot determine checkout commit.' }
+    $upstream = & git rev-parse '@{upstream}'
+    if ($LASTEXITCODE -ne 0 -or $head -cne $upstream) { throw 'Checkout does not exactly match its upstream; no services were restarted.' }
     & npm.cmd ci
     if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed.' }
     & npm.cmd run test:recovery

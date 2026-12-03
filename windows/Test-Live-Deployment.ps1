@@ -52,6 +52,9 @@ $script:currentTask.State='Disabled';$rejected=$false
 try { $null=Ensure-LiveScheduledAction $script:currentTask $new $register } catch { $rejected=$true }
 Assert-That $rejected 'Explicitly disabled task remains disabled'
 $script:currentTask=$null
+$rejected=$false
+try { $null=Ensure-LiveScheduledAction $null $new { throw 'Simulated registration denied' } } catch { $rejected=$true }
+Assert-That ($rejected -and $null -eq $script:currentTask) 'Failed first registration does not continue'
 Assert-That ((Ensure-LiveScheduledAction $null $new $register) -eq 'updated' -and $script:registers -eq 1) 'New setup registers and verifies exactly once'
 $expected=Get-LiveRootVersion $root
 Assert-That ($expected -match '^\d+\.\d+\.\d+(?:-experimental)?$') 'Expected version extracted from real checkout'

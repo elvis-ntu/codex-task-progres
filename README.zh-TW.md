@@ -52,26 +52,22 @@ cd task-progress
 
 ### 已安裝，如何更新？
 
-### 安全更新已安裝的 Windows Git 版本
-
-先在原本安裝的目錄執行 `git status --short`，妥善保留本機修改。在空閒時使用 `git pull --ff-only`，成功後執行 `.\Update-Live.ps1`；腳本檢查三個路徑、分支、工作樹、測試及實際 Relay 版本，任一失敗就停止。**例行更新不必重新註冊排程或輸入金鑰。** 完成後 Reload 同一個已安裝擴充套件（v0.4.8）、重新整理 ChatGPT。執行 `.\Check-Connection.ps1` 確認 `CheckoutMatchesConfiguration`、`ScheduleMatchesConfiguration`、`RelayVersionMatches` 都為 True。若是刻意搬移安裝目錄，才從新目錄執行 `.\Install-AutoStart.ps1`；遇到 0x80070005 時需同一 Windows 帳號的授權管理員權限，若管理政策禁止則聯絡管理員，不刪除排程或重設憑證。
-
-
-在原本安裝且沒有未處理本機修改的專案目錄執行。若先前使用 Native Session 實驗分支，現在可直接切換至 main，無需重新下載或重新配對。先用 `git status --short` 確認本機修改已妥善保留：
+**已安裝 Windows 管理式 Web Chat：** 請更新 Windows 實際啟動的專案目錄，不要另外下載一份。先確認本機修改已妥善保留，並在沒有工作進行時執行。第一次 pull 是取得更新腳本，之後可直接執行更新腳本。
 
 ```powershell
-# 安全更新，避免覆蓋本機修改
-git fetch origin
-git switch main
+$root = (Get-Content "$env:LOCALAPPDATA\CodexTaskProgressLive\settings.json" -Raw | ConvertFrom-Json).Root
+Set-Location -LiteralPath $root
+git status --short
+# 確認本機修改已妥善保留後再繼續
 git pull --ff-only
-
-# 有使用 ChatGPT 網頁版時，重新建置擴充套件
-npm run build:web-extension
+if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 ```
 
-重新啟動 Codex 與 Windows 浮動面板。在 Chrome／Edge 的擴充套件管理頁，重新載入**原本那個**擴充套件，再重新整理 ChatGPT。若要更新放大後的 Windows 常駐圖示與啟動器，請在沒有進行中工作時執行 `.\Install-AutoStart.cmd` 更新 Windows 登入排程；既有憑證會沿用。後續若只有 Relay 更新，可由系統匣重啟服務。沿用原本專案目錄及擴充套件，可保留既有註冊與一般配對設定。若相依套件有變動，先執行 `npm ci`；更新前確認本機修改已妥善保留。
+更新腳本會檢查排程路徑、分支、工作樹、Git 更新、相依套件、恢復與診斷測試、擴充套件建置，以及實際執行的 Relay 版本。任何失敗即停止，不會自行 stash 本機修改或重新註冊排程。**例行更新不用重新輸入金鑰或移除擴充套件。** 完成後 Reload 同一個原本安裝的擴充套件（v0.4.8），重新整理 ChatGPT，執行 .\Check-Connection.ps1。CheckoutMatchesConfiguration、ScheduleMatchesConfiguration、RelayVersionMatches 應為 True。Relay 維持 v0.4.9-experimental，兩個元件版本獨立。
 
-ZIP 版本可重新下載main 分支的原始碼，更新原本的安裝資料夾，並保留本機設定與回報紀錄。不必為了更新先移除已安裝的擴充套件。
+只有刻意搬移安裝目錄時，才在新目錄、無工作進行時執行 .\Install-AutoStart.ps1；原本有效的憑證與恢復檔會沿用。若 Windows 排程回報 0x80070005，需同一帳號的授權管理員權限；若管理政策不允許，請聯絡管理員，不刪除排程或繞過權限。
+
+**僅使用 Codex CLI／本機 Windows 面板：** 在原本的乾淨 Git checkout 執行 `git pull --ff-only`，成功後重新啟動 Codex 與本機面板。若需要更新相依套件，使用 `npm ci`；不需要 Tunnel 或 Web Chat 安裝器。ZIP 版本在原安裝目錄更新檔案，保留本機設定與配對。
 
 [本機 Codex 完整手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md) · [ChatGPT 網頁完整手冊](docs/web-persistent-progress.md)
 
@@ -167,7 +163,6 @@ Windows 常駐圖示與瀏覽器使用同系列藍色時鐘進度條；v0.4.7 �
 
 **免責聲明：** Task Progress 是獨立社群專案，並非 OpenAI 官方產品。使用者須自行管理 ChatGPT／Codex 訂閱、帳號權限、API／Tunnel 使用權及組織政策。自訂 MCP 寫入權限與介面支援依帳號而異。本專案不保證實際帳單或訂閱額度下降、精確剩餘時間、所有宿主相容或服務不中斷。預覽版及自行部署服務請依自身需求與風險使用。
 
-**2026-12-03｜Windows 安裝與連線恢復：** Relay 維持已測試的 v0.4.9-experimental；擴充套件 v0.4.8 新增 Relay 版本及恢復診斷。實機原本執行另一份舊專案（v0.4.2），搬移時 Windows 排程回報 HRESULT 0x80070005，舊安裝器卻仍印出成功訊息。使用同一帳號以管理員權限修正既有排程後，確認路徑正確。重開機前健康端點為 v0.4.9，實際握手後 recovery 由 empty 變 ready；使用者回報已重開機後，同一對話連續四次 MCP 回報（sequence 0–3）均為 OK，沒有呼叫 connect。這是同一對話回報與配對恢復的實機證據，不等同於畫面或每個新對話皆已驗收。詳見 [Windows 安裝與恢復驗證](docs/windows-deployment-verification.md)。
 
 ## 其他
 
@@ -181,10 +176,9 @@ Windows 常駐圖示與瀏覽器使用同系列藍色時鐘進度條；v0.4.7 �
 
 靈感來自 [Claude Code Task Progress](https://github.com/elvis-ntu/claude-code-task-progress)。
 
-**Relay v0.4.8-experimental（2026-12-03）：** 修正服務重啟遺失 Native Session 配對的可重現缺陷。既有 Windows 管理式安裝沿用原本安裝金鑰，在 `%LOCALAPPDATA%\CodexTaskProgressLive\native-bindings.v1` 加密並驗證配對摘要。更新原本的專案目錄後，在沒有工作進行時從系統匣重啟管理服務。第一次成功的 Native Session 握手會建立恢復檔；之後可恢復尚未逾期且相符的配對。新的 Session 或宿主變更 Session ID 時須經新的授權握手，不覆蓋有效活動配對或不同帳號。工作項、提示詞、原始識別資訊及一次性票券皆不寫入磁碟。瀏覽器擴充套件仍為 v0.4.7。聚焦 Node 與本機 HTTP 測試已通過；Windows／Edge 實際重開機驗收仍待完成。
+**Relay v0.4.8-experimental（2026-12-03）：** 修正服務重啟遺失 Native Session 配對的可重現缺陷。既有 Windows 管理式安裝沿用原本安裝金鑰，在 `%LOCALAPPDATA%\CodexTaskProgressLive\native-bindings.v1` 加密並驗證配對摘要。更新原本的專案目錄後，在沒有工作進行時從系統匣重啟管理服務。第一次成功的 Native Session 握手會建立恢復檔；之後可恢復尚未逾期且相符的配對。新的 Session 或宿主變更 Session ID 時須經新的授權握手，不覆蓋有效活動配對或不同帳號。工作項、提示詞、原始識別資訊及一次性票券皆不寫入磁碟。該 Relay 歷史版本當時的擴充套件為 v0.4.7。聚焦 Node 與本機 HTTP 測試已通過；Windows／Edge 實際重開機驗收仍待完成。
 
 
-**Relay v0.4.9-experimental（2026-12-03）：** 沙盒實測後補強斷線恢復。工作中途重啟導致基準快照遺失時，回報端會收到 RECOVERY_REQUIRED，必須用同一 turn ID、sequence 0 重送完整且已驗證的工作清單。沒有收到握手確認時，90 秒後的下一次回報可再次要求連線；未建立連線且沒有進行中的握手時，結束回報也會要求連線。任務內容仍不寫入磁碟。更新原本的專案並在空閒時重啟管理服務；必要時更新 MCP 工具定義。瀏覽器擴充套件維持 v0.4.7。實際測試及限制見 [沙盒驗證紀錄](docs/sandbox-recovery-verification.md)。
+**Relay v0.4.9-experimental（2026-12-03）：** 沙盒實測後補強斷線恢復。工作中途重啟導致基準快照遺失時，回報端會收到 RECOVERY_REQUIRED，必須用同一 turn ID、sequence 0 重送完整且已驗證的工作清單。沒有收到握手確認時，90 秒後的下一次回報可再次要求連線；未建立連線且沒有進行中的握手時，結束回報也會要求連線。任務內容仍不寫入磁碟。更新原本的專案並在空閒時重啟管理服務；必要時更新 MCP 工具定義。該 Relay 歷史版本當時的擴充套件為 v0.4.7。實際測試及限制見 [沙盒驗證紀錄](docs/sandbox-recovery-verification.md)。
 
-
-**2026-12-03｜Windows 安裝與連線恢復：** Relay 維持已測試的 v0.4.9-experimental；擴充套件 v0.4.8 新增 Relay 版本及恢復診斷。實機原本執行另一份舊專案（v0.4.2），搬移時 Windows 排程回報 HRESULT 0x80070005，舊安裝器卻仍印出成功訊息。使用同一帳號以管理員權限修正既有排程後，確認路徑正確。重開機前健康端點為 v0.4.9，實際握手後 recovery 由 empty 變 ready；使用者回報已重開機後，同一對話連續四次 MCP 回報（sequence 0–3）均為 OK，沒有呼叫 connect。這是同一對話回報與配對恢復的實機證據，不等同於畫面或每個新對話皆已驗收。詳見 [Windows 安裝與恢復驗證](docs/windows-deployment-verification.md)。
+**驗收證據：** 12 月 2 日實際 Edge 新對話曾顯示 3/3 與 100%。12 月 3 日 v0.4.9 在重開機前成功保存已驗證配對；使用者回報重開機後，同一對話四次 MCP 回報均為 OK，沒有重新呼叫 connect。這支持該環境的自動配對及回報恢復，但本輪重開機後畫面呈現與全新對話仍未取得驗收證據。Native Session 仍是預覽功能；Windows 桌面面板不是官方原生側欄。 [完整 Windows 安裝與恢復驗證](docs/windows-deployment-verification.md).
