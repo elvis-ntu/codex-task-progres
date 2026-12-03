@@ -2,7 +2,7 @@
 
 **不必再問 AI「做到哪裡了？」讓進度一直在你眼前。**
 
-**最新版本：Web Chat v0.4.7 + Relay v0.4.9-experimental｜main 統一安裝來源** · [舊版 v0.3.7（歷史版本）](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat Q&A](docs/web-chat-faq.zh-TW.md)
+**最新版本：Web Chat v0.4.8 + Relay v0.4.9-experimental｜main 統一安裝來源** · [舊版 v0.3.7（歷史版本）](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat Q&A](docs/web-chat-faq.zh-TW.md)
 
 
 [English](README.md) · [安裝與更新](#安裝與更新) · [各平台功能](#各平台安裝設定與功能) · [Token 用量](#token-用量預估) · [隱私安全](#隱私安全與免責聲明)
@@ -39,7 +39,7 @@
 
 | 版本 | 包含功能 | 下載 |
 | --- | --- | --- |
-| **統一原始碼（所有平台）** | CLI v0.4.0、Windows 浮動面板及登入自啟管理、Chrome／Edge Native Session v0.4.7 預覽版 | [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [main 分支](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
+| **統一原始碼（所有平台）** | CLI v0.4.0、Windows 浮動面板及登入自啟管理、Chrome／Edge Native Session v0.4.8 預覽版 | [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [main 分支](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
 
 準備 [Node.js](https://nodejs.org/) 20.12 以上；若使用 Git，再安裝 [Git](https://git-scm.com/)。將專案保留在固定目錄，新電腦若要使用三平台版本：
 
@@ -52,21 +52,22 @@ cd task-progress
 
 ### 已安裝，如何更新？
 
-在原本安裝且沒有未處理本機修改的專案目錄執行。若先前使用 Native Session 實驗分支，現在可直接切換至 main，無需重新下載或重新配對。先用 `git status --short` 確認本機修改已妥善保留：
+**已安裝 Windows 管理式 Web Chat：** 請更新 Windows 實際啟動的專案目錄，不要另外下載一份。先確認本機修改已妥善保留，並在沒有工作進行時執行。第一次 pull 是取得更新腳本，之後可直接執行更新腳本。
 
 ```powershell
-# 安全更新，避免覆蓋本機修改
-git fetch origin
-git switch main
+$root = (Get-Content "$env:LOCALAPPDATA\CodexTaskProgressLive\settings.json" -Raw | ConvertFrom-Json).Root
+Set-Location -LiteralPath $root
+git status --short
+# 確認本機修改已妥善保留後再繼續
 git pull --ff-only
-
-# 有使用 ChatGPT 網頁版時，重新建置擴充套件
-npm run build:web-extension
+if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 ```
 
-重新啟動 Codex 與 Windows 浮動面板。在 Chrome／Edge 的擴充套件管理頁，重新載入**原本那個**擴充套件，再重新整理 ChatGPT。若要更新放大後的 Windows 常駐圖示與啟動器，請在沒有進行中工作時執行 `.\Install-AutoStart.cmd` 更新 Windows 登入排程；既有憑證會沿用。後續若只有 Relay 更新，可由系統匣重啟服務。沿用原本專案目錄及擴充套件，可保留既有註冊與一般配對設定。若相依套件有變動，先執行 `npm ci`；更新前確認本機修改已妥善保留。
+更新腳本會檢查排程路徑、分支、工作樹、Git 更新、相依套件、恢復與診斷測試、擴充套件建置，以及實際執行的 Relay 版本。任何失敗即停止，不會自行 stash 本機修改或重新註冊排程。**例行更新不用重新輸入金鑰或移除擴充套件。** 完成後 Reload 同一個原本安裝的擴充套件（v0.4.8），重新整理 ChatGPT，執行 .\Check-Connection.ps1。CheckoutMatchesConfiguration、ScheduleMatchesConfiguration、RelayVersionMatches 應為 True。Relay 維持 v0.4.9-experimental，兩個元件版本獨立。
 
-ZIP 版本可重新下載main 分支的原始碼，更新原本的安裝資料夾，並保留本機設定與回報紀錄。不必為了更新先移除已安裝的擴充套件。
+只有刻意搬移安裝目錄時，才在新目錄、無工作進行時執行 .\Install-AutoStart.ps1；原本有效的憑證與恢復檔會沿用。若 Windows 排程回報 0x80070005，需同一帳號的授權管理員權限；若管理政策不允許，請聯絡管理員，不刪除排程或繞過權限。
+
+**僅使用 Codex CLI／本機 Windows 面板：** 在原本的乾淨 Git checkout 執行 `git pull --ff-only`，成功後重新啟動 Codex 與本機面板。若需要更新相依套件，使用 `npm ci`；不需要 Tunnel 或 Web Chat 安裝器。ZIP 版本在原安裝目錄更新檔案，保留本機設定與配對。
 
 [本機 Codex 完整手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md) · [ChatGPT 網頁完整手冊](docs/web-persistent-progress.md)
 
@@ -122,7 +123,7 @@ codex features enable tui_extensions_statusline
 
 **顯示位置：** ChatGPT 訊息輸入框正上方。Edge／Chrome 不需要獨立的右側面板；Windows 系統匣圖示負責背景服務管理，不是任務進度面板。
 
-**Native Session（預覽版 v0.4.7）**：一次設定，普通新對話不需貼上配對指令或金鑰。2026-12-02 已在實際 Edge 新視窗、新對話成功連線，看到 3/3 工作項、個別計時及 100% 結束狀態（11 秒）。此截圖早於後續 Windows 重開機測試。ChatGPT 仍決定 MCP 是否可用及每輪是否呼叫；多輪及並行對話隔離仍待實機驗收。
+**Native Session（預覽版 v0.4.8）**：一次設定，普通新對話不需貼上配對指令或金鑰。2026-12-02 已在實際 Edge 新視窗、新對話成功連線，看到 3/3 工作項、個別計時及 100% 結束狀態（11 秒）。此截圖早於後續 Windows 重開機測試。ChatGPT 仍決定 MCP 是否可用及每輪是否呼叫；多輪及並行對話隔離仍待實機驗收。
 
 **安裝與使用：** 先建置並載入擴充套件，使用自己的 Secure MCP Tunnel 安裝 Relay，執行 Enable-NativeSession.cmd，再從 popup 連接本機 Native Session。確認 ChatGPT MCP 提供兩個新版工具。首次設定後直接提出工作需求，若宿主未載入 MCP，必要時用 @ 選取。Eco 可只計時；Native Session 目前支援本機 Balanced。
 
@@ -162,7 +163,6 @@ Windows 常駐圖示與瀏覽器使用同系列藍色時鐘進度條；v0.4.7 �
 
 **免責聲明：** Task Progress 是獨立社群專案，並非 OpenAI 官方產品。使用者須自行管理 ChatGPT／Codex 訂閱、帳號權限、API／Tunnel 使用權及組織政策。自訂 MCP 寫入權限與介面支援依帳號而異。本專案不保證實際帳單或訂閱額度下降、精確剩餘時間、所有宿主相容或服務不中斷。預覽版及自行部署服務請依自身需求與風險使用。
 
-2026-12-02 Native Session 已有一次新視窗、新對話的端對端成功驗收。後續 Windows 重開機測試的 MCP 回報成功，但網頁進度面板尚未確認，且系統匣與診斷視窗的 Tunnel 狀態不一致。重開機、Watchdog、多輪及並行對話等仍待驗收，詳見 [Q&A](docs/web-chat-faq.zh-TW.md)；桌面版不是官方原生側欄。未宣稱已上架商店或可一鍵完成所有雲端設定。
 
 ## 其他
 
@@ -176,7 +176,9 @@ Windows 常駐圖示與瀏覽器使用同系列藍色時鐘進度條；v0.4.7 �
 
 靈感來自 [Claude Code Task Progress](https://github.com/elvis-ntu/claude-code-task-progress)。
 
-**Relay v0.4.8-experimental（2026-12-03）：** 修正服務重啟遺失 Native Session 配對的可重現缺陷。既有 Windows 管理式安裝沿用原本安裝金鑰，在 `%LOCALAPPDATA%\CodexTaskProgressLive\native-bindings.v1` 加密並驗證配對摘要。更新原本的專案目錄後，在沒有工作進行時從系統匣重啟管理服務。第一次成功的 Native Session 握手會建立恢復檔；之後可恢復尚未逾期且相符的配對。新的 Session 或宿主變更 Session ID 時須經新的授權握手，不覆蓋有效活動配對或不同帳號。工作項、提示詞、原始識別資訊及一次性票券皆不寫入磁碟。瀏覽器擴充套件仍為 v0.4.7。聚焦 Node 與本機 HTTP 測試已通過；Windows／Edge 實際重開機驗收仍待完成。
+**Relay v0.4.8-experimental（2026-12-03）：** 修正服務重啟遺失 Native Session 配對的可重現缺陷。既有 Windows 管理式安裝沿用原本安裝金鑰，在 `%LOCALAPPDATA%\CodexTaskProgressLive\native-bindings.v1` 加密並驗證配對摘要。更新原本的專案目錄後，在沒有工作進行時從系統匣重啟管理服務。第一次成功的 Native Session 握手會建立恢復檔；之後可恢復尚未逾期且相符的配對。新的 Session 或宿主變更 Session ID 時須經新的授權握手，不覆蓋有效活動配對或不同帳號。工作項、提示詞、原始識別資訊及一次性票券皆不寫入磁碟。該 Relay 歷史版本當時的擴充套件為 v0.4.7。聚焦 Node 與本機 HTTP 測試已通過；Windows／Edge 實際重開機驗收仍待完成。
 
 
-**Relay v0.4.9-experimental（2026-12-03）：** 沙盒實測後補強斷線恢復。工作中途重啟導致基準快照遺失時，回報端會收到 RECOVERY_REQUIRED，必須用同一 turn ID、sequence 0 重送完整且已驗證的工作清單。沒有收到握手確認時，90 秒後的下一次回報可再次要求連線；未建立連線且沒有進行中的握手時，結束回報也會要求連線。任務內容仍不寫入磁碟。更新原本的專案並在空閒時重啟管理服務；必要時更新 MCP 工具定義。瀏覽器擴充套件維持 v0.4.7。實際測試及限制見 [沙盒驗證紀錄](docs/sandbox-recovery-verification.md)。
+**Relay v0.4.9-experimental（2026-12-03）：** 沙盒實測後補強斷線恢復。工作中途重啟導致基準快照遺失時，回報端會收到 RECOVERY_REQUIRED，必須用同一 turn ID、sequence 0 重送完整且已驗證的工作清單。沒有收到握手確認時，90 秒後的下一次回報可再次要求連線；未建立連線且沒有進行中的握手時，結束回報也會要求連線。任務內容仍不寫入磁碟。更新原本的專案並在空閒時重啟管理服務；必要時更新 MCP 工具定義。該 Relay 歷史版本當時的擴充套件為 v0.4.7。實際測試及限制見 [沙盒驗證紀錄](docs/sandbox-recovery-verification.md)。
+
+**驗收證據：** 12 月 2 日實際 Edge 新對話曾顯示 3/3 與 100%。12 月 3 日 v0.4.9 在重開機前成功保存已驗證配對；使用者回報重開機後，同一對話四次 MCP 回報均為 OK，沒有重新呼叫 connect。這支持該環境的自動配對及回報恢復，但本輪重開機後畫面呈現與全新對話仍未取得驗收證據。Native Session 仍是預覽功能；Windows 桌面面板不是官方原生側欄。 [完整 Windows 安裝與恢復驗證](docs/windows-deployment-verification.md).

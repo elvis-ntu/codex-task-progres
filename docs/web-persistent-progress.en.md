@@ -2,7 +2,7 @@
 
 [Product overview](../README.md) · [繁體中文](web-persistent-progress.md) · [FAQ](web-chat-faq.en.md)
 
-**Unified main branch; Native Session preview feature:** extension v0.4.7, relay v0.4.9-experimental. Windows / Chrome and Edge. New conversations need no pasted pairing text when the app is available and invoked. For Eco, Detailed and legacy visible setup, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
+**Unified main branch; Native Session preview feature:** extension v0.4.8, relay v0.4.9-experimental. Windows / Chrome and Edge. New conversations need no pasted pairing text when the app is available and invoked. For Eco, Detailed and legacy visible setup, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
 
 ## 1. Requirements and installation
 
@@ -50,20 +50,24 @@ Start an ordinary new conversation and make a multi-step request. Select Task Pr
 
 ## 5. Update and maintain
 
+**Windows managed Web Chat installation:** use the checkout that Windows actually starts, not a second copy. Run the following while idle. First inspect local changes and preserve them if necessary. The initial pull obtains the updater; after that, run the updater directly.
+
 ```powershell
+$root = (Get-Content "$env:LOCALAPPDATA\CodexTaskProgressLive\settings.json" -Raw | ConvertFrom-Json).Root
+Set-Location -LiteralPath $root
 git status --short
-git fetch origin
-git switch main
+# Proceed only after local edits have been preserved.
 git pull --ff-only
-npm run build:web-extension
+if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 ```
 
-Confirm the branch is `main`, reload the same installed extension and refresh ChatGPT. Do not remove it or change its loaded directory. v0.4.7 consolidates the Native Session preview into main, enlarges icons and updates documentation; relay is now v0.4.9-experimental.
+The updater checks the registered startup path, branch, clean worktree, Git update, dependencies, recovery tests, diagnostic tests, extension build and the running Relay version. It stops on failures without automatically stashing local work or re-registering the task. **Do not re-enter keys or remove the existing extension for a routine update.** Reload the same installed unpacked extension (v0.4.8), refresh ChatGPT and run .\Check-Connection.ps1. CheckoutMatchesConfiguration, ScheduleMatchesConfiguration and RelayVersionMatches should be True. The Relay remains v0.4.9-experimental; extension and Relay versions are independent.
 
-To refresh the Windows tray and launcher icons, run `.\Install-AutoStart.cmd` with no active work, then `.\Check-Connection.ps1`. Existing valid configuration, Native Session and credentials are retained. Restarting the relay clears snapshots; v0.4.8 restores verified, unexpired bindings when the host identity matches. A new session requires a fresh authorized handshake. Existing Native Session users do not need to repeat Enable-NativeSession or enter keys; first-time users upgrading from legacy mode still need sections 3 and 4.
+For an intentional move to a different checkout, run .\Install-AutoStart.ps1 from the new root while idle. Existing valid credentials and recovery state are reused. If Task Scheduler denies access (0x80070005), use authorized elevation under the same Windows account; if policy forbids this, contact the administrator. Do not delete the task or bypass permissions.
 
 | Windows service action | Command |
 | --- | --- |
+| Routine Git update | `.\Update-Live.ps1` |
 | Start | `.\Start-Live.ps1` |
 | Stop | `.\Stop-Live.ps1` |
 | Diagnose | `.\Check-Connection.ps1` |
@@ -76,7 +80,9 @@ On December 2, 2026 a real fresh window/conversation paired automatically and di
 
 [Technical design and limits](native-session-pairing.md) · [Legacy guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md) · [Issues](https://github.com/elvis-ntu/codex-task-progres/issues)
 
-**Relay v0.4.8-experimental (December 3, 2026):** fixes a reproducible loss of Native Session reader bindings on relay restart. Existing managed Windows installations automatically save authenticated encrypted binding digests under `%LOCALAPPDATA%\CodexTaskProgressLive\native-bindings.v1` using the existing installation key. Update the same checkout and restart managed services while idle. The first successful native handshake after this update creates the recovery file; subsequent restarts can restore an unexpired matching session. New or rotated sessions require a fresh authorized claim, and active bindings or different owners cannot be replaced. No task rows, prompts, raw identifiers or claim tickets are saved. The browser extension remains v0.4.7. Focused Node/loopback tests passed; full Windows/Edge reboot acceptance remains pending.
+**Relay v0.4.8-experimental (December 3, 2026):** fixes a reproducible loss of Native Session reader bindings on relay restart. Existing managed Windows installations automatically save authenticated encrypted binding digests under `%LOCALAPPDATA%\CodexTaskProgressLive\native-bindings.v1` using the existing installation key. Update the same checkout and restart managed services while idle. The first successful native handshake after this update creates the recovery file; subsequent restarts can restore an unexpired matching session. New or rotated sessions require a fresh authorized claim, and active bindings or different owners cannot be replaced. No task rows, prompts, raw identifiers or claim tickets are saved. At this historical Relay release, the browser extension was v0.4.7. Focused Node/loopback tests passed; full Windows/Edge reboot acceptance remains pending.
 
 
-**Relay v0.4.9-experimental (2026-12-03):** additional sandbox-tested recovery fixes. A missing in-memory baseline after a mid-turn relay crash now returns actionable RECOVERY_REQUIRED instructions; the reporter must resend the full verified plan with the same turn ID and sequence zero. Unacknowledged offers permit a new link request on a later report after 90 seconds; a terminal report also requests linking if no offer is active. No task content is saved to disk. Update the existing checkout and restart managed services when idle; refresh the MCP tool definition if needed. Browser extension stays v0.4.7. See [sandbox verification](docs/sandbox-recovery-verification.md) for actual test commands and limitations.
+**Relay v0.4.9-experimental (2026-12-03):** additional sandbox-tested recovery fixes. A missing in-memory baseline after a mid-turn relay crash now returns actionable RECOVERY_REQUIRED instructions; the reporter must resend the full verified plan with the same turn ID and sequence zero. Unacknowledged offers permit a new link request on a later report after 90 seconds; a terminal report also requests linking if no offer is active. No task content is saved to disk. Update the existing checkout and restart managed services when idle; refresh the MCP tool definition if needed. At this historical Relay release, the browser extension was v0.4.7. See [sandbox verification](sandbox-recovery-verification.md) for actual test commands and limitations.
+
+**Acceptance:** On December 2 a real new Edge conversation showed 3/3 and 100%. On December 3, v0.4.9 saved a verified binding before reboot; after the reported Windows reboot, all four same-conversation MCP reports returned OK without another connect call. This supports automatic link/report recovery in that environment. The post-reboot panel rendering and a fresh conversation after reboot remain unverified. Native Session remains a preview; the Windows desktop panel is not an official native sidebar. [Windows deployment and recovery evidence](windows-deployment-verification.md).

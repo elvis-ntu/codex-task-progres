@@ -1,5 +1,4 @@
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'windows\Live-Core.ps1')
-$task = Get-ScheduledTask -TaskName $script:LiveTask -ErrorAction SilentlyContinue
-if ($task -and $task.State -eq 'Running') { Stop-ScheduledTask -TaskName $script:LiveTask }
-Write-Host 'Stop requested. Only managed child processes are stopped.'
+Stop-LiveManagedTask -TaskName $script:LiveTask
+Write-Host 'Managed services stopped; loopback ports 8789/8790 are free.'
