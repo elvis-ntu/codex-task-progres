@@ -154,3 +154,41 @@ Run `Invoke-RestMethod http://127.0.0.1:8789/health -TimeoutSec 3 | Format-List`
 **Installed Chromium acceptance:** extension v0.4.10 packages its service-worker module graph under a content-addressed filename; Relay remains v0.4.10-experimental. Both the original v0.4.9 and v0.4.10 candidate passed the real installed-browser scenario when Chrome's extension manager explicitly reloaded the package before reloading the chat page. This is prevention of stale worker code, not proof that stale code was the sole cause of the earlier user's failure. The new browser acceptance suite uses actual popup actions, real Native Messaging (Linux fixture host), production MCP HTTP relay and widget, and a synthetic ChatGPT page. See [browser acceptance evidence](installed-browser-verification.md).
 
 **Settings recovery (introduced in v0.4.11):** An enabled Native Session with a missing/rejected credential can recover through the previously authorized local host when the original reader identity and permissions remain intact; automatic recovery does not overwrite saved settings. For a previously disabled local profile, select Balanced or Detailed; an enabled legacy profile can explicitly select Native under Advanced settings. Per-chat overrides and opt-outs are respected. The panel identifies pairing failures. Relay remains v0.4.10-experimental. [Verification evidence](native-settings-recovery-verification.md).
+
+### Q: Why does Edge use chrome-extension:// for Native Messaging?
+
+Edge is Chromium-based and uses `chrome-extension://<ID>/` for the extension origin, not `edge-extension://`. Google Chrome is not required. Edge's current-user registration is `HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\com.taskprogress.live`.
+
+### Q: How do I consolidate duplicate checkouts?
+
+Use Details in `edge://extensions/` to verify the active extension's actual path and ID; use `Check-Connection.ps1` to verify the Windows checkout. Identical version numbers do not prove identical installation paths. Follow the [installation guide](web-persistent-progress.en.md) to disable the old extension, load the new directory, register the active ID and verify a new conversation. Check CLI/desktop references and preserve uncommitted work before removing the old copy. Keep `%LOCALAPPDATA%\CodexTaskProgressLive` for the native host and authorization data.
+
+### Q: Why is the mode still Off after allowing browser access?
+
+In v0.4.12 a mode click is saved automatically; there is no extra Save action. Permission approval only permits access. The native host must return a credential, Relay validation must succeed, and storage must commit. `globalSaved: false` or `globalEnabled: false` means activation did not complete. `native: false` and `hasNativeCredential: false` do not establish a Native Session. If the local host is unavailable, check the active extension ID and Windows registration first.
+
+### Q: How do I verify the registered Native Host ID?
+
+Copy the complete public ID from Edge's extension manager, not a secret. [Illustrated guide](web-persistent-progress.en.md#3-enable-native-session-once). From the registered Relay checkout:
+
+```powershell
+$id = Read-Host 'Paste the active Edge extension ID'
+.\Check-Connection.ps1 -ExtensionId $id
+```
+
+Expect `RequestedExtensionIdMatches` and `EdgeCurrentUserRegistrationMatches` to be True. These check the current-user Edge registry, manifest and host-file presence only; they do not establish successful host launch or cover all machine policies and registry precedence. If the ID differs, run `Enable-NativeSession.cmd` from the registered checkout with the active ID; authorized elevation under the same Windows account may be required. Never paste a key.
+
+### Q: Why do diagnostics say unsupported-route or no-message-receiver?
+
+The extension's own settings page or browser manager is not a ChatGPT conversation. Return to a real, existing `chatgpt.com` conversation, refresh, and open the toolbar popup. If the content script remains unreachable on the correct tab, check Reload, site access permissions and the active extension path.
+
+### Q: How do I restart only the Windows background services?
+
+**Restart managed services only:** From the registered checkout while idle, run `.\Restart-Live.ps1`. It validates the installation, waits for managed services to stop, then verifies the expected Relay on startup. No source update, task re-registration or credential changes. Refresh the ChatGPT tab in Edge afterward.
+
+```powershell
+.\Restart-Live.ps1
+.\Check-Connection.ps1
+```
+
+`nativeSession: True` and `nativeRecovery: ready` show local Relay activation and recovery-file state, not browser pairing. Ask for a real progress test and verify the task rows and percentage above the composer. MCP `OK` alone is not a rendered-panel acceptance.

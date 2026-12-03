@@ -67,6 +67,8 @@ if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 
 只有刻意搬移安裝目錄時，才在新目錄、無工作進行時執行 .\Install-AutoStart.ps1；原本有效的憑證與恢復檔會沿用。若 Windows 排程回報 0x80070005，需同一帳號的授權管理員權限；若管理政策不允許，請聯絡管理員，不刪除排程或繞過權限。
 
+**只重啟常駐服務：** 在正式安裝目錄且沒有工作進行時執行 `.\Restart-Live.ps1`。它先核對目前安裝路徑，再等待受管理的服務停止並確認正確 Relay 版本重新啟動。不更新程式、不重新註冊排程、不改金鑰。重啟後重新整理 Edge 的 ChatGPT 對話頁。
+
 **僅使用 Codex CLI／本機 Windows 面板：** 在原本的乾淨 Git checkout 執行 `git pull --ff-only`，成功後重新啟動 Codex 與本機面板。若需要更新相依套件，使用 `npm ci`；不需要 Tunnel 或 Web Chat 安裝器。ZIP 版本在原安裝目錄更新檔案，保留本機設定與配對。
 
 [本機 Codex 完整手冊](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md) · [ChatGPT 網頁完整手冊](docs/web-persistent-progress.md)

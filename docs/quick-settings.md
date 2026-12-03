@@ -30,3 +30,13 @@ Missing browser permissions are the only normal reason to visit the official ext
 - The installed-browser fixture uses real Chromium, the built extension, production local Relay/MCP and an isolated Linux Native Messaging host with synthetic ChatGPT. Most functional scenarios pregrant permission; a separate unmodified-manifest scenario checks pending and cancel behavior. The original headless runtime.openOptionsPage harness failed to observe a tab; the new explicit extension-owned tabs.create helper is tested from an actual trusted extension page. The official options entry remains available as a fallback. Headless tests cannot establish actual Windows/Edge/ChatGPT or the native interactive permission dialog acceptance.
 
 Relay remains v0.4.10-experimental. Update the same loaded extension directory and Reload; do not remove the installation. The original extension ID and verified browser seed are retained.
+
+## 實機排除與維護 / Real-machine troubleshooting
+
+**只重啟常駐服務：** 在正式安裝目錄且沒有工作進行時執行 `.\Restart-Live.ps1`。它先核對目前安裝路徑，再等待受管理的服務停止並確認正確 Relay 版本重新啟動。不更新程式、不重新註冊排程、不改金鑰。重啟後重新整理 Edge 的 ChatGPT 對話頁。
+
+若首次授權後仍顯示停用，請先核對真正載入的 Edge ID、Native Host 註冊與本機 Relay。請從 ChatGPT 對話頁取得診斷，而不是擴充套件設定分頁。詳見 [中文 Q&A](web-chat-faq.zh-TW.md)。
+
+**Restart managed services only:** From the registered checkout while idle, run `.\Restart-Live.ps1`. It validates the installation, waits for managed services to stop, then verifies the expected Relay on startup. No source update, task re-registration or credential changes. Refresh the ChatGPT tab in Edge afterward.
+
+If the selected mode remains Off after permission approval, verify the active extension ID, native host registration and Relay. Diagnose from a real ChatGPT conversation rather than the extension settings tab. [English FAQ](web-chat-faq.en.md).

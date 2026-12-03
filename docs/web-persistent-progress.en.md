@@ -82,9 +82,12 @@ For an intentional move to a different checkout, run .\Install-AutoStart.ps1 fro
 | Routine Git update | `.\Update-Live.ps1` |
 | Start | `.\Start-Live.ps1` |
 | Stop | `.\Stop-Live.ps1` |
+| Restart | `.\Restart-Live.ps1` |
 | Diagnose | `.\Check-Connection.ps1` |
 | Update launcher and icons | `.\Install-AutoStart.cmd` |
 | Remove login startup | `.\Uninstall-AutoStart.ps1` |
+
+**Restart managed services only:** From the registered checkout while idle, run `.\Restart-Live.ps1`. It validates the installation, waits for managed services to stop, then verifies the expected Relay on startup. No source update, task re-registration or credential changes. Refresh the ChatGPT tab in Edge afterward.
 
 ## 6. Acceptance and troubleshooting
 

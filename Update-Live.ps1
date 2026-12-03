@@ -24,7 +24,6 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Relay diagnostic tests failed; services were not restarted.' }
     & npm.cmd run build:web-extension
     if ($LASTEXITCODE -ne 0) { throw 'Extension build failed; services were not restarted.' }
-    & (Join-Path $PSScriptRoot 'Stop-Live.ps1')
-    & (Join-Path $PSScriptRoot 'Start-Live.ps1')
+    & (Join-Path $PSScriptRoot 'Restart-Live.ps1')
     Write-Host 'Update verified locally. Reload the SAME installed browser extension and refresh ChatGPT.'
 } finally { Pop-Location }

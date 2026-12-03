@@ -107,3 +107,46 @@ function Stop-LiveManagedTask([string]$TaskName = 'CodexTaskProgressLive', [int]
     } while ([DateTime]::UtcNow -lt $deadline)
     throw 'Managed services did not stop, or another process still owns port 8789/8790. No unrelated process was terminated. Run Check-Connection.ps1.'
 }
+
+
+# Inspect only our own registration files. No DPAPI key, tunnel credential,
+# reader identity or task data is opened. This is a configuration check,
+# not a proof that Edge can launch the host or that ChatGPT is paired.
+function Get-LiveNativeRegistrationInfo([string]$Home, [string]$RegisteredManifest, [string]$ExtensionId) {
+    $expectedManifest = Join-Path $Home 'native-host.json'
+    $expectedExe = Join-Path $Home 'TaskProgressNative.exe'
+    $originId = $null
+    try {
+        $origin = (Get-Content -LiteralPath (Join-Path $Home 'native-origin.txt') -Raw -ErrorAction Stop).Trim()
+        if ($origin -cmatch '^chrome-extension://([a-p]{32})/$') { $originId = $Matches[1] }
+    } catch {}
+    $pathMatches = Test-LiveSamePath $RegisteredManifest $expectedManifest
+    $definitionMatches = $false
+    if ($pathMatches -and $originId) {
+        try {
+            $definition = Get-Content -LiteralPath $expectedManifest -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+            $allowed = @($definition.allowed_origins)
+            $definitionMatches = ($definition.name -ceq 'com.taskprogress.live' -and
+                $definition.type -ceq 'stdio' -and
+                (Test-LiveSamePath $definition.path $expectedExe) -and
+                $allowed.Count -eq 1 -and $allowed[0] -ceq ('chrome-extension://' + $originId + '/'))
+        } catch {}
+    }
+    $exists = Test-Path -LiteralPath $expectedExe -PathType Leaf
+    [pscustomobject]@{
+        NativeOriginId = $originId
+        EdgeCurrentUserManifestPathMatches = $pathMatches
+        EdgeNativeHostDefinitionMatches = $definitionMatches
+        NativeHostExecutableExists = $exists
+        EdgeCurrentUserRegistrationMatches = ($pathMatches -and $definitionMatches -and $exists)
+        RequestedExtensionIdMatches = if ($ExtensionId) { $originId -ceq $ExtensionId } else { $null }
+    }
+}
+
+function Get-LiveEdgeRegistrationInfo([string]$Home, [string]$ExtensionId) {
+    $registered = $null
+    try {
+        $registered = (Get-Item -LiteralPath 'HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\com.taskprogress.live' -ErrorAction Stop).GetValue('')
+    } catch {}
+    Get-LiveNativeRegistrationInfo $Home $registered $ExtensionId
+}

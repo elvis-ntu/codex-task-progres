@@ -82,9 +82,12 @@ if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 | 例行 Git 更新 | `.\Update-Live.ps1` |
 | 啟動 | `.\Start-Live.ps1` |
 | 停止 | `.\Stop-Live.ps1` |
+| 重新啟動 | `.\Restart-Live.ps1` |
 | 診斷 | `.\Check-Connection.ps1` |
 | 更新啟動器／圖示 | `.\Install-AutoStart.cmd` |
 | 移除登入自啟 | `.\Uninstall-AutoStart.ps1` |
+
+**只重啟常駐服務：** 在正式安裝目錄且沒有工作進行時執行 `.\Restart-Live.ps1`。它先核對目前安裝路徑，再等待受管理的服務停止並確認正確 Relay 版本重新啟動。不更新程式、不重新註冊排程、不改金鑰。重啟後重新整理 Edge 的 ChatGPT 對話頁。
 
 ## 6. 驗收與問題排除
 

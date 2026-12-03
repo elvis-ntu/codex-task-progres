@@ -46,6 +46,11 @@ foreach ($registryPath in @('HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\
     New-Item -Path $registryPath -Force | Out-Null
     Set-Item -LiteralPath $registryPath -Value $manifest
 }
+# Verify the current-user Edge registration before claiming local setup success.
+$registration = Get-LiveEdgeRegistrationInfo $script:LiveHome $ExtensionId
+if (-not $registration.EdgeCurrentUserRegistrationMatches -or -not $registration.RequestedExtensionIdMatches) {
+    throw 'Edge Native Messaging registration did not match on read-back. Run Check-Connection.ps1 with the active extension ID.'
+}
 $settings | Add-Member -NotePropertyName NativeSession -NotePropertyValue $true -Force
 $settings | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $script:LiveHome 'settings.json') -Encoding UTF8
 # Restart only the app's own scheduled task; never kill an unrelated port owner.
@@ -63,7 +68,8 @@ do {
     $health = $null
     try { $health = Invoke-RestMethod 'http://127.0.0.1:8789/health' -TimeoutSec 2 } catch {}
     if ($health.nativeSession -eq $true) {
-        Write-Host 'Native Session enabled. Open the extension and click Connect local Native Session.'
+        Write-Host 'Local Native Session enabled. Open Task Progress on a ChatGPT tab and click Balanced or Detailed. Grant browser permission only if requested; no Save button.'
+        Write-Host 'Verify actual task rows in ChatGPT. Local Relay health does not prove browser pairing.'
         $health | Format-List
         exit 0
     }

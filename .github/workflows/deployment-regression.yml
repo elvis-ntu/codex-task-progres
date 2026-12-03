@@ -1,7 +1,7 @@
 name: Deployment regression
 on:
   push:
-    branches: [main, windows-deployment-hardening]
+    branches: [main, windows-deployment-hardening, edge-single-install-maintenance]
   pull_request:
 permissions:
   contents: read

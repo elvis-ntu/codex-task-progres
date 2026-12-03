@@ -67,6 +67,8 @@ The updater checks the registered startup path, branch, clean worktree, Git upda
 
 For an intentional move to a different checkout, run .\Install-AutoStart.ps1 from the new root while idle. Existing valid credentials and recovery state are reused. If Task Scheduler denies access (0x80070005), use authorized elevation under the same Windows account; if policy forbids this, contact the administrator. Do not delete the task or bypass permissions.
 
+**Restart managed services only:** From the registered checkout while idle, run `.\Restart-Live.ps1`. It validates the installation, waits for managed services to stop, then verifies the expected Relay on startup. No source update, task re-registration or credential changes. Refresh the ChatGPT tab in Edge afterward.
+
 **Local Codex CLI/Windows companion only:** run `git pull --ff-only` in the existing clean checkout, then restart Codex and the companion after pull succeeds. Run `npm ci` if dependencies changed. No Tunnel or Web Chat installer is required. ZIP users update the existing folder while preserving settings and pairings.
 
 [Full local Codex guide](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.en.md) · [Full Web Chat guide](docs/web-persistent-progress.en.md)

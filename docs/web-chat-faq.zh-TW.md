@@ -105,6 +105,44 @@ Invoke-RestMethod http://127.0.0.1:8789/health -TimeoutSec 3 | Format-List
 
 不一定。Manifest V3 背景服務會在閒置時休眠。平常先使用內建診斷；只有進一步排錯時，才需在 edge://extensions/ 或 chrome://extensions/ 開啟 Service Worker Console。ChatGPT 頁面的 Console 與 Service Worker Console 不同，前者無法直接使用擴充套件的 chrome.tabs API。
 
+### Q：為什麼 Edge 的 Native Host 使用 chrome-extension://？
+
+Edge 是 Chromium 瀏覽器，Native Messaging 的擴充套件來源格式使用 `chrome-extension://<ID>/`，不是 `edge-extension://`。不用安裝 Google Chrome。Windows 的 Edge 註冊位置是 `HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\com.taskprogress.live`。
+
+### Q：電腦有兩份程式，怎麼統一？
+
+先在 `edge://extensions/` 的 Task Progress 詳細資料確認目前載入路徑及 ID；在 PowerShell 用 `Check-Connection.ps1` 確認 Windows 實際啟動的 checkout。不要只比對版本，也不要反覆跨目錄複製。若要搬移，按[安裝手冊](web-persistent-progress.md)停用舊擴充套件、載入新目錄、註冊目前啟用的 ID、驗證新對話；確認 CLI、桌面面板無舊路徑引用及未提交修改已備份後，才移除舊副本。保留 `%LOCALAPPDATA%\CodexTaskProgressLive` 內的宿主與授權資料。
+
+### Q：允許瀏覽器連線後，為什麼還是停用？
+
+v0.4.12 的模式按鈕點選即儲存，沒有額外 Save。首次必要的瀏覽器權限只是允許呼叫本機宿主，還要成功取得憑證、驗證 Relay 並寫入設定。`globalSaved: false` 或 `globalEnabled: false` 表示尚未啟用；`native: false`、`hasNativeCredential: false` 則不能證明 Native Session 已建立。若跳出本機宿主錯誤，先確認 Edge 實際使用的 ID 及 Windows 註冊。
+
+### Q：如何確認 Native Host 註冊的是正確 ID？
+
+在 Edge 的擴充套件管理頁複製完整 ID（不是金鑰）。[圖文說明](web-persistent-progress.md#3-一次性啟用-native-session)。在正式 Relay checkout 執行：
+
+```powershell
+$id = Read-Host 'Paste the active Edge extension ID'
+.\Check-Connection.ps1 -ExtensionId $id
+```
+
+`RequestedExtensionIdMatches` 及 `EdgeCurrentUserRegistrationMatches` 應為 True。這些欄位只驗證目前 Windows 帳號的 Edge 註冊、manifest 與執行檔存在；不保證實際宿主可啟動，也不涵蓋全部系統層級政策或登錄檔優先順序。ID 不符時才在正式 checkout 執行 `Enable-NativeSession.cmd`，輸入目前啟用的 ID。必要時使用同一 Windows 帳號的授權管理員權限。不要輸入金鑰。
+
+### Q：診斷顯示 unsupported-route 或 no-message-receiver？
+
+如果在擴充套件自己的設定分頁或管理頁讀取診斷，這可能是正常的：它不是 ChatGPT 對話頁。回到實際使用的 `chatgpt.com` 既有對話頁、重新整理，再從工具列開啟擴充套件。只有在正確對話頁仍無法取得 content script 時，才檢查 Reload、網站存取權限及實際載入的擴充套件。
+
+### Q：如何只重啟 Windows 常駐程式？
+
+**只重啟常駐服務：** 在正式安裝目錄且沒有工作進行時執行 `.\Restart-Live.ps1`。它先核對目前安裝路徑，再等待受管理的服務停止並確認正確 Relay 版本重新啟動。不更新程式、不重新註冊排程、不改金鑰。重啟後重新整理 Edge 的 ChatGPT 對話頁。
+
+```powershell
+.\Restart-Live.ps1
+.\Check-Connection.ps1
+```
+
+`nativeSession: True` 和 `nativeRecovery: ready` 只證明本機 Relay 啟用與恢復檔狀態，不代表 Edge 已配對。實際輸入「測試進度條」，確認輸入框上方的工作項與百分比更新。MCP 的 `OK` 也不等同瀏覽器已呈現。
+
 ## 更新、安全與支援
 
 ### Q：如何更新？為什麼 Relay 和擴充套件的版本不同？
