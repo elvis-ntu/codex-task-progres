@@ -1,0 +1,22 @@
+name: Native reporting mode regression
+on:
+  push:
+    branches: [main, native-detailed-mode]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  native-mode:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Detailed mode integration regression
+        shell: pwsh
+        run: node --test native-mode.test.mjs
+      - name: Existing native recovery and isolation tests
+        shell: pwsh
+        run: node --test native-session.test.mjs native-mcp.test.mjs native-http.test.mjs native-recovery-regression.test.mjs native-recovery.test.mjs sandbox-process.test.mjs sandbox-retry.test.mjs web-extension/native-client.test.mjs web-extension/pairing.test.mjs web-extension/relay-health.test.mjs web-extension/native-diagnostics.test.mjs
