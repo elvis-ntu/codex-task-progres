@@ -136,19 +136,39 @@ def launch(p,profile,ext,home,widget):
     return browser,worker,ext_id
 
 def upgrade_in_place(browser,page,ext,source,extension_id):
-    # Reproduce the documented sequence: overwrite built files, explicitly
-    # reload the SAME extension, then reload the chat tab. A browser restart
-    # alone is not an extension reload.
+    # Click the real Chromium developer reload control. runtime.reload from
+    # an extension page was not reliably completing in this test environment.
+    manager=browser.new_page()
+    manager.goto('chrome://extensions/')
+    item=manager.locator('extensions-item#'+extension_id)
+    expect(item).to_have_count(1,timeout=10000)
+    toggle=manager.locator('#devMode')
+    if toggle.count() and toggle.get_attribute('aria-pressed')!='true':
+        # Chrome uses a cr-toggle; its checked property is the authoritative state.
+        if not toggle.evaluate('(x)=>x.checked===true'):
+            toggle.click()
+    reload_button=item.locator('#dev-reload-button')
+    expect(reload_button).to_be_visible(timeout=10000)
+    version=install(source,ext)
+    reload_button.click()
+    # Wait for the browser's own extension manager to show the updated version,
+    # before refreshing the chat page. If it fails, report only public status.
+    try:
+        expect(item.locator('#version')).to_contain_text(version,timeout=15000)
+    except BaseException:
+        print('MANAGER STATE:',item.inner_text()[:350],flush=True)
+        raise
+    print('EXTENSION MANAGER LOADED VERSION:',version,flush=True)
+    # Opening the actual new popup wakes the worker and proves the extension
+    # context is registered. Reload the conversation only after that.
     popup=open_popup(browser,extension_id)
-    old_version=popup.evaluate('()=>chrome.runtime.getManifest().version')
-    new_version=install(source,ext)
-    assert new_version!=old_version
-    popup.evaluate("()=>{setTimeout(()=>chrome.runtime.reload(),100);return true}")
-    page.wait_for_timeout(800)
+    expect(popup.locator('#copy-health')).to_be_enabled(timeout=15000)
+    assert popup.evaluate('()=>chrome.runtime.getManifest().version')==version
+    popup.close()
+    manager.close()
+    page.bring_to_front()
     page.reload()
     worker=wait_worker(browser,ext,page,extension_id)
-    if not popup.is_closed():
-        popup.close()
     return worker,extension_id
 def open_chat(ctx,thread):
     page=ctx.new_page()
@@ -159,6 +179,7 @@ def open_popup(ctx,extension_id):
     popup=ctx.new_page()
     popup.goto('chrome-extension://'+extension_id+'/popup.html')
     expect(popup.locator('#mode')).to_be_visible(timeout=10000)
+    expect(popup.locator('#copy-health')).to_be_enabled(timeout=15000)
     return popup
 def connect_native(popup,mode):
     popup.locator('#mode').select_option(mode)
@@ -204,6 +225,69 @@ def diagnostics(worker,thread):
     trace_path=OUT/'http-trace.jsonl'
     if trace_path.exists(): print('SANITIZED HTTP TRACE:',trace_path.read_text().splitlines()[-12:],flush=True)
     return state
+def fresh_install():
+  with tempfile.TemporaryDirectory(prefix='ctp-fresh-') as directory, sync_playwright() as p:
+    tmp=Path(directory);home=tmp/'home';home.mkdir()
+    ext=tmp/'extension';profile=tmp/'profile'
+    current=Path(os.environ.get('CTP_CURRENT_EXTENSION',str(ROOT/'dist'/'web-extension')))
+    install(current,ext)
+    process=start_relay(tmp);ctx=None;page=None
+    try:
+      widget=rpc('resources/read',{'uri':'ui://task-progress/session-link.html'})['contents'][0]['text']
+      ctx,worker,extension_id=launch(p,profile,ext,home,widget)
+      page=open_chat(ctx,A)
+      popup=open_popup(ctx,extension_id);connect_native(popup,'detailed')
+      check('Fresh installed extension: real Native Messaging and saved Detailed',config_summary(worker)=={'enabled':True,'mode':'detailed','native':True,'hasKey':True,'hasSeed':True})
+      popup.close();page.bring_to_front()
+      expect(page.locator('.ctp-status')).to_contain_text('waiting for MCP',timeout=8000)
+      new_turn(page)
+      assert 'connect_task_progress' in report(A,'fresh-install-turn',0,1)
+      link(page,A);rows(page,'1/3','33%','01-fresh-33.png')
+      check('Fresh Detailed installed extension renders 1/3 with actual widget and MCP')
+      check('Fresh claim communicates Detailed cadence', 'Detailed:' in report(A,'fresh-install-turn',1,2))
+      rows(page,'2/3','66%','02-fresh-66.png')
+      report(A,'fresh-install-turn',2,3);end_turn(page);rows(page,'3/3','100%','03-fresh-100.png')
+      check('Fresh Detailed 100% shown')
+      popup=open_popup(ctx,extension_id);set_mode(popup,'balanced');popup.close();page.bring_to_front()
+      page.wait_for_timeout(2500);new_turn(page)
+      check('Balanced cadence after Detailed','OK'==report(A,'fresh-balanced-turn',0,1))
+      rows(page,'1/3','33%')
+      report(A,'fresh-balanced-turn',1,3);end_turn(page);rows(page,'3/3','100%')
+      popup=open_popup(ctx,extension_id);set_mode(popup,'eco')
+      check('Eco preserves authorization',config_summary(worker)['native'] and config_summary(worker)['hasKey'])
+      set_mode(popup,'detailed');popup.close();page.bring_to_front()
+      check('Detailed restored after Eco',config_summary(worker)['native'] and config_summary(worker)['mode']=='detailed')
+      ctx.close();ctx=None;stop_relay(process);process=start_relay(tmp)
+      check('Relay restarted with ready recovery',get(ORIGIN+'/health')['nativeRecovery']=='ready')
+      ctx,worker,new_id=launch(p,profile,ext,home,widget)
+      check('Browser restarted with retained ID and Detailed',new_id==extension_id and config_summary(worker)['mode']=='detailed')
+      page=open_chat(ctx,A);page.wait_for_timeout(2500);new_turn(page)
+      check('Same conversation resumes Detailed without claim after restart','Detailed:' in report(A,'fresh-restarted-turn',0,1))
+      rows(page,'1/3','33%','04-restart-33.png')
+      report(A,'fresh-restarted-turn',1,3);end_turn(page);rows(page,'3/3','100%')
+      fresh=open_chat(ctx,B);new_turn(fresh)
+      check('New conversation gets separate claim after restart','connect_task_progress' in report(B,'fresh-second-turn',0,1))
+      link(fresh,B);rows(fresh,'1/3','33%','05-second-33.png')
+      check('New conversation Detailed cadence','Detailed:' in report(B,'fresh-second-turn',1,2))
+      rows(fresh,'2/3','66%')
+      page.bring_to_front();rows(page,'3/3','100%')
+      check('Two browser conversations remain isolated')
+      fresh.bring_to_front();report(B,'fresh-second-turn',2,3);end_turn(fresh);rows(fresh,'3/3','100%')
+      check('New conversation finishes at 100%')
+    except BaseException:
+      if page:
+        try: page.screenshot(path=str(OUT/'failure.png'))
+        except Exception: pass
+      if ctx:
+        try: diagnostics(worker,A)
+        except Exception: pass
+      raise
+    finally:
+      if ctx: ctx.close()
+      stop_relay(process)
+      (OUT/'results.json').write_text(json.dumps(dict(passed=CHECKS,scope='installed Chromium, real local MCP SDK and Linux Native Messaging, pre-granted test permissions, synthetic ChatGPT host'),indent=2))
+  print('FRESH INSTALL ACCEPTANCE:',len(CHECKS),'checks passed',flush=True)
+
 def main():
   with tempfile.TemporaryDirectory(prefix='ctp-installed-') as directory, sync_playwright() as p:
     tmp=Path(directory);home=tmp/'home';home.mkdir()
@@ -301,4 +385,6 @@ def main():
       stop_relay(process)
       (OUT/'results.json').write_text(json.dumps(dict(passed=CHECKS,scope='real Chromium extension, pre-authorized fixture manifest, real local MCP SDK, synthetic chat and Linux native host; not hosted ChatGPT/Windows'),indent=2))
   print('INSTALLED EXTENSION ACCEPTANCE:',len(CHECKS),'checks passed',flush=True)
-if __name__=='__main__': main()
+if __name__=='__main__':
+    if os.environ.get('CTP_SCENARIO')=='fresh': fresh_install()
+    else: main()
