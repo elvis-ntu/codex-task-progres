@@ -512,10 +512,17 @@ def permission_flow():
       check('Actual fresh browser with unmodified manifest has no Native permission',not has_permissions())
       def options_page():
         # Supported extension API; no external chrome-extension:// navigation.
-        worker.evaluate('()=>chrome.runtime.openOptionsPage()')
         url='chrome-extension://'+extension_id+'/popup.html'
-        wait_for(lambda:any(x.url==url for x in ctx.pages))
-        page=next(x for x in ctx.pages if x.url==url)
+        # A Python sleep loop over cached ctx.pages does not dispatch
+        # Playwright target events. Await the actual new page/navigation.
+        try:
+            with ctx.expect_page(timeout=15000) as opened:
+                worker.evaluate('()=>chrome.runtime.openOptionsPage()')
+            page=opened.value
+            page.wait_for_url(url,timeout=15000)
+        except BaseException:
+            print('OPTIONS API DIAGNOSTIC:',worker.evaluate("""async()=>({options:chrome.runtime.getManifest().options_ui,tabs:(await chrome.tabs.query({})).map(t=>({id:t.id,extensionPage:t.url?.startsWith(chrome.runtime.getURL(''))??false,hasUrl:!!t.url}))})"""),flush=True)
+            raise
         expect(page.locator('#mode')).to_be_enabled(timeout=10000)
         return page
       popup=options_page()
