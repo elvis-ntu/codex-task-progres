@@ -57,6 +57,10 @@ Start a regular new chat and ask to test task progress, or request three verifia
 
 Distinguish tool invocation, handshake and task retrieval. Image generation or other tool-only work may not issue a new MCP report; simple questions may legitimately omit it. An MCP response of OK is not proof that the browser received the data. Check the connection indicator and panel diagnostics.
 
+### Q: Why do task rows disappear after approving a GitHub or another tool action?
+
+A confirmed lifecycle defect can occur when the host Stop control disappears for longer than the 2.5-second idle grace and then returns. The old lifecycle retired the still-active MCP turn ID, so later valid reports could be ignored. The v0.4.13 preview retains the last confirmed rows with `Activity resumed · last confirmed report` until verified task content changes or a terminal report arrives. A genuinely new send or a different MCP turn ID still retires the old rows. Polling clocks alone never prove new progress. This fixes the reproduced lifecycle fixture, not yet the live host's approval UI. If the issue persists, capture diagnostics before and after approval (no keys), including report status, report task count and panel task count. A real Edge approval/resume test remains required.
+
 ### Q: Why does the next request still show the previous 100%?
 
 That is stale data, not completion of the current request. v0.4.5 fixes one reproduced lifecycle defect where a terminal report received while the host was idle left a local observation open. After a newly observed send/host turn, old tasks should be retired; an unreported turn should show only activity. If the issue recurs, capture both turns and sanitized diagnostics. Real multi-turn acceptance remains necessary.
