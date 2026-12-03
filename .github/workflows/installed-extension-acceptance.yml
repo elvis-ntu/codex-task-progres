@@ -25,11 +25,20 @@ jobs:
           npm run build:web-extension
           git worktree add --detach "$RUNNER_TEMP/ctp-old" 6c1d1536eb1a827c387743428b0b796427fe4094
           node "$RUNNER_TEMP/ctp-old/web-extension/build.mjs"
+          git worktree add --detach "$RUNNER_TEMP/ctp-baseline" 3de1773e22f40022a46cefe6587261d5eda1bf1e
+          node "$RUNNER_TEMP/ctp-baseline/web-extension/build.mjs"
       - name: Install test Chromium
         run: |
           python -m pip install playwright==1.56.0
           python -m playwright install chromium
-      - name: Installed extension, real browser storage, widget and MCP HTTP
+      - name: Baseline v0.4.9 with explicit extension reload
+        continue-on-error: true
+        env:
+          CTP_OLD_EXTENSION: ${{ runner.temp }}/ctp-old/dist/web-extension
+          CTP_CURRENT_EXTENSION: ${{ runner.temp }}/ctp-baseline/dist/web-extension
+          CTP_EVIDENCE_LABEL: baseline
+        run: python -u tests/installed-extension-acceptance.py
+      - name: Candidate with explicit extension reload, real browser storage, widget and MCP HTTP
         env:
           CTP_OLD_EXTENSION: ${{ runner.temp }}/ctp-old/dist/web-extension
         run: python -u tests/installed-extension-acceptance.py

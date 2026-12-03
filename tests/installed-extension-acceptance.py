@@ -10,7 +10,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 ROOT=Path(__file__).resolve().parents[1]
-OUT=ROOT/'dist'/'installed-extension-evidence'
+OUT=ROOT/'dist'/'installed-extension-evidence'/os.environ.get('CTP_EVIDENCE_LABEL','candidate')
 OUT.mkdir(parents=True,exist_ok=True)
 KEY=secrets.token_hex(32)
 ORIGIN='http://127.0.0.1:8789'
@@ -89,7 +89,7 @@ def install(source,target):
     manifest.write_text(json.dumps(m))
     assert all(p.read_bytes()==(target/p.relative_to(source)).read_bytes() for p in source.rglob('*') if p.is_file() and p.name!='manifest.json')
     return m['version']
-def launch(p,profile,ext,home,widget):
+def launch(p,profile,ext,home,widget,reload_after_copy=False):
     browser=p.chromium.launch_persistent_context(str(profile),channel='chromium',headless=True,
         args=['--disable-extensions-except='+str(ext),'--load-extension='+str(ext),'--no-sandbox'],
         env={**os.environ,'HOME':str(home),'XDG_CONFIG_HOME':str(home/'.config')},viewport={'width':1100,'height':780},locale='en-US',timeout=20000)
@@ -102,9 +102,29 @@ def launch(p,profile,ext,home,widget):
         else:
             r.abort()
     browser.route('**/*',route)
-    expected_worker=json.loads((ext/'manifest.json').read_text())['background']['service_worker']
-    worker=next((w for w in browser.service_workers if w.url.endswith('/'+expected_worker)),None)
-    if worker is None: worker=browser.wait_for_event('serviceworker',predicate=lambda w:w.url.endswith('/'+expected_worker),timeout=15000)
+    manifest=json.loads((ext/'manifest.json').read_text())
+    expected_worker=manifest['background']['service_worker']
+    if reload_after_copy:
+        # Actual unpacked extension reload, not merely writing files or
+        # restarting Chromium. Wake the old worker if it is not yet active.
+        probe=browser.new_page();probe.goto('https://chatgpt.com/c/'+A)
+        previous=browser.service_workers[0] if browser.service_workers else browser.wait_for_event('serviceworker',timeout=15000)
+        print('PRE-RELOAD WORKER:',previous.url.split('/')[-1],flush=True)
+        with browser.expect_event('serviceworker',predicate=lambda w:w.url.endswith('/'+expected_worker),timeout=20000) as event:
+            try: previous.evaluate("()=>{setTimeout(()=>chrome.runtime.reload(),50);return true}")
+            except Exception: pass
+            probe.wait_for_timeout(700)
+            probe.reload()
+        worker=event.value
+        probe.close()
+    else:
+        worker=next((w for w in browser.service_workers if w.url.endswith('/'+expected_worker)),None)
+        if worker is None:
+            probe=browser.new_page();probe.goto('https://chatgpt.com/c/'+A)
+            worker=next((w for w in browser.service_workers if w.url.endswith('/'+expected_worker)),None)
+            if worker is None: worker=browser.wait_for_event('serviceworker',predicate=lambda w:w.url.endswith('/'+expected_worker),timeout=15000)
+            probe.close()
+    assert worker.evaluate('chrome.runtime.getManifest().version')==manifest['version'], 'actual worker manifest version mismatch'
     print('ACTUAL WORKER ENTRY:',expected_worker,flush=True)
     ext_id=worker.url.split('/')[2]
     host_manifest(home,ext_id)
@@ -187,7 +207,8 @@ def main():
   with tempfile.TemporaryDirectory(prefix='ctp-installed-') as directory, sync_playwright() as p:
     tmp=Path(directory);home=tmp/'home';home.mkdir()
     ext=tmp/'extension';profile=tmp/'profile'
-    old=Path(os.environ['CTP_OLD_EXTENSION']);current=ROOT/'dist'/'web-extension'
+    old=Path(os.environ['CTP_OLD_EXTENSION']);current=Path(os.environ.get('CTP_CURRENT_EXTENSION',str(ROOT/'dist'/'web-extension')))
+    current_version=json.loads((current/'manifest.json').read_text())['version']
     assert install(old,ext)=='0.4.7'
     process=start_relay(tmp)
     ctx=None;page=None
@@ -216,10 +237,11 @@ def main():
       page.screenshot(path=str(OUT/'02-old-detailed-no-tasks.png'))
       check('Old Detailed mode loses actual task rows despite successful reporter')
       ctx.close();ctx=None
-      assert install(current,ext)=='0.4.10'
-      ctx,worker,new_id=launch(p,profile,ext,home,widget)
+      assert install(current,ext)==current_version
+      ctx,worker,new_id=launch(p,profile,ext,home,widget,reload_after_copy=True)
       check('Upgrade keeps installed extension ID and real browser storage',new_id==extension_id and config_summary(worker)['mode']=='detailed')
-      check('Actual MV3 worker uses content-addressed new entry',worker.url.split('/')[-1].startswith('background-'))
+      check('Actual MV3 worker is the new version after explicit reload',worker.evaluate('chrome.runtime.getManifest().version')==current_version)
+      if current_version=='0.4.10': check('Candidate uses content-addressed new entry',worker.url.split('/')[-1].startswith('background-'))
       page=open_chat(ctx,A)
       popup=open_popup(ctx,extension_id)
       connect_native(popup,'detailed')
