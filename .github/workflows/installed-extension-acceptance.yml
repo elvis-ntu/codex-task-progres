@@ -28,7 +28,7 @@ jobs:
       - name: Install test Chromium
         run: |
           python -m pip install playwright==1.56.0
-          python -m playwright install --with-deps chromium
+          python -m playwright install chromium
       - name: Installed extension, real browser storage, widget and MCP HTTP
         env:
           CTP_OLD_EXTENSION: ${{ runner.temp }}/ctp-old/dist/web-extension
