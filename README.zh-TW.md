@@ -2,7 +2,7 @@
 
 **不必再問 AI「做到哪裡了？」讓進度一直在你眼前。**
 
-**最新版本：Web Chat v0.4.11 + Relay v0.4.10-experimental｜main 統一安裝來源** · [舊版 v0.3.7（歷史版本）](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat Q&A](docs/web-chat-faq.zh-TW.md)
+**最新版本：Web Chat v0.4.12 + Relay v0.4.10-experimental｜main 統一安裝來源** · [舊版 v0.3.7（歷史版本）](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat Q&A](docs/web-chat-faq.zh-TW.md)
 
 
 [English](README.md) · [安裝與更新](#安裝與更新) · [各平台功能](#各平台安裝設定與功能) · [Token 用量](#token-用量預估) · [隱私安全](#隱私安全與免責聲明)
@@ -39,7 +39,7 @@
 
 | 版本 | 包含功能 | 下載 |
 | --- | --- | --- |
-| **統一原始碼（所有平台）** | CLI v0.4.0、Windows 浮動面板及登入自啟管理、Chrome／Edge Native Session v0.4.11 預覽版 | [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [main 分支](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
+| **統一原始碼（所有平台）** | CLI v0.4.0、Windows 浮動面板及登入自啟管理、Chrome／Edge Native Session v0.4.12 預覽版 | [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [main 分支](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
 
 準備 [Node.js](https://nodejs.org/) 20.12 以上；若使用 Git，再安裝 [Git](https://git-scm.com/)。將專案保留在固定目錄，新電腦若要使用三平台版本：
 
@@ -63,7 +63,7 @@ git pull --ff-only
 if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 ```
 
-更新腳本會檢查排程路徑、分支、工作樹、Git 更新、相依套件、恢復與診斷測試、擴充套件建置，以及實際執行的 Relay 版本。任何失敗即停止，不會自行 stash 本機修改或重新註冊排程。**例行更新不用重新輸入金鑰或移除擴充套件。** 完成後 Reload 同一個原本安裝的擴充套件（v0.4.11），重新整理 ChatGPT，執行 .\Check-Connection.ps1。CheckoutMatchesConfiguration、ScheduleMatchesConfiguration、RelayVersionMatches 應為 True。目前 Relay 為 v0.4.10-experimental，兩個元件版本獨立。
+更新腳本會檢查排程路徑、分支、工作樹、Git 更新、相依套件、恢復與診斷測試、擴充套件建置，以及實際執行的 Relay 版本。任何失敗即停止，不會自行 stash 本機修改或重新註冊排程。**例行更新不用重新輸入金鑰或移除擴充套件。** 完成後 Reload 同一個原本安裝的擴充套件（v0.4.12），重新整理 ChatGPT，執行 .\Check-Connection.ps1。CheckoutMatchesConfiguration、ScheduleMatchesConfiguration、RelayVersionMatches 應為 True。目前 Relay 為 v0.4.10-experimental，兩個元件版本獨立。
 
 只有刻意搬移安裝目錄時，才在新目錄、無工作進行時執行 .\Install-AutoStart.ps1；原本有效的憑證與恢復檔會沿用。若 Windows 排程回報 0x80070005，需同一帳號的授權管理員權限；若管理政策不允許，請聯絡管理員，不刪除排程或繞過權限。
 
@@ -123,11 +123,11 @@ codex features enable tui_extensions_statusline
 
 **顯示位置：** ChatGPT 訊息輸入框正上方。Edge／Chrome 不需要獨立的右側面板；Windows 系統匣圖示負責背景服務管理，不是任務進度面板。
 
-**Native Session（預覽版 v0.4.11）**：一次設定，普通新對話不需貼上配對指令或金鑰。2026-12-02 已在實際 Edge 新視窗、新對話成功連線，看到 3/3 工作項、個別計時及 100% 結束狀態（11 秒）。此截圖早於後續 Windows 重開機測試。ChatGPT 仍決定 MCP 是否可用及每輪是否呼叫；多輪及並行對話隔離仍待實機驗收。
+**Native Session（預覽版 v0.4.12）**：一次設定，普通新對話不需貼上配對指令或金鑰。2026-12-02 已在實際 Edge 新視窗、新對話成功連線，看到 3/3 工作項、個別計時及 100% 結束狀態（11 秒）。此截圖早於後續 Windows 重開機測試。ChatGPT 仍決定 MCP 是否可用及每輪是否呼叫；多輪及並行對話隔離仍待實機驗收。
 
-**安裝與使用：** 先建置並載入擴充套件，使用自己的 Secure MCP Tunnel 安裝 Relay，執行 Enable-NativeSession.cmd，再從 popup 連接本機 Native Session。確認 ChatGPT MCP 提供兩個新版工具。首次設定後直接提出工作需求，若宿主未載入 MCP，必要時用 @ 選取。Native Session 支援本機 Balanced 與 Detailed；Eco 僅顯示計時。
+**安裝與使用：** 先建置並載入擴充套件，使用自己的 Secure MCP Tunnel 安裝 Relay，執行 Enable-NativeSession.cmd，再直接點選工具列中的 Balanced 或 Detailed，只有缺少瀏覽器權限時才授權。確認 ChatGPT MCP 提供兩個新版工具。首次設定後直接提出工作需求，若宿主未載入 MCP，必要時用 @ 選取。Native Session 支援本機 Balanced 與 Detailed；Eco 僅顯示計時。
 
-**切換回報模式：** 在擴充套件 v0.4.11 選擇 Balanced 或 Detailed、保留 Native Session 勾選，再按「儲存全域設定」。兩者共用原生安全配對，不用修改對話文字。Detailed 需要 Relay v0.4.10-experimental 或更新版，會在有效的工作狀態或已驗證子項計數變動時增量回報。Eco 僅顯示本機計時，保留既有授權；ChatGPT 是否呼叫 MCP 仍由宿主決定。若曾用舊版儲存 Detailed 而遺失 Native Session 選項，選擇所需模式、勾選 Native Session 並按「儲存全域設定」，可透過已註冊的本機宿主驗證並恢復缺少的憑證，不需要輸入金鑰。舊版個別對話設定優先；如有需要，按「此對話改用全域設定」。 [回報模式驗證](docs/native-mode-verification.md).
+**切換回報模式：** 直接點選 **停用、Eco、Balanced 或 Detailed**，背景程序立即儲存，不需要按確認。切換或暫停均保留既有 Native 授權與對話讀取識別。已停用的本機舊設定，點 Balanced 或 Detailed 預設透過 Native 啟用；仍啟用的舊版配對保留原連線方式，可於進階設定選 Native。缺少瀏覽器權限時才開啟正式設定頁進行必要的授權。進階設定及連線診斷預設收合。Detailed 需 Relay v0.4.10-experimental 以上。個別對話設定仍優先。[一鍵設定說明](docs/quick-settings.md)。
 
 **[完整安裝與更新步驟](docs/web-persistent-progress.md) · [Web Chat 常見問題 Q&A](docs/web-chat-faq.zh-TW.md)**
 
@@ -187,4 +187,4 @@ Windows 常駐圖示與瀏覽器使用同系列藍色時鐘進度條；v0.4.7 �
 
 **瀏覽器安裝驗收：** 擴充套件 v0.4.10 將背景 worker 與依賴整合為內容雜湊命名的檔案；Relay 維持 v0.4.10-experimental。原版 v0.4.9 與候選版 v0.4.10 都在 Chromium 管理頁確實 Reload、再重新整理對話後通過真正安裝擴充套件的測試。此改動是防止沿用舊 worker 的保障，不是已證明先前使用者實機失敗的唯一根因。驗收使用實際設定頁操作、Native Messaging（Linux 測試主機）、正式 MCP HTTP Relay 與 widget，以及合成 ChatGPT 頁面。詳見 [瀏覽器安裝驗收證據](docs/installed-browser-verification.md)。
 
-**v0.4.11 設定恢復：** 全域與 Native Session 已啟用但本機憑證缺少或失效時，可在保留既有讀取識別、原授權及本機權限的前提下自動驗證恢復；自動恢復不覆寫使用者設定。若舊版已移除 Native 選項，重新勾選並按儲存即可使用既有本機宿主恢復。個別停用與明確配對仍優先。面板將顯示實際配對失敗原因。Relay 維持 v0.4.10-experimental。[驗證證據](docs/native-settings-recovery-verification.md)。
+**設定恢復（v0.4.11 起）：** 全域與 Native Session 已啟用但本機憑證缺少或失效時，可在保留既有讀取識別、原授權及本機權限的前提下自動驗證恢復；自動恢復不覆寫使用者設定。若舊版已停用全域設定，直接點 Balanced 或 Detailed 即可透過既有本機宿主啟用；已啟用的舊版配對可於進階設定切換 Native。個別停用與明確配對仍優先。面板將顯示實際配對失敗原因。Relay 維持 v0.4.10-experimental。[驗證證據](docs/native-settings-recovery-verification.md)。

@@ -4,12 +4,12 @@ import {globalKey,makeGlobalSettings,resolvePair} from './pairing.mjs';
 const origin='http://127.0.0.1:8789', key='d'.repeat(64);
 const route='12345678-1234-1234-1234-123456789abc';
 let serial=0;
-async function setup(t,{prior,granted=true,hostOK=true,storageOK=true}={}){
+async function setup(t,{prior,granted=true,hostOK=true,storageOK=true,reorder=false}={}){
   const local=prior?{[globalKey]:structuredClone(prior)}:{}, session={};
   let listener,hostCalls=0,permissionCalls=0;
   const oldChrome=globalThis.chrome,oldFetch=globalThis.fetch;
   const area=(data,canWrite=()=>true)=>({
-    get:async keys=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).filter(k=>k in data).map(k=>[k,structuredClone(data[k])])),
+    get:async keys=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).filter(k=>k in data).map(k=>[k,reorder&&data[k]&&typeof data[k]==='object'?Object.fromEntries(Object.keys(data[k]).sort().map(p=>[p,structuredClone(data[k][p])])):structuredClone(data[k])])),
     set:async values=>{if(!canWrite())throw Error('fixture storage failure');Object.assign(data,structuredClone(values));},
     remove:async k=>delete data[k],
   });
@@ -121,4 +121,11 @@ test('cancel never changes stored settings; an old grant cannot resume the cance
   f.grant();
   assert.equal((await f.send({type:'global-resume',id:r.pending.id})).ok,false);
   assert.deepEqual(f.local[globalKey],prior);
+});
+
+test('Chrome storage can reorder fields without turning successful persistence into an error',async t=>{
+  const prior=verified(),f=await setup(t,{prior,reorder:true});
+  assert.equal((await f.send(select('detailed'))).ok,true);
+  assert.equal(f.local[globalKey].mode,'detailed');
+  assert.equal(f.local[globalKey].seed,prior.seed);
 });

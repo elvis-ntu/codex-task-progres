@@ -496,6 +496,50 @@ def main():
       stop_relay(process)
       (OUT/'results.json').write_text(json.dumps(dict(passed=CHECKS,scope='real Chromium extension, pre-authorized fixture manifest, real local MCP SDK, synthetic chat and Linux native host; not hosted ChatGPT/Windows'),indent=2))
   print('INSTALLED EXTENSION ACCEPTANCE:',len(CHECKS),'checks passed',flush=True)
+def permission_flow():
+  # Exact production built manifest: unlike the other browser cases,
+  # optional permissions are NOT pre-granted or modified.
+  with tempfile.TemporaryDirectory(prefix='ctp-ungranted-') as directory, sync_playwright() as p:
+    tmp=Path(directory);home=tmp/'home';home.mkdir()
+    ext=tmp/'extension';profile=tmp/'profile';current=ROOT/'dist'/'web-extension'
+    shutil.copytree(current,ext)
+    assert (ext/'manifest.json').read_bytes()==(current/'manifest.json').read_bytes()
+    ctx=None
+    try:
+      ctx,worker,extension_id=launch(p,profile,ext,home,'')
+      def has_permissions():
+        return worker.evaluate("""()=>chrome.permissions.contains({permissions:['nativeMessaging'],origins:['http://127.0.0.1/*']})""")
+      check('Actual fresh browser with unmodified manifest has no Native permission',not has_permissions())
+      def options_page():
+        # Supported extension API; no external chrome-extension:// navigation.
+        worker.evaluate('()=>chrome.runtime.openOptionsPage()')
+        url='chrome-extension://'+extension_id+'/popup.html'
+        wait_for(lambda:any(x.url==url for x in ctx.pages))
+        page=next(x for x in ctx.pages if x.url==url)
+        expect(page.locator('#mode')).to_be_enabled(timeout=10000)
+        return page
+      popup=options_page()
+      expect_mode(popup,'off')
+      choose_mode(popup,'balanced')
+      expect(popup.locator('#pending-box')).to_be_visible(timeout=10000)
+      check('Explicit mode selection without permission leaves the actual setting disabled',config_summary(worker) is None and not has_permissions())
+      expect_mode(popup,'off')
+      popup.screenshot(path=str(OUT/'18-permission-pending.png'))
+      popup.close()
+      popup=options_page()
+      expect(popup.locator('#pending-box')).to_be_visible(timeout=10000)
+      check('Official options page resumes bounded pending intent after close')
+      popup.locator('#cancel-connection').click()
+      expect(popup.locator('#pending-box')).to_be_hidden(timeout=10000)
+      expect_mode(popup,'off')
+      check('Cancel preserves disabled state and does not grant browser access',config_summary(worker) is None and not has_permissions())
+      popup.screenshot(path=str(OUT/'19-permission-canceled.png'))
+    finally:
+      if ctx: ctx.close()
+      (OUT/'results.json').write_text(json.dumps(dict(passed=CHECKS,scope='actual built Chromium manifest, no optional permission pregrant, official options API and pending/cancel; interactive grant dialog is not automated'),indent=2))
+  print('PERMISSION FLOW ACCEPTANCE:',len(CHECKS),'checks passed',flush=True)
+
 if __name__=='__main__':
     if os.environ.get('CTP_SCENARIO')=='fresh': fresh_install()
+    elif os.environ.get('CTP_SCENARIO')=='permission': permission_flow()
     else: main()
