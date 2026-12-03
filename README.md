@@ -2,7 +2,7 @@
 
 **See what your AI is doing. Right where you work.**
 
-**Latest: Web Chat v0.4.7 + Relay v0.4.8-experimental — one main-branch installation** · [Legacy v0.3.7 (historical)](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat FAQ](docs/web-chat-faq.en.md)
+**Latest: Web Chat v0.4.7 + Relay v0.4.9-experimental — one main-branch installation** · [Legacy v0.3.7 (historical)](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat FAQ](docs/web-chat-faq.en.md)
 
 
 [繁體中文](README.zh-TW.md) · [Install & update](#install--update) · [Features](#platform-setup--features) · [Token usage](#token-usage) · [Privacy](#privacy--security)
@@ -175,3 +175,6 @@ For a local browser preview of a Codex conversation, run `node composer-preview.
 [Local reporting](REPORTING.md#english) · [CLI provider details](docs/combined-statusline.md) · [Web developer reference, release notes and tests](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-development.en.md) · [Issues](https://github.com/elvis-ntu/codex-task-progres/issues)
 
 Inspired by [Claude Code Task Progress](https://github.com/elvis-ntu/claude-code-task-progress).
+
+
+**Relay v0.4.9-experimental (2026-12-03):** additional sandbox-tested recovery fixes. A missing in-memory baseline after a mid-turn relay crash now returns actionable RECOVERY_REQUIRED instructions; the reporter must resend the full verified plan with the same turn ID and sequence zero. Unacknowledged offers permit a new link request on a later report after 90 seconds; a terminal report also requests linking if no offer is active. No task content is saved to disk. Update the existing checkout and restart managed services when idle; refresh the MCP tool definition if needed. Browser extension stays v0.4.7. See [sandbox verification](docs/sandbox-recovery-verification.md) for actual test commands and limitations.

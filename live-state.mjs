@@ -63,7 +63,12 @@ export function createProgressStore({ clock = Date.now, ttlMs = 24 * 60 * 60 * 1
     let state = channels.get(id);
     if (!state || state.turnId !== input.turnId) {
       if (state?.retired.has(input.turnId)) throw new Error('Turn retired');
-      if (input.sequence !== 0 || input.status !== 'running') throw new Error('New turn must begin with sequence 0 and running status');
+      if (input.sequence !== 0 || input.status !== 'running') {
+        const error = new Error('New turn must begin with sequence 0 and running status');
+        // Distinguish an empty store after restart from a stale delta for another active turn.
+        if (!state) error.code = 'MISSING_BASELINE';
+        throw error;
+      }
       if (!state && channels.size >= maxChannels) throw new Error('Channel capacity reached');
       const retired = new Set(state?.retired);
       if (state) retired.add(state.turnId);

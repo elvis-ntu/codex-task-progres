@@ -8,7 +8,7 @@ const identityPart = value => typeof value === 'string' && value.length > 0 && v
 // Only use host metadata from an authorized, private MCP transport. Anonymous
 // identifiers correlate calls; they are not authentication credentials.
 export function createNativeSessionRouter({store, clock=Date.now, ticketTtlMs=15*60*1000,
-  sessionTtlMs=24*60*60*1000, maxSessions=128, persistence} = {}) {
+  sessionTtlMs=24*60*60*1000, maxSessions=128, persistence, linkRetryMs=90000} = {}) {
   if (!store) throw new Error('Progress store required');
   const secret = persistence?.identityKey ?? randomBytes(32), sessions = new Map(), bindings = new Map(), tickets = new Map();
   // Restore only verified reader bindings. Task snapshots and claim tickets are
@@ -62,13 +62,17 @@ export function createNativeSessionRouter({store, clock=Date.now, ticketTtlMs=15
     // Reissue safely; an earlier unclaimed ticket can no longer be used.
     if(s.ticket) tickets.delete(s.ticket);
     const ticket=random(),id=digest(ticket);s.ticket=id;
-    tickets.set(id,{key,expires:clock()+ticketTtlMs});return ticket;
+    const now=clock();
+    tickets.set(id,{key,expires:now+ticketTtlMs,retryAt:now+linkRetryMs});return ticket;
   }
   // A missed first connect call must not leave every later report silently unlinked.
   // Do not ask again while a live ticket is already being offered by the widget.
   function needsLink(meta) {
     sweep();const s=sessions.get(sessionIdentity(meta).key);
-    return Boolean(s&&!s.binding&&(!s.ticket||!tickets.has(s.ticket)));
+    const offer=s?.ticket?tickets.get(s.ticket):null;
+    // The widget stops after about 60 seconds (plus host initialization).
+    // Permit a fresh offer on a later report rather than suppressing it for the full ticket TTL.
+    return Boolean(s&&!s.binding&&(!offer||clock()>=offer.retryAt));
   }
   function claim(channel,ticket) {
     sweep();if(!capability(channel)||!capability(ticket))return false;

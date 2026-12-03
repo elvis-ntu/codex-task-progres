@@ -1,6 +1,6 @@
 import {widgetUri,widgetHtml} from './native-widget.mjs';
 
-export const nativeInstructions = 'For enabled Task Progress multi-step work, call report_task_progress without a channel; start sequence 0 and report major milestones. When a report requests linking, call connect_task_progress once for that request; later reports may request linking again if no live offer exists. Do not ask for or invent channel keys. Skip simple questions. Finish with ended or interrupted; never fabricate counts. A previously provided legacy channel may still be used.';
+export const nativeInstructions = 'For enabled Task Progress multi-step work, call report_task_progress without a channel; start sequence 0 and report major milestones. When a report requests linking, call connect_task_progress once for that request; later reports may request linking again if no live offer exists. Do not ask for or invent channel keys. If a report returns RECOVERY_REQUIRED, resend the same turnId with sequence 0, running, patch false and the full truthful task list, then continue with sequence 1 (including a terminal report if finished). Skip simple questions. Finish with ended or interrupted; never fabricate counts. A previously provided legacy channel may still be used.';
 const reply=(text,extra={})=>({content:[{type:'text',text}],...extra});
 const failure=error=>reply(error.message,{isError:true});
 
@@ -9,8 +9,11 @@ export function handleReport(store,native,{channel,...report},meta) {
     if(channel){store.report(channel,report);return reply('OK');}
     if(!native)return reply('Native session mode unavailable; legacy channel required.',{isError:true});
     const state=native.report(meta,report);
-    return reply(!state.linked&&report.status==='running'&&(report.sequence===0||native.needsLink(meta))?'OK. Call connect_task_progress once to connect the browser panel.':'OK');
-  }catch(error){return failure(error);}
+    return reply(!state.linked&&(report.sequence===0||native.needsLink(meta))?'OK. Call connect_task_progress once to connect the browser panel.':'OK');
+  }catch(error){
+    if(error?.code==='MISSING_BASELINE')return reply('RECOVERY_REQUIRED: Relay has no baseline. Resend the full report for the same turnId with sequence 0, status running, patch false and all currently known tasks and verified counts. Then continue with sequence 1; if finished, send ended/interrupted at sequence 1. Do not invent or recover unknown counts.',{isError:true});
+    return failure(error);
+  }
 }
 export function registerNativeLink(mcp,native) {
   if(!native)return;
