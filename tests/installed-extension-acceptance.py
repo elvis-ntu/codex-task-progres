@@ -102,7 +102,10 @@ def launch(p,profile,ext,home,widget):
         else:
             r.abort()
     browser.route('**/*',route)
-    worker=browser.service_workers[0] if browser.service_workers else browser.wait_for_event('serviceworker',timeout=15000)
+    expected_worker=json.loads((ext/'manifest.json').read_text())['background']['service_worker']
+    worker=next((w for w in browser.service_workers if w.url.endswith('/'+expected_worker)),None)
+    if worker is None: worker=browser.wait_for_event('serviceworker',predicate=lambda w:w.url.endswith('/'+expected_worker),timeout=15000)
+    print('ACTUAL WORKER ENTRY:',expected_worker,flush=True)
     ext_id=worker.url.split('/')[2]
     host_manifest(home,ext_id)
     # Chromium distributions may resolve native hosts relative to their profile.
@@ -174,7 +177,7 @@ def diagnostics(worker,thread):
         for(const t of await chrome.tabs.query({})) {
           try{let d=await chrome.tabs.sendMessage(t.id,{type:'composer-health'},{frameId:0});if(d)peers.push({stage:d.stage,native:d.native,mode:d.mode,paired:d.paired,reason:d.pairingReason,relayHttp:d.relayHttp,relayError:d.relayError,reportStatus:d.reportStatus,tasks:d.tasks})}catch{}
         }
-        return {mode:config?.mode,enabled:config?.enabled,native:config?.nativeSession===true,hasKey:typeof config?.installKey==='string',records:records.map(r=>({relayHttp:r.relayHttp,relayError:r.relayError,reportStatus:r.reportStatus,tasks:r.tasks})),peers};
+        return {manifestVersion:chrome.runtime.getManifest().version,explicitOverride:!!(await chrome.storage.local.get('ctp:thread:'+thread))['ctp:thread:'+thread],mode:config?.mode,enabled:config?.enabled,native:config?.nativeSession===true,hasKey:typeof config?.installKey==='string',records:records.map(r=>({relayHttp:r.relayHttp,relayError:r.relayError,reportStatus:r.reportStatus,tasks:r.tasks})),peers};
     }""",thread)
     print('SANITIZED BROWSER DIAGNOSTICS:',json.dumps(state,ensure_ascii=False),flush=True)
     trace_path=OUT/'http-trace.jsonl'
@@ -213,9 +216,10 @@ def main():
       page.screenshot(path=str(OUT/'02-old-detailed-no-tasks.png'))
       check('Old Detailed mode loses actual task rows despite successful reporter')
       ctx.close();ctx=None
-      assert install(current,ext)=='0.4.9'
+      assert install(current,ext)=='0.4.10'
       ctx,worker,new_id=launch(p,profile,ext,home,widget)
       check('Upgrade keeps installed extension ID and real browser storage',new_id==extension_id and config_summary(worker)['mode']=='detailed')
+      check('Actual MV3 worker uses content-addressed new entry',worker.url.split('/')[-1].startswith('background-'))
       page=open_chat(ctx,A)
       popup=open_popup(ctx,extension_id)
       connect_native(popup,'detailed')
