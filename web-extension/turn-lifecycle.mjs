@@ -104,7 +104,10 @@ export function createTurnLifecycle({ clock = Date.now, idleGraceMs = 2500 } = {
     if (!local) return emptyProgress(unavailable ? 'unavailable' : mode === 'eco' ? 'stopped' : 'waiting');
     const elapsed = Math.max(0, Math.floor((Math.min(local.endedAt ?? Infinity, offlineAt ?? Infinity, clock()) - local.startedAt) / 1000));
     const status = unavailable ? 'unavailable' : local.endedAt === null ? 'running' : mode === 'eco' ? 'stopped' : 'unreported';
-    return emptyProgress(status, elapsed, local.id);
+    const view = emptyProgress(status, elapsed, local.id);
+    // A local busy signal proves activity, not a reported task plan.
+    if (status === 'running' && (mode === 'balanced' || mode === 'detailed')) view.reportPending = true;
+    return view;
   }
   return { reset, begin, observeBusy, receive, snapshot,
     restoreRetired(ids) { if (Array.isArray(ids)) for (const id of ids.slice(-128)) if (typeof id === 'string' && /^[a-zA-Z0-9_-]{8,80}$/.test(id)) retire(id); },
