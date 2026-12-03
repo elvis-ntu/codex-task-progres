@@ -2,7 +2,7 @@
 
 [Product overview](../README.md) · [繁體中文](web-persistent-progress.md) · [FAQ](web-chat-faq.en.md)
 
-**Unified main branch; Native Session preview feature:** extension v0.4.8, relay v0.4.9-experimental. Windows / Chrome and Edge. New conversations need no pasted pairing text when the app is available and invoked. For Eco, Detailed and legacy visible setup, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
+**Unified main branch; Native Session preview feature:** extension v0.4.9, relay v0.4.10-experimental. Windows / Chrome and Edge. New conversations need no pasted pairing text when the app is available and invoked. For Eco, Detailed and legacy visible setup, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
 
 ## 1. Requirements and installation
 
@@ -40,7 +40,9 @@ Invoke-RestMethod http://127.0.0.1:8789/health -TimeoutSec 3 | Format-List
 
 Enter the extension ID when asked. Verify `nativeSession: True`. If startup has just begun, recheck health rather than reinstalling. On a regular ChatGPT tab, open the toolbar popup and select **Connect local Native Session (first activation)** (連接本機 Native Session（首次啟用）). Grant Native Messaging and loopback access.
 
-The resulting global settings should enable automatic pairing, Balanced mode, `http://127.0.0.1:8789` and Native Session, with both legacy draft-text options off. If an old conversation has a conflicting override, select **Use global settings for this conversation**. Do not copy credentials.
+The resulting global settings should enable automatic pairing, the selected Balanced or Detailed mode, `http://127.0.0.1:8789` and Native Session, with both legacy draft-text options off. If an old conversation has a conflicting override, select **Use global settings for this conversation**. Do not copy credentials.
+
+**Switch reporting modes:** In extension v0.4.9 choose Balanced or Detailed, keep Native Session selected, then click Save global settings. Both modes share the same secure native binding; no chat text is modified. Detailed requires Relay v0.4.10-experimental or newer and requests updates for meaningful, verified task status or subitem count changes. Eco displays local timing and retains the existing authorization; ChatGPT still controls whether MCP is invoked. If an older extension removed your Native Session setting when Detailed was saved, select Detailed and click Connect local Native Session once to recover the authorization through the registered local host. No key entry is needed. Existing per-chat overrides take precedence; use global settings for that chat if intended. [Mode verification](native-mode-verification.md).
 
 ## 4. Connect the ChatGPT MCP app
 
@@ -61,7 +63,7 @@ git pull --ff-only
 if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 ```
 
-The updater checks the registered startup path, branch, clean worktree, Git update, dependencies, recovery tests, diagnostic tests, extension build and the running Relay version. It stops on failures without automatically stashing local work or re-registering the task. **Do not re-enter keys or remove the existing extension for a routine update.** Reload the same installed unpacked extension (v0.4.8), refresh ChatGPT and run .\Check-Connection.ps1. CheckoutMatchesConfiguration, ScheduleMatchesConfiguration and RelayVersionMatches should be True. The Relay remains v0.4.9-experimental; extension and Relay versions are independent.
+The updater checks the registered startup path, branch, clean worktree, Git update, dependencies, recovery tests, diagnostic tests, extension build and the running Relay version. It stops on failures without automatically stashing local work or re-registering the task. **Do not re-enter keys or remove the existing extension for a routine update.** Reload the same installed unpacked extension (v0.4.9), refresh ChatGPT and run .\Check-Connection.ps1. CheckoutMatchesConfiguration, ScheduleMatchesConfiguration and RelayVersionMatches should be True. The current Relay is v0.4.10-experimental; extension and Relay versions are independent.
 
 For an intentional move to a different checkout, run .\Install-AutoStart.ps1 from the new root while idle. Existing valid credentials and recovery state are reused. If Task Scheduler denies access (0x80070005), use authorized elevation under the same Windows account; if policy forbids this, contact the administrator. Do not delete the task or bypass permissions.
 
