@@ -2,7 +2,7 @@
 
 [回產品首頁](../README.zh-TW.md) · [English](web-chat-faq.en.md) · [完整安裝步驟](web-persistent-progress.md)
 
-**適用：** Windows + Chrome／Edge，Native Session 預覽版擴充套件 v0.4.7、Relay v0.4.2-experimental。舊版可參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
+**適用：** Windows + Chrome／Edge，Native Session 預覽版擴充套件 v0.4.7、Relay v0.4.8-experimental。舊版可參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
 
 ## 一次設定，日常使用
 
@@ -89,7 +89,7 @@
 Invoke-RestMethod http://127.0.0.1:8789/health -TimeoutSec 3 | Format-List
 ```
 
-預期 Relay 回應 `ok: True`、`version: 0.4.2-experimental`、`nativeSession: True`。Windows 排程啟動為非同步，請在啟動後重新檢查，不要因第一次連線失敗立即重裝。
+預期 Relay 回應 `ok: True`、`version: 0.4.8-experimental`、`nativeSession: True`。Windows 排程啟動為非同步，請在啟動後重新檢查，不要因第一次連線失敗立即重裝。
 
 ### Q：重開機後系統匣顯示就緒，但 Connection diagnostics 顯示 False，該怎麼辦？
 
@@ -117,9 +117,9 @@ git pull --ff-only
 npm run build:web-extension
 ```
 
-分支應為 `main`。在擴充套件管理頁 Reload 原本的套件，確認 v0.4.7，再重新整理 ChatGPT。此版 Relay 維持 v0.4.2-experimental；兩個元件有不同版本號。不要移除套件、改載入路徑或重新輸入憑證。
+分支應為 `main`。在擴充套件管理頁 Reload 原本的套件，確認 v0.4.7，再重新整理 ChatGPT。Relay 更新為 v0.4.8-experimental；兩個元件有不同版本號。不要移除套件、改載入路徑或重新輸入憑證。
 
-要更新 Windows 常駐圖示與啟動器，請在沒有進行中工作時執行 `.\Install-AutoStart.cmd`，既有有效設定與憑證會沿用。重新啟動 Relay 會清除記憶體內的配對及工作快照，下次有 MCP 回報時需自動重新握手。不是每次更新擴充套件都要重啟服務。
+要更新 Windows 常駐圖示與啟動器，請在沒有進行中工作時執行 `.\Install-AutoStart.cmd`，既有有效設定與憑證會沿用。重新啟動 Relay 仍會清除工作快照，但 v0.4.8 可恢復已驗證、尚未逾期的 Native Session 配對。不是每次更新擴充套件都要重啟服務。
 
 ### Q：這些圖示和狀態代表什麼？
 
@@ -136,3 +136,9 @@ npm run build:web-extension
 新視窗的新對話已在一個實際 Edge 環境成功；後續重開機測試僅確認 MCP 回報成功，尚未確認瀏覽器面板；同一對話連續多輪、並行兩個對話的隔離、停止／中斷、無 MCP 回報的圖片生成、服務重啟、Chrome 及不同帳號仍需實機驗收。Native Session 是預覽功能，不是 OpenAI 官方保證的跨宿主配對 API。
 
 回報問題請附上：擴充套件與 Relay 版本、是否新對話或後續輪次、連線元件狀態、面板截圖及不含金鑰的診斷結果。請將敏感任務名稱遮蔽。[GitHub Issues](https://github.com/elvis-ntu/codex-task-progres/issues)。
+
+### Q：如何確認重開機恢復機制？
+
+**Relay v0.4.8-experimental（2026-12-03）：** 修正服務重啟遺失 Native Session 配對的可重現缺陷。既有 Windows 管理式安裝沿用原本安裝金鑰，在 `%LOCALAPPDATA%\CodexTaskProgressLive\native-bindings.v1` 加密並驗證配對摘要。更新原本的專案目錄後，在沒有工作進行時從系統匣重啟管理服務。第一次成功的 Native Session 握手會建立恢復檔；之後可恢復尚未逾期且相符的配對。新的 Session 或宿主變更 Session ID 時須經新的授權握手，不覆蓋有效活動配對或不同帳號。工作項、提示詞、原始識別資訊及一次性票券皆不寫入磁碟。瀏覽器擴充套件仍為 v0.4.7。聚焦 Node 與本機 HTTP 測試已通過；Windows／Edge 實際重開機驗收仍待完成。
+
+執行 `Invoke-RestMethod http://127.0.0.1:8789/health -TimeoutSec 3 | Format-List`。`nativeRecovery: empty` 表示尚無恢復檔；`ready` 表示已成功載入或寫入檔案，不代表特定對話已配對；`read-error` 或 `write-error` 表示本機恢復失敗；`memory-only` 表示未設定持久化路徑。先讓真正的多步驟任務成功回報，再於空閒時重啟管理服務，測試同一對話、新對話，最後實際重新開機。勿分享恢復檔或任何憑證。ChatGPT 工具可用性、iframe 握手與並行對話仍需實機驗收。

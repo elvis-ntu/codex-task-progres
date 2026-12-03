@@ -2,7 +2,7 @@
 
 **See what your AI is doing. Right where you work.**
 
-**Latest: Web Chat v0.4.7 — one main-branch installation** · [Legacy v0.3.7 (historical)](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat FAQ](docs/web-chat-faq.en.md)
+**Latest: Web Chat v0.4.7 + Relay v0.4.8-experimental — one main-branch installation** · [Legacy v0.3.7 (historical)](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat FAQ](docs/web-chat-faq.en.md)
 
 
 [繁體中文](README.zh-TW.md) · [Install & update](#install--update) · [Features](#platform-setup--features) · [Token usage](#token-usage) · [Privacy](#privacy--security)
@@ -64,6 +64,8 @@ npm run build:web-extension
 ```
 
 Restart Codex to reload its provider. Restart the Windows floating panel. In Chrome/Edge, reload the same unpacked extension and refresh ChatGPT. To update the Windows tray and launcher icons, run `.\Install-AutoStart.cmd` while idle; existing valid settings and credentials are reused. For later relay-only changes, restart managed services from the tray. Keeping the same checkout and browser extension preserves existing registrations and ordinary pairing settings. If dependencies changed, run `npm ci` first; review local edits before pulling.
+
+**Relay v0.4.8-experimental (December 3, 2026):** fixes a reproducible loss of Native Session reader bindings on relay restart. Existing managed Windows installations automatically save authenticated encrypted binding digests under `%LOCALAPPDATA%\CodexTaskProgressLive\native-bindings.v1` using the existing installation key. Update the same checkout and restart managed services while idle. The first successful native handshake after this update creates the recovery file; subsequent restarts can restore an unexpired matching session. New or rotated sessions require a fresh authorized claim, and active bindings or different owners cannot be replaced. No task rows, prompts, raw identifiers or claim tickets are saved. The browser extension remains v0.4.7. Focused Node/loopback tests passed; full Windows/Edge reboot acceptance remains pending.
 
 ZIP users can download the main branch ZIP again and update the existing installation folder while preserving settings and local records. Do not remove a working extension just to upgrade it.
 
@@ -154,7 +156,7 @@ These figures exclude tool schemas, result tokens, repeated conversation context
 **Your credentials stay under your control.** There is no project-maintainer account, and no need to send your ChatGPT password, OpenAI API key or Tunnel runtime key to this repository or its author.
 
 - **Local Codex:** the footer and floating panel read local session information and local progress reports.
-- **Web Chat:** the browser observes the composer and visible controls, not chat history or cookies. Reported task titles and counts go through your own paired relay; avoid sensitive task names. State is temporary and in memory, expiring after 24 hours without a report or on relay restart.
+- **Web Chat:** the browser observes the composer and visible controls, not chat history or cookies. Reported task titles and counts go through your own paired relay; avoid sensitive task names. Task snapshots are temporary and in memory, expiring after 24 hours without a report or on relay restart. Native recovery stores only encrypted, authenticated binding digests locally.
 - **Tunnel:** if you use the Windows manager, enter your own runtime API key locally. Windows DPAPI protects the saved credential for your user, and it is supplied to the official Tunnel child process. The project does not need your account password or a key shared with the developer.
 - **Pairing:** a conversation channel is a private capability, not your account API key. Keep it secret; the documentation screenshots hide it. Do not publish logs or expose an unprotected relay to the internet.
 

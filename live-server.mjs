@@ -5,6 +5,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { z } from 'zod';
 import { createProgressStore } from './live-state.mjs';
 import { createNativeSessionRouter } from './native-session.mjs';
+import { createNativeRecovery, nativeRecoveryPath } from './native-recovery.mjs';
 import { handleNativeRequest } from './native-http.mjs';
 import { nativeInstructions, handleReport, registerNativeLink } from './native-mcp.mjs';
 
@@ -16,11 +17,11 @@ const task = z.object({
 });
 
 function createMcp(store, native) {
-  const mcp = new McpServer({ name: 'task-progress-live', version: native ? '0.4.2-experimental' : '0.3.0' },
+  const mcp = new McpServer({ name: 'task-progress-live', version: native ? '0.4.8-experimental' : '0.3.0' },
     native ? { instructions: nativeInstructions } : {});
   mcp.registerTool('report_task_progress', {
     title: 'Report live task progress',
-    description: (native ? 'Native session progress: omit channel unless the user supplied a legacy channel. If asked, call connect_task_progress once. ' : 'Paired multi-step progress only. ') + 'Start new turnId with sequence 0, running and initial tasks. Increment sequence; patch=true updates named rows, false/omitted replaces. Finish ended/interrupted; empty patch retains tasks. Omit unknown counts. Short non-sensitive titles.',
+    description: (native ? 'Native session progress: omit channel unless the user supplied a legacy channel. When a report requests linking, call connect_task_progress once for that request. ' : 'Paired multi-step progress only. ') + 'Start new turnId with sequence 0, running and initial tasks. Increment sequence; patch=true updates named rows, false/omitted replaces. Finish ended/interrupted; empty patch retains tasks. Omit unknown counts. Short non-sensitive titles.',
     inputSchema: z.object({
       channel: native ? token.optional() : token, turnId: z.string().regex(/^[a-zA-Z0-9_-]{8,80}$/),
       sequence: z.number().int().nonnegative(),
@@ -34,10 +35,10 @@ function createMcp(store, native) {
   return mcp;
 }
 
-export function createLiveServer({ store = createProgressStore(), nativeInstallKey } = {}) {
+export function createLiveServer({ store = createProgressStore(), nativeInstallKey, nativeStatePath } = {}) {
   if (nativeInstallKey !== undefined && !/^[0-9a-f]{64}$/.test(nativeInstallKey)) throw new Error('Invalid native installation key');
   // Experimental native routing is disabled unless this private relay is explicitly configured.
-  const native = nativeInstallKey ? createNativeSessionRouter({ store: createProgressStore() }) : null;
+  const native = nativeInstallKey ? createNativeSessionRouter({ store: createProgressStore(), persistence: nativeStatePath ? createNativeRecovery(nativeStatePath,nativeInstallKey) : undefined }) : null;
   return createServer(async (request, response) => {
   response.setHeader('Cache-Control', 'no-store');
   response.setHeader('X-Content-Type-Options', 'nosniff');
@@ -45,7 +46,7 @@ export function createLiveServer({ store = createProgressStore(), nativeInstallK
   if (await handleNativeRequest(request, response, native, nativeInstallKey)) return;
   if (request.url === '/health' && request.method === 'GET') {
     return response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
-      .end(JSON.stringify({ ok: true, service: 'task-progress-live', version: '0.4.2-experimental', transport: 'stateless', nativeSession: Boolean(native) }));
+      .end(JSON.stringify({ ok: true, service: 'task-progress-live', version: '0.4.8-experimental', transport: 'stateless', nativeSession: Boolean(native), nativeRecovery: native?.recoveryStatus() ?? 'disabled' }));
   }
   if (request.url === '/progress-state') {
     if (request.method !== 'GET') return response.writeHead(405, { Allow: 'GET' }).end();
@@ -73,7 +74,7 @@ const port = Number(process.env.PORT ?? 8789);
 if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid PORT');
 const nativeInstallKey = process.env.CTP_NATIVE_INSTALL_KEY || undefined;
 if (nativeInstallKey && host !== '127.0.0.1') throw new Error('Experimental native mode requires loopback binding');
-const server = createLiveServer({ nativeInstallKey });
+const server = createLiveServer({ nativeInstallKey, nativeStatePath: nativeInstallKey ? nativeRecoveryPath() : undefined });
 server.listen(port, host, () => console.error('Live progress listening on http://' + host + ':' + server.address().port));
 
 }

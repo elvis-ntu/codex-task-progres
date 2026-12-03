@@ -2,7 +2,7 @@
 
 **不必再問 AI「做到哪裡了？」讓進度一直在你眼前。**
 
-**最新版本：Web Chat v0.4.7｜main 統一安裝來源** · [舊版 v0.3.7（歷史版本）](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat Q&A](docs/web-chat-faq.zh-TW.md)
+**最新版本：Web Chat v0.4.7 + Relay v0.4.8-experimental｜main 統一安裝來源** · [舊版 v0.3.7（歷史版本）](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat Q&A](docs/web-chat-faq.zh-TW.md)
 
 
 [English](README.md) · [安裝與更新](#安裝與更新) · [各平台功能](#各平台安裝設定與功能) · [Token 用量](#token-用量預估) · [隱私安全](#隱私安全與免責聲明)
@@ -156,7 +156,7 @@ Windows 常駐圖示與瀏覽器使用同系列藍色時鐘進度條；v0.4.7 �
 **你的金鑰由你自己保管。** 不需要把 ChatGPT 帳號密碼、OpenAI API Key 或 Tunnel Runtime API Key 提供給本專案的作者，也不需要另外建立作者端的服務帳號。
 
 - **本機 Codex：** CLI 與浮動面板使用本機工作紀錄、任務回報。
-- **ChatGPT 網頁：** 擴充套件觀察輸入框與可見控制項，不讀取對話歷史或 Cookie；已回報的任務名稱及計數透過你自己的配對 Relay 傳送。請避免敏感任務名稱。Relay 於記憶體暫存進度，最後回報後最多 24 小時，程序重啟即清除。
+- **ChatGPT 網頁：** 擴充套件觀察輸入框與可見控制項，不讀取對話歷史或 Cookie；已回報的任務名稱及計數透過你自己的配對 Relay 傳送。請避免敏感任務名稱。Relay 於記憶體暫存進度，最後回報後最多 24 小時，程序重啟即清除。Native Session 的配對摘要則在本機加密保存。
 - **Tunnel API Key：** Windows 安裝器由你在本機輸入自己的 Runtime API Key，使用 Windows DPAPI 加密保存，啟動時交給官方 Tunnel 子程序；不需要將金鑰交給作者。
 - **配對安全：** 各對話配對碼是私人通道憑證，不是帳號 API Key；請勿分享，文件截圖已遮蔽。不要上傳敏感工作紀錄，也不要直接公開未受保護的 Relay。
 
@@ -175,3 +175,5 @@ Windows 常駐圖示與瀏覽器使用同系列藍色時鐘進度條；v0.4.7 �
 [本機回報規則](REPORTING.md#繁體中文) · [CLI 技術細節](docs/combined-statusline.md) · [網頁架構、版本變更及測試](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/web-development.md) · [問題回報](https://github.com/elvis-ntu/codex-task-progres/issues)
 
 靈感來自 [Claude Code Task Progress](https://github.com/elvis-ntu/claude-code-task-progress)。
+
+**Relay v0.4.8-experimental（2026-12-03）：** 修正服務重啟遺失 Native Session 配對的可重現缺陷。既有 Windows 管理式安裝沿用原本安裝金鑰，在 `%LOCALAPPDATA%\CodexTaskProgressLive\native-bindings.v1` 加密並驗證配對摘要。更新原本的專案目錄後，在沒有工作進行時從系統匣重啟管理服務。第一次成功的 Native Session 握手會建立恢復檔；之後可恢復尚未逾期且相符的配對。新的 Session 或宿主變更 Session ID 時須經新的授權握手，不覆蓋有效活動配對或不同帳號。工作項、提示詞、原始識別資訊及一次性票券皆不寫入磁碟。瀏覽器擴充套件仍為 v0.4.7。聚焦 Node 與本機 HTTP 測試已通過；Windows／Edge 實際重開機驗收仍待完成。

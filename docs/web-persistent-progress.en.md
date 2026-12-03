@@ -2,7 +2,7 @@
 
 [Product overview](../README.md) · [繁體中文](web-persistent-progress.md) · [FAQ](web-chat-faq.en.md)
 
-**Unified main branch; Native Session preview feature:** extension v0.4.7, relay v0.4.2-experimental. Windows / Chrome and Edge. New conversations need no pasted pairing text when the app is available and invoked. For Eco, Detailed and legacy visible setup, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
+**Unified main branch; Native Session preview feature:** extension v0.4.7, relay v0.4.8-experimental. Windows / Chrome and Edge. New conversations need no pasted pairing text when the app is available and invoked. For Eco, Detailed and legacy visible setup, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
 
 ## 1. Requirements and installation
 
@@ -58,9 +58,9 @@ git pull --ff-only
 npm run build:web-extension
 ```
 
-Confirm the branch is `main`, reload the same installed extension and refresh ChatGPT. Do not remove it or change its loaded directory. v0.4.7 consolidates the Native Session preview into main, enlarges icons and updates documentation; relay remains v0.4.2-experimental.
+Confirm the branch is `main`, reload the same installed extension and refresh ChatGPT. Do not remove it or change its loaded directory. v0.4.7 consolidates the Native Session preview into main, enlarges icons and updates documentation; relay is now v0.4.8-experimental.
 
-To refresh the Windows tray and launcher icons, run `.\Install-AutoStart.cmd` with no active work, then `.\Check-Connection.ps1`. Existing valid configuration, Native Session and credentials are retained. Restarting the relay clears in-memory bindings and snapshots, so the next reported task must link again. Existing Native Session users do not need to repeat Enable-NativeSession or enter keys; first-time users upgrading from legacy mode still need sections 3 and 4.
+To refresh the Windows tray and launcher icons, run `.\Install-AutoStart.cmd` with no active work, then `.\Check-Connection.ps1`. Existing valid configuration, Native Session and credentials are retained. Restarting the relay clears snapshots; v0.4.8 restores verified, unexpired bindings when the host identity matches. A new session requires a fresh authorized handshake. Existing Native Session users do not need to repeat Enable-NativeSession or enter keys; first-time users upgrading from legacy mode still need sections 3 and 4.
 
 | Windows service action | Command |
 | --- | --- |
@@ -75,3 +75,5 @@ To refresh the Windows tray and launcher icons, run `.\Install-AutoStart.cmd` wi
 On December 2, 2026 a real fresh window/conversation paired automatically and displayed 3/3 completed tasks, 100% and individual durations. [Actual capture (English-localized)](product/web-native-20261202.en.svg). The later Windows reboot check verified tool responses only, not browser rendering; tray and diagnostics also disagreed. Reopen diagnostics and follow the [reboot troubleshooting FAQ](web-chat-faq.en.md). Reboot, consecutive and parallel turns still need end-to-end acceptance. Start with the [Web Chat FAQ](web-chat-faq.en.md); reinstalling is not the default solution.
 
 [Technical design and limits](native-session-pairing.md) · [Legacy guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md) · [Issues](https://github.com/elvis-ntu/codex-task-progres/issues)
+
+**Relay v0.4.8-experimental (December 3, 2026):** fixes a reproducible loss of Native Session reader bindings on relay restart. Existing managed Windows installations automatically save authenticated encrypted binding digests under `%LOCALAPPDATA%\CodexTaskProgressLive\native-bindings.v1` using the existing installation key. Update the same checkout and restart managed services while idle. The first successful native handshake after this update creates the recovery file; subsequent restarts can restore an unexpired matching session. New or rotated sessions require a fresh authorized claim, and active bindings or different owners cannot be replaced. No task rows, prompts, raw identifiers or claim tickets are saved. The browser extension remains v0.4.7. Focused Node/loopback tests passed; full Windows/Edge reboot acceptance remains pending.

@@ -2,7 +2,7 @@
 
 [Product overview](../README.md) · [繁體中文](web-chat-faq.zh-TW.md) · [Complete installation](web-persistent-progress.en.md)
 
-**Applies to:** Windows + Chrome/Edge, Native Session preview extension v0.4.7, relay v0.4.2-experimental. For the previous pairing workflow, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
+**Applies to:** Windows + Chrome/Edge, Native Session preview extension v0.4.7, relay v0.4.8-experimental. For the previous pairing workflow, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
 
 ## One-time setup, everyday use
 
@@ -89,7 +89,7 @@ In the existing installation directory, run PowerShell:
 Invoke-RestMethod http://127.0.0.1:8789/health -TimeoutSec 3 | Format-List
 ```
 
-Expect `ok: True`, `version: 0.4.2-experimental`, `nativeSession: True`. Scheduled startup is asynchronous; recheck health after starting the service rather than reinstalling after the first failed request.
+Expect `ok: True`, `version: 0.4.8-experimental`, `nativeSession: True`. Scheduled startup is asynchronous; recheck health after starting the service rather than reinstalling after the first failed request.
 
 ### Q: After restarting Windows, the tray says ready but Connection diagnostics says False. What should I do?
 
@@ -117,9 +117,9 @@ git pull --ff-only
 npm run build:web-extension
 ```
 
-The branch should be `main`. Reload the same installed extension, verify v0.4.7, and refresh ChatGPT. Relay remains v0.4.2-experimental: the components have independent version numbers. Do not remove the extension, change its loaded directory or re-enter credentials for a routine update.
+The branch should be `main`. Reload the same installed extension, verify v0.4.7, and refresh ChatGPT. Relay is now v0.4.8-experimental: the components have independent version numbers. Do not remove the extension, change its loaded directory or re-enter credentials for a routine update.
 
-To refresh the Windows tray and launcher icons, run `.\Install-AutoStart.cmd` when no work is in progress. Existing valid settings and credentials are retained. Restarting the relay clears in-memory bindings and snapshots; the next reported task must link again. Extension-only upgrades do not normally need a relay restart.
+To refresh the Windows tray and launcher icons, run `.\Install-AutoStart.cmd` when no work is in progress. Existing valid settings and credentials are retained. Restarting the relay clears task snapshots but v0.4.8 can restore verified, unexpired Native Session bindings. Extension-only upgrades do not normally need a relay restart.
 
 ### Q: What do the new icons mean?
 
@@ -136,3 +136,9 @@ The local installation credential is protected by Windows DPAPI and passed to th
 A fresh conversation has succeeded in one real Edge environment. Reboot acceptance remains incomplete: successful tool responses alone do not verify the browser panel. Consecutive turns, parallel-chat isolation, cancellation, image generation with no MCP report, relay restart, Chrome and different accounts still need real acceptance. Native Session is a preview, not a documented OpenAI cross-host pairing guarantee.
 
 For issues, include extension and relay versions, new or subsequent turn, connection indicator, panel screenshot and sanitized diagnostics. Redact sensitive task names. [GitHub Issues](https://github.com/elvis-ntu/codex-task-progres/issues).
+
+### Q: How do I verify reboot recovery?
+
+**Relay v0.4.8-experimental (December 3, 2026):** fixes a reproducible loss of Native Session reader bindings on relay restart. Existing managed Windows installations automatically save authenticated encrypted binding digests under `%LOCALAPPDATA%\CodexTaskProgressLive\native-bindings.v1` using the existing installation key. Update the same checkout and restart managed services while idle. The first successful native handshake after this update creates the recovery file; subsequent restarts can restore an unexpired matching session. New or rotated sessions require a fresh authorized claim, and active bindings or different owners cannot be replaced. No task rows, prompts, raw identifiers or claim tickets are saved. The browser extension remains v0.4.7. Focused Node/loopback tests passed; full Windows/Edge reboot acceptance remains pending.
+
+Run `Invoke-RestMethod http://127.0.0.1:8789/health -TimeoutSec 3 | Format-List`. `nativeRecovery: empty` means no file yet; `ready` means the file was loaded or written successfully, not that a particular chat is linked. `read-error` or `write-error` means local recovery failed; `memory-only` means no recovery path is configured. First verify a real multi-step report, then restart the managed services and repeat in the same chat, followed by a fresh chat and an actual Windows reboot. Do not share the recovery file or credentials. Host app availability, iframe delivery and parallel-chat end-to-end acceptance remain outside the automated tests.

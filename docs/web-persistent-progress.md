@@ -2,7 +2,7 @@
 
 [回首頁](../README.zh-TW.md) · [English](web-persistent-progress.en.md) · [常見問題](web-chat-faq.zh-TW.md)
 
-**main 統一安裝來源，Native Session 預覽功能：** 擴充套件 v0.4.7、Relay v0.4.2-experimental。Windows／Chrome、Edge。新對話不需貼配對文字，但仍取決於 ChatGPT 是否載入並呼叫 MCP。舊版 Eco／Detailed 與可見配對設定請參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
+**main 統一安裝來源，Native Session 預覽功能：** 擴充套件 v0.4.7、Relay v0.4.8-experimental。Windows／Chrome、Edge。新對話不需貼配對文字，但仍取決於 ChatGPT 是否載入並呼叫 MCP。舊版 Eco／Detailed 與可見配對設定請參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
 
 ## 1. 準備與安裝
 
@@ -58,9 +58,9 @@ git pull --ff-only
 npm run build:web-extension
 ```
 
-確認分支為 `main`，Reload 原本擴充套件，再重新整理 ChatGPT；不要移除套件或更換載入資料夾。新版 v0.4.7 將 Native Session 預覽功能合併至 main，放大圖示並更新文件，Relay 仍是 v0.4.2-experimental。
+確認分支為 `main`，Reload 原本擴充套件，再重新整理 ChatGPT；不要移除套件或更換載入資料夾。新版 v0.4.7 將 Native Session 預覽功能合併至 main，放大圖示並更新文件，Relay 更新為 v0.4.8-experimental。
 
-若要一併更新 Windows 常駐與啟動器圖示，在沒有進行中工作時執行 `.\Install-AutoStart.cmd`，再用 `.\Check-Connection.ps1` 檢查。既有有效的 Windows 設定、Native Session 及憑證保留；重啟 Relay 後記憶體內配對及快照會清除。下一輪 MCP 任務需自動重新握手。已完成 Native Session 首次設定者不必重跑 Enable-NativeSession 或重新設定金鑰；從舊版首次啟用者仍須完成第 3、4 步。
+若要一併更新 Windows 常駐與啟動器圖示，在沒有進行中工作時執行 `.\Install-AutoStart.cmd`，再用 `.\Check-Connection.ps1` 檢查。既有有效的 Windows 設定、Native Session 及憑證保留；重啟 Relay 仍清除工作快照；v0.4.8 可在宿主識別一致時恢復已驗證且未逾期的配對。新 Session 需要新的授權握手。已完成 Native Session 首次設定者不必重跑 Enable-NativeSession 或重新設定金鑰；從舊版首次啟用者仍須完成第 3、4 步。
 
 | Windows 服務操作 | 指令 |
 | --- | --- |
@@ -75,3 +75,5 @@ npm run build:web-extension
 2026-12-02：實際新視窗、新對話已成功自動配對並顯示 3/3、100% 與個別時間。[實機截圖](product/web-native-20261202.zh-TW.webp)。後續重開機測試僅確認 MCP 回報成功，尚未確認網頁顯示，系統匣與診斷視窗 Tunnel 狀態亦不一致。請重新診斷並參考 [重開機排除 Q&A](web-chat-faq.zh-TW.md)；重開機、多輪及並行隔離等仍需端對端驗收。先看 [Web Chat Q&A](web-chat-faq.zh-TW.md)，不必為每個故障重新安裝。
 
 [技術設計與限制](native-session-pairing.md) · [舊版手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md) · [問題回報](https://github.com/elvis-ntu/codex-task-progres/issues)
+
+**Relay v0.4.8-experimental（2026-12-03）：** 修正服務重啟遺失 Native Session 配對的可重現缺陷。既有 Windows 管理式安裝沿用原本安裝金鑰，在 `%LOCALAPPDATA%\CodexTaskProgressLive\native-bindings.v1` 加密並驗證配對摘要。更新原本的專案目錄後，在沒有工作進行時從系統匣重啟管理服務。第一次成功的 Native Session 握手會建立恢復檔；之後可恢復尚未逾期且相符的配對。新的 Session 或宿主變更 Session ID 時須經新的授權握手，不覆蓋有效活動配對或不同帳號。工作項、提示詞、原始識別資訊及一次性票券皆不寫入磁碟。瀏覽器擴充套件仍為 v0.4.7。聚焦 Node 與本機 HTTP 測試已通過；Windows／Edge 實際重開機驗收仍待完成。

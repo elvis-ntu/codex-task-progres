@@ -8,14 +8,30 @@ const identityPart = value => typeof value === 'string' && value.length > 0 && v
 // Only use host metadata from an authorized, private MCP transport. Anonymous
 // identifiers correlate calls; they are not authentication credentials.
 export function createNativeSessionRouter({store, clock=Date.now, ticketTtlMs=15*60*1000,
-  sessionTtlMs=24*60*60*1000, maxSessions=128} = {}) {
+  sessionTtlMs=24*60*60*1000, maxSessions=128, persistence} = {}) {
   if (!store) throw new Error('Progress store required');
-  const secret = randomBytes(32), sessions = new Map(), bindings = new Map(), tickets = new Map();
-  function sessionKey(meta) {
+  const secret = persistence?.identityKey ?? randomBytes(32), sessions = new Map(), bindings = new Map(), tickets = new Map();
+  // Restore only verified reader bindings. Task snapshots and claim tickets are
+  // deliberately volatile: a reboot must not display stale running work.
+  for (const {key,owner,binding,touched} of persistence?.load() ?? []) {
+    if (sessions.size>=maxSessions || touched>clock() || clock()-touched>=sessionTtlMs) continue;
+    sessions.set(key,{channel:random(),owner,binding,touched,ticket:null,dormant:true});
+    bindings.set(binding,key);
+  }
+  function persist(replacement, displaced) {
+    if (!persistence) return true;
+    const rows=[];
+    for (const [key,s] of sessions) if (s.binding && key!==replacement?.key && key!==displaced)
+      rows.push({key,owner:s.owner,binding:s.binding,touched:s.touched});
+    if (replacement) rows.push(replacement);
+    return persistence.save(rows);
+  }
+  function sessionIdentity(meta) {
     const subject=meta?.['openai/subject'], session=meta?.['openai/session'], org=meta?.['openai/organization'];
     if (!identityPart(subject)||!identityPart(session)||(org!==undefined&&!identityPart(org)))
       throw new Error('Required host session metadata unavailable');
-    return createHmac('sha256',secret).update(JSON.stringify([org??null,subject,session])).digest('hex');
+    return {key:createHmac('sha256',secret).update(JSON.stringify([org??null,subject,session])).digest('hex'),
+      owner:createHmac('sha256',secret).update(JSON.stringify(['owner',org??null,subject])).digest('hex')};
   }
   function sweep() {
     const now=clock();
@@ -27,17 +43,20 @@ export function createNativeSessionRouter({store, clock=Date.now, ticketTtlMs=15
     }
   }
   function report(meta,update) {
-    sweep(); const key=sessionKey(meta);let s=sessions.get(key);
+    sweep(); const {key,owner}=sessionIdentity(meta);let s=sessions.get(key);
     if(!s) {
       if(sessions.size>=maxSessions) throw new Error('Native session capacity reached');
-      s={channel:random(),touched:clock(),binding:null,ticket:null};
+      s={channel:random(),owner,touched:clock(),binding:null,ticket:null};
       // Do not retain an invalid initial report or consume session capacity.
       store.report(s.channel,update);sessions.set(key,s);
     } else store.report(s.channel,update);
-    s.touched=clock();return {linked:Boolean(s.binding)};
+    s.touched=clock();s.dormant=false;
+    // Refresh the expiry only on verified reports; failed writes are exposed in health.
+    if (s.binding) persist();
+    return {linked:Boolean(s.binding)};
   }
   function issue(meta) {
-    sweep();const key=sessionKey(meta),s=sessions.get(key);
+    sweep();const {key}=sessionIdentity(meta),s=sessions.get(key);
     if(!s) throw new Error('Report progress before linking');
     if(s.binding) return null;
     // Reissue safely; an earlier unclaimed ticket can no longer be used.
@@ -45,18 +64,32 @@ export function createNativeSessionRouter({store, clock=Date.now, ticketTtlMs=15
     const ticket=random(),id=digest(ticket);s.ticket=id;
     tickets.set(id,{key,expires:clock()+ticketTtlMs});return ticket;
   }
+  // A missed first connect call must not leave every later report silently unlinked.
+  // Do not ask again while a live ticket is already being offered by the widget.
+  function needsLink(meta) {
+    sweep();const s=sessions.get(sessionIdentity(meta).key);
+    return Boolean(s&&!s.binding&&(!s.ticket||!tickets.has(s.ticket)));
+  }
   function claim(channel,ticket) {
     sweep();if(!capability(channel)||!capability(ticket))return false;
     const id=digest(ticket),entry=tickets.get(id);if(!entry)return false;
     const s=sessions.get(entry.key),binding=digest(channel);if(!s)return false;
-    // Exact retries are safe; no rebinding, including parallel browser tabs.
+    // Exact retries are safe; never replace an already linked active session.
     if(s.binding)return s.binding===binding;
-    if(bindings.has(binding))return false;
-    s.binding=binding;bindings.set(binding,entry.key);s.touched=clock();return true;
+    const previous=bindings.get(binding);
+    // A host may rotate its session identity after reboot. A fresh valid ticket
+    // can replace only a dormant restored binding of the same subject/org,
+    // never an active session or a different account.
+    // This uses the same authorized cold-start claim, not a timing-based guess.
+    if(previous && (!sessions.get(previous)?.dormant || sessions.get(previous).owner!==s.owner))return false;
+    const touched=clock();
+    if(!persist({key:entry.key,owner:s.owner,binding,touched},previous))return false;
+    if(previous) sessions.delete(previous);
+    s.binding=binding;bindings.set(binding,entry.key);s.touched=touched;s.dormant=false;return true;
   }
   function read(channel) {
     sweep();if(!capability(channel))return null;
     const s=sessions.get(bindings.get(digest(channel)));return s?store.read(s.channel):null;
   }
-  return {report,issue,claim,read};
+  return {report,issue,claim,read,needsLink,recoveryStatus:()=>persistence?.status ?? 'memory-only'};
 }
