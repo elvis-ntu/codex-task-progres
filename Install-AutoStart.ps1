@@ -43,11 +43,21 @@ New-Item -ItemType Directory -Path $script:LiveHome -Force | Out-Null
 $launcher = Join-Path $script:LiveHome 'TaskProgressLive.exe'
 $stagedLauncher = Join-Path $script:LiveHome ('TaskProgressLive-' + [Guid]::NewGuid().ToString('N') + '.exe')
 New-LiveLauncher $stagedLauncher
-# Explicitly stop the prior managed instance before changing settings.
-$task = Get-ScheduledTask -TaskName $script:LiveTask -ErrorAction SilentlyContinue
-if ($task -and $task.State -eq 'Running') { Stop-ScheduledTask -TaskName $script:LiveTask }
-# Task Scheduler may report stopped before the old image releases its file handle.
+# Prepare and verify the schedule BEFORE changing the existing installation.
+# Routine updates at the same path do not need to write the task at all.
 try {
+    $task = Get-ScheduledTask -TaskName $script:LiveTask -TaskPath '\' -ErrorAction SilentlyContinue
+    $action = New-LiveScheduledAction -Root $PSScriptRoot -Launcher $launcher
+    $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+    $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
+    $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
+    $taskSettings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
+    $scheduleResult = Ensure-LiveScheduledAction -ExistingTask $task -Action $action -TaskName $script:LiveTask -RegisterNew {
+        Register-ScheduledTask -TaskName $script:LiveTask -TaskPath '\' -Action $action -Trigger $trigger -Principal $principal -Settings $taskSettings -ErrorAction Stop | Out-Null
+    }
+    Write-Host "Startup schedule: $scheduleResult"
+    Stop-LiveManagedTask -TaskName $script:LiveTask
+    # Task Scheduler may report stopped before the launcher releases its file.
     $deadline = [DateTime]::UtcNow.AddSeconds(10)
     do {
         try { Move-Item -LiteralPath $stagedLauncher -Destination $launcher -Force -ErrorAction Stop; break }
@@ -56,17 +66,11 @@ try {
             Start-Sleep -Milliseconds 250
         }
     } while ($true)
+    if ($null -ne $encrypted) { Set-Content -LiteralPath $secretPath -Value $encrypted -Encoding ASCII -ErrorAction Stop }
+    [pscustomobject]@{ Root=$PSScriptRoot; Node=$node; Tunnel=$TunnelPath; TunnelId=$TunnelId; NativeSession=($null -ne $existing -and $existing.NativeSession -eq $true) } |
+        ConvertTo-Json | Set-Content -LiteralPath (Join-Path $script:LiveHome 'settings.json') -Encoding UTF8 -ErrorAction Stop
+    & (Join-Path $PSScriptRoot 'Start-Live.ps1')
+    Write-Host 'Installation complete: scheduled action and local Relay version verified. Check tunnel and ChatGPT separately.'
 } finally {
     if (Test-Path -LiteralPath $stagedLauncher) { Remove-Item -LiteralPath $stagedLauncher -Force }
 }
-if ($null -ne $encrypted) { Set-Content -LiteralPath $secretPath -Value $encrypted -Encoding ASCII }
-[pscustomobject]@{ Root=$PSScriptRoot; Node=$node; Tunnel=$TunnelPath; TunnelId=$TunnelId; NativeSession=($null -ne $existing -and $existing.NativeSession -eq $true) } |
-    ConvertTo-Json | Set-Content -LiteralPath (Join-Path $script:LiveHome 'settings.json') -Encoding UTF8
-$user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-$action = New-LiveScheduledAction -Root $PSScriptRoot -Launcher $launcher
-$trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
-$principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
-$settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
-Register-ScheduledTask -TaskName $script:LiveTask -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
-Start-ScheduledTask -TaskName $script:LiveTask
-Write-Host 'Installed and launch requested. Check the tray or Check-Connection.ps1.'

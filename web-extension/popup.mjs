@@ -1,4 +1,4 @@
-import { composerTransportError } from './native-diagnostics.mjs';
+import { composerTransportError, inspectRelayHealth, minimumRecoveryRelay } from './native-diagnostics.mjs';
 import { nativeOrigin, nativeHost, verifyNativeBootstrap } from './native-bootstrap.mjs';
 import { threadFromUrl, storageKey, serverOrigin, channelPattern } from './thread.mjs';
 import { normalizeMode, needsRelay, reportingInstruction } from './mode.mjs';
@@ -167,8 +167,7 @@ async function checkHealth() {
       result.healthHttp = health.status;
       if (health.ok) {
         const body = await health.json();
-        result.nativeRelay = body.nativeSession === true;
-        result.relayVersion = typeof body.version === 'string' && /^[0-9.]+(?:-experimental)?$/.test(body.version) ? body.version : null;
+        Object.assign(result, inspectRelayHealth(body, result.native));
       }
     } catch { result.health = 'unreachable'; }
   }
@@ -202,7 +201,20 @@ async function checkHealth() {
   const info = result.composer ?? {};
   const relay = result.relayHttp ? 'Relay HTTP ' + result.relayHttp : result.relay ?? (result.healthHttp ? 'Health HTTP ' + result.healthHttp : result.health ?? '未輪詢');
   const count = result.report ? String(result.report.completed) + '/' + String(result.report.tasks) + ' · ' + String(result.report.percent ?? '—') + '%' : '無快照';
-  health.textContent = (result.globalSaved ? (result.globalEnabled ? '全域已啟用' : '全域已關閉') : '全域未儲存') + ' | ' + relay + ' | ' + count + ' | Composer: ' + (info.kind ?? info.stage ?? 'unknown') +
+  const versionText = 'Extension v' + result.version + ' | Relay ' + (result.relayVersion ?? '未確認') +
+    ' | Recovery: ' + (result.nativeRecovery ?? '未知');
+  const warning = {
+    'relay-too-old': 'Relay 版本過舊（需 ' + minimumRecoveryRelay + ' 以上），請檢查 Windows 實際啟動目錄',
+    'relay-version-unknown':'無法確認 Relay 版本',
+    'invalid-relay-health':'健康端點不是有效的 Task Progress Relay',
+    'native-disabled':'Relay 未啟用 Native Session',
+    'recovery-unknown':'尚無恢復狀態，請檢查 Relay 版本',
+    'recovery-read-error':'恢復檔讀取失敗',
+    'recovery-write-error':'恢復檔寫入失敗',
+    'recovery-memory-only':'Relay 尚未設定持久化路徑',
+    'recovery-disabled':'恢復機制未啟用',
+  }[result.recoveryWarning] ?? '';
+  health.textContent = versionText + (warning ? ' | ' + warning : '') + ' | ' + (result.globalSaved ? (result.globalEnabled ? '全域已啟用' : '全域已關閉') : '全域未儲存') + ' | ' + relay + ' | ' + count + ' | Composer: ' + (info.kind ?? info.stage ?? 'unknown') +
     ' | mounted: ' + String(info.mounted ?? false) + ' | visible: ' + String(info.visible ?? false);
   byId('copy-health').disabled = false;
 }

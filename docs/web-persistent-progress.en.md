@@ -2,7 +2,7 @@
 
 [Product overview](../README.md) · [繁體中文](web-persistent-progress.md) · [FAQ](web-chat-faq.en.md)
 
-**Unified main branch; Native Session preview feature:** extension v0.4.7, relay v0.4.9-experimental. Windows / Chrome and Edge. New conversations need no pasted pairing text when the app is available and invoked. For Eco, Detailed and legacy visible setup, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
+**Unified main branch; Native Session preview feature:** extension v0.4.8, relay v0.4.9-experimental. Windows / Chrome and Edge. New conversations need no pasted pairing text when the app is available and invoked. For Eco, Detailed and legacy visible setup, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
 
 ## 1. Requirements and installation
 
@@ -80,3 +80,11 @@ On December 2, 2026 a real fresh window/conversation paired automatically and di
 
 
 **Relay v0.4.9-experimental (2026-12-03):** additional sandbox-tested recovery fixes. A missing in-memory baseline after a mid-turn relay crash now returns actionable RECOVERY_REQUIRED instructions; the reporter must resend the full verified plan with the same turn ID and sequence zero. Unacknowledged offers permit a new link request on a later report after 90 seconds; a terminal report also requests linking if no offer is active. No task content is saved to disk. Update the existing checkout and restart managed services when idle; refresh the MCP tool definition if needed. Browser extension stays v0.4.7. See [sandbox verification](docs/sandbox-recovery-verification.md) for actual test commands and limitations.
+
+
+### Safe updates for an existing managed Windows Git installation
+
+Review local edits in the installed checkout with `git status --short`. When idle, run `git pull --ff-only`, then `.\Update-Live.ps1` only after pull succeeds. It verifies checkout/schedule/configuration paths, branch, clean worktree, tests and the running Relay version, stopping on failures. **Routine updates need no task registration or new key.** Reload the same installed extension (v0.4.8) and refresh ChatGPT. Run `.\Check-Connection.ps1`: `CheckoutMatchesConfiguration`, `ScheduleMatchesConfiguration` and `RelayVersionMatches` should all be True. Only an intentional installation move needs `.\Install-AutoStart.ps1` in the new checkout; on 0x80070005 use authorized elevation under the same Windows account, or contact your administrator if policy forbids it. Do not delete the existing task or reset credentials.
+
+
+**December 3, 2026 — Windows deployment and recovery:** the tested Relay remains v0.4.9-experimental; extension v0.4.8 adds explicit Relay version and recovery diagnostics. The observed installation was initially running a different, older checkout (v0.4.2). After moving to the updated checkout, Windows denied a schedule write with HRESULT 0x80070005; the previous installer printed success anyway. Updating the existing scheduled action under the same elevated Windows account corrected the registered path. Before reboot, health reported v0.4.9 and recovery changed from empty to ready after a real native handshake. After the reported reboot, four same-conversation MCP reports (sequence 0–3) returned OK, with no connect call. This verifies same-conversation report/link recovery in that environment, not visual rendering or every fresh conversation. See [deployment verification](windows-deployment-verification.md).

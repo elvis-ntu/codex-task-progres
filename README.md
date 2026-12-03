@@ -2,7 +2,7 @@
 
 **See what your AI is doing. Right where you work.**
 
-**Latest: Web Chat v0.4.7 + Relay v0.4.9-experimental — one main-branch installation** · [Legacy v0.3.7 (historical)](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat FAQ](docs/web-chat-faq.en.md)
+**Latest: Web Chat v0.4.8 + Relay v0.4.9-experimental — one main-branch installation** · [Legacy v0.3.7 (historical)](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat FAQ](docs/web-chat-faq.en.md)
 
 
 [繁體中文](README.zh-TW.md) · [Install & update](#install--update) · [Features](#platform-setup--features) · [Token usage](#token-usage) · [Privacy](#privacy--security)
@@ -39,7 +39,7 @@ Whether you code in a terminal, work in the Codex desktop app, or run a long Cha
 
 | Package | Included | Download |
 | --- | --- | --- |
-| **Unified source — all platforms** | CLI v0.4.0, Windows floating panel and login manager, Chrome/Edge Native Session v0.4.7 preview | [Source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [Main branch](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
+| **Unified source — all platforms** | CLI v0.4.0, Windows floating panel and login manager, Chrome/Edge Native Session v0.4.8 preview | [Source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [Main branch](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
 
 Install [Node.js](https://nodejs.org/) 20.12+ and [Git](https://git-scm.com/) if using Git. Keep one checkout in a permanent folder. To get the all-platform version on a new machine:
 
@@ -122,7 +122,7 @@ Choose the local conversation or use the most recently active one. Select **Foll
 
 **Where it appears:** immediately above the ChatGPT message composer. Edge/Chrome does **not** need a separate right sidebar. The Windows tray icon manages services; it is not a task progress panel.
 
-**Native Session (preview v0.4.7):** configure once, without pasting pairing instructions or keys into regular new chats. On December 2, 2026 a real fresh Edge window/conversation displayed a successful connection, 3/3 tasks, individual times and 100% terminal state (11 seconds). This capture predates the later Windows reboot check. ChatGPT still controls MCP availability and invocation on each turn; multi-turn and parallel-conversation isolation require further acceptance.
+**Native Session (preview v0.4.8):** configure once, without pasting pairing instructions or keys into regular new chats. On December 2, 2026 a real fresh Edge window/conversation displayed a successful connection, 3/3 tasks, individual times and 100% terminal state (11 seconds). This capture predates the later Windows reboot check. ChatGPT still controls MCP availability and invocation on each turn; multi-turn and parallel-conversation isolation require further acceptance.
 
 **Setup:** build and load the extension, install the relay with your own Secure MCP Tunnel, run Enable-NativeSession.cmd, then connect local Native Session in the popup. Check the two new MCP tools. After one-time setup, make normal requests; use @ to select Task Progress Live when the host requires it. Eco can be timer-only; Native Session supports local Balanced mode.
 
@@ -162,7 +162,7 @@ These figures exclude tool schemas, result tokens, repeated conversation context
 
 **Disclaimer:** Task Progress is an independent community project, not an official OpenAI product. Your ChatGPT/Codex subscriptions, account permissions, API/tunnel access and organization policies are your responsibility. Custom MCP write access and host UI support vary by account. The project does not promise lower bills or subscription usage, exact completion-time predictions, universal host compatibility or uninterrupted operation. Use previews and self-hosted services at your own discretion.
 
-The December 2, 2026 Native Session acceptance verifies one real fresh-window/fresh-conversation success. A later reboot test received successful MCP reports, but browser-panel rendering has not been confirmed and tray/diagnostic tunnel status differed. Reboot, watchdog, multi-turn and parallel-chat acceptance remain open. See the [FAQ](docs/web-chat-faq.en.md). The Windows desktop view is not a native sidebar. No release-store or one-click cloud installation is implied.
+**December 3, 2026 — Windows deployment and recovery:** the tested Relay remains v0.4.9-experimental; extension v0.4.8 adds explicit Relay version and recovery diagnostics. The observed installation was initially running a different, older checkout (v0.4.2). After moving to the updated checkout, Windows denied a schedule write with HRESULT 0x80070005; the previous installer printed success anyway. Updating the existing scheduled action under the same elevated Windows account corrected the registered path. Before reboot, health reported v0.4.9 and recovery changed from empty to ready after a real native handshake. After the reported reboot, four same-conversation MCP reports (sequence 0–3) returned OK, with no connect call. This verifies same-conversation report/link recovery in that environment, not visual rendering or every fresh conversation. See [deployment verification](docs/windows-deployment-verification.md).
 
 ## More
 
@@ -178,3 +178,11 @@ Inspired by [Claude Code Task Progress](https://github.com/elvis-ntu/claude-code
 
 
 **Relay v0.4.9-experimental (2026-12-03):** additional sandbox-tested recovery fixes. A missing in-memory baseline after a mid-turn relay crash now returns actionable RECOVERY_REQUIRED instructions; the reporter must resend the full verified plan with the same turn ID and sequence zero. Unacknowledged offers permit a new link request on a later report after 90 seconds; a terminal report also requests linking if no offer is active. No task content is saved to disk. Update the existing checkout and restart managed services when idle; refresh the MCP tool definition if needed. Browser extension stays v0.4.7. See [sandbox verification](docs/sandbox-recovery-verification.md) for actual test commands and limitations.
+
+
+### Safe updates for an existing managed Windows Git installation
+
+Review local edits in the installed checkout with `git status --short`. When idle, run `git pull --ff-only`, then `.\Update-Live.ps1` only after pull succeeds. It verifies checkout/schedule/configuration paths, branch, clean worktree, tests and the running Relay version, stopping on failures. **Routine updates need no task registration or new key.** Reload the same installed extension (v0.4.8) and refresh ChatGPT. Run `.\Check-Connection.ps1`: `CheckoutMatchesConfiguration`, `ScheduleMatchesConfiguration` and `RelayVersionMatches` should all be True. Only an intentional installation move needs `.\Install-AutoStart.ps1` in the new checkout; on 0x80070005 use authorized elevation under the same Windows account, or contact your administrator if policy forbids it. Do not delete the existing task or reset credentials.
+
+
+**December 3, 2026 — Windows deployment and recovery:** the tested Relay remains v0.4.9-experimental; extension v0.4.8 adds explicit Relay version and recovery diagnostics. The observed installation was initially running a different, older checkout (v0.4.2). After moving to the updated checkout, Windows denied a schedule write with HRESULT 0x80070005; the previous installer printed success anyway. Updating the existing scheduled action under the same elevated Windows account corrected the registered path. Before reboot, health reported v0.4.9 and recovery changed from empty to ready after a real native handshake. After the reported reboot, four same-conversation MCP reports (sequence 0–3) returned OK, with no connect call. This verifies same-conversation report/link recovery in that environment, not visual rendering or every fresh conversation. See [deployment verification](docs/windows-deployment-verification.md).

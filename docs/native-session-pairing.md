@@ -1,4 +1,4 @@
-# Native Session pairing — preview on main (extension v0.4.7 / relay v0.4.9-experimental)
+# Native Session pairing — preview on main (extension v0.4.8 / relay v0.4.9-experimental)
 
 The implementation is now consolidated into main. Native Session remains opt-in and experimental; the legacy reporting mode is retained. The goal is no per-chat setup text, no channel key in a user message, and reliable conversation isolation. One real Edge fresh-window/fresh-chat test succeeded on 2026-12-02. Parallel chats, cancellation, repeated turns and other hosts still require acceptance.
 
@@ -123,3 +123,6 @@ The red regression on original native-session blob `8f5a8c5f9ae280edb64ed7c1c62d
 
 
 **Relay v0.4.9-experimental (2026-12-03):** additional sandbox-tested recovery fixes. A missing in-memory baseline after a mid-turn relay crash now returns actionable RECOVERY_REQUIRED instructions; the reporter must resend the full verified plan with the same turn ID and sequence zero. Unacknowledged offers permit a new link request on a later report after 90 seconds; a terminal report also requests linking if no offer is active. No task content is saved to disk. Update the existing checkout and restart managed services when idle; refresh the MCP tool definition if needed. Browser extension stays v0.4.7. See [sandbox verification](docs/sandbox-recovery-verification.md) for actual test commands and limitations.
+
+
+**December 3, 2026 — Windows deployment and recovery:** the tested Relay remains v0.4.9-experimental; extension v0.4.8 adds explicit Relay version and recovery diagnostics. The observed installation was initially running a different, older checkout (v0.4.2). After moving to the updated checkout, Windows denied a schedule write with HRESULT 0x80070005; the previous installer printed success anyway. Updating the existing scheduled action under the same elevated Windows account corrected the registered path. Before reboot, health reported v0.4.9 and recovery changed from empty to ready after a real native handshake. After the reported reboot, four same-conversation MCP reports (sequence 0–3) returned OK, with no connect call. This verifies same-conversation report/link recovery in that environment, not visual rendering or every fresh conversation. See [deployment verification](windows-deployment-verification.md).

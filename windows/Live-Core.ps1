@@ -1,6 +1,7 @@
 # Shared Windows PowerShell 5.1 helpers. Credentials are never accepted on the command line.
 $script:LiveHome = Join-Path $env:LOCALAPPDATA 'CodexTaskProgressLive'
 $script:LiveTask = 'CodexTaskProgressLive'
+. (Join-Path $PSScriptRoot 'Live-Deployment.ps1')
 function Get-LiveRetryDelay([int]$Failures) {
     return [int][Math]::Min(120, 5 * [Math]::Pow(2, [Math]::Min(5, [Math]::Max(0, $Failures - 1))))
 }
@@ -141,15 +142,41 @@ function Test-LiveHttp([string]$Url, [int]$ExpectedStatus) {
         try { return ([int]$response.StatusCode -eq $ExpectedStatus) } finally { $response.Dispose() }
     } catch { return $false }
 }
+function Assert-LiveDeployment([string]$Root) {
+    $settings = Get-LiveSettings
+    $task = Get-ScheduledTask -TaskName $script:LiveTask -TaskPath '\' -ErrorAction Stop
+    $info = Get-LiveDeploymentInfo $Root $settings $task (Join-Path $script:LiveHome 'TaskProgressLive.exe')
+    if (-not $info.CheckoutMatchesConfiguration -or -not $info.ScheduleMatchesConfiguration) {
+        throw 'Checkout, configured root and scheduled action do not agree. Run Check-Connection.ps1. For an intentional move, run Install-AutoStart.ps1 from the new root with the same Windows account.'
+    }
+    if ($task.State -eq 'Disabled') { throw 'Startup task is disabled; enable it explicitly first.' }
+    if (-not $info.ExpectedRelayVersion) { throw 'Cannot determine the Relay version in this checkout.' }
+    return [pscustomobject]@{ Settings = $settings; Task = $task; Version = $info.ExpectedRelayVersion }
+}
 function Get-LiveStatus {
-    $task = Get-ScheduledTask -TaskName $script:LiveTask -ErrorAction SilentlyContinue
-    [pscustomobject]@{
+    $task = Get-ScheduledTask -TaskName $script:LiveTask -TaskPath '\' -ErrorAction SilentlyContinue
+    $settings = $null
+    try { $settings = Get-LiveSettings } catch {}
+    $info = Get-LiveDeploymentInfo (Split-Path $PSScriptRoot -Parent) $settings $task (Join-Path $script:LiveHome 'TaskProgressLive.exe')
+    $health = Get-LiveRelayHealth
+    $fields = [ordered]@{
         Relay = Test-LiveHttp 'http://127.0.0.1:8789/progress-state' 401
+        RelayVersion = $health.Version
+        ExpectedRelayVersion = $info.ExpectedRelayVersion
+        RelayVersionMatches = Test-LiveRelayVersion $health $info.ExpectedRelayVersion ($settings.NativeSession -eq $true)
+        NativeSession = $health.NativeSession
+        NativeRecovery = $health.NativeRecovery
         TunnelHealth = Test-LiveHttp 'http://127.0.0.1:8790/healthz' 200
         TunnelReady = Test-LiveHttp 'http://127.0.0.1:8790/readyz' 200
         McpSession = 'Not verified; test in ChatGPT'
         AutoStart = ($null -ne $task -and $task.State -ne 'Disabled')
+        CheckoutRoot = $info.CheckoutRoot
+        ConfiguredRoot = $info.ConfiguredRoot
+        ScheduledRoot = $info.ScheduledRoot
+        CheckoutMatchesConfiguration = $info.CheckoutMatchesConfiguration
+        ScheduleMatchesConfiguration = $info.ScheduleMatchesConfiguration
     }
+    [pscustomobject]$fields
 }
 function Write-LiveLog([string]$Message) {
     # Only fixed supervisor event strings are passed here; no URLs, keys or child output.

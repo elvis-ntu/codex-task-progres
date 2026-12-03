@@ -1,0 +1,22 @@
+name: Deployment regression
+on:
+  push:
+    branches: [main, windows-deployment-hardening]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  deployment:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Windows PowerShell parser and deployment policy
+        shell: powershell
+        run: .\windows\Test-Live-Deployment.ps1
+      - name: Browser Relay health diagnostics
+        shell: powershell
+        run: node --test web-extension/relay-health.test.mjs

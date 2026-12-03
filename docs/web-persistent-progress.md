@@ -2,7 +2,7 @@
 
 [回首頁](../README.zh-TW.md) · [English](web-persistent-progress.en.md) · [常見問題](web-chat-faq.zh-TW.md)
 
-**main 統一安裝來源，Native Session 預覽功能：** 擴充套件 v0.4.7、Relay v0.4.9-experimental。Windows／Chrome、Edge。新對話不需貼配對文字，但仍取決於 ChatGPT 是否載入並呼叫 MCP。舊版 Eco／Detailed 與可見配對設定請參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
+**main 統一安裝來源，Native Session 預覽功能：** 擴充套件 v0.4.8、Relay v0.4.9-experimental。Windows／Chrome、Edge。新對話不需貼配對文字，但仍取決於 ChatGPT 是否載入並呼叫 MCP。舊版 Eco／Detailed 與可見配對設定請參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
 
 ## 1. 準備與安裝
 
@@ -80,3 +80,11 @@ npm run build:web-extension
 
 
 **Relay v0.4.9-experimental（2026-12-03）：** 沙盒實測後補強斷線恢復。工作中途重啟導致基準快照遺失時，回報端會收到 RECOVERY_REQUIRED，必須用同一 turn ID、sequence 0 重送完整且已驗證的工作清單。沒有收到握手確認時，90 秒後的下一次回報可再次要求連線；未建立連線且沒有進行中的握手時，結束回報也會要求連線。任務內容仍不寫入磁碟。更新原本的專案並在空閒時重啟管理服務；必要時更新 MCP 工具定義。瀏覽器擴充套件維持 v0.4.7。實際測試及限制見 [沙盒驗證紀錄](docs/sandbox-recovery-verification.md)。
+
+
+### 安全更新已安裝的 Windows Git 版本
+
+先在原本安裝的目錄執行 `git status --short`，妥善保留本機修改。在空閒時使用 `git pull --ff-only`，成功後執行 `.\Update-Live.ps1`；腳本檢查三個路徑、分支、工作樹、測試及實際 Relay 版本，任一失敗就停止。**例行更新不必重新註冊排程或輸入金鑰。** 完成後 Reload 同一個已安裝擴充套件（v0.4.8）、重新整理 ChatGPT。執行 `.\Check-Connection.ps1` 確認 `CheckoutMatchesConfiguration`、`ScheduleMatchesConfiguration`、`RelayVersionMatches` 都為 True。若是刻意搬移安裝目錄，才從新目錄執行 `.\Install-AutoStart.ps1`；遇到 0x80070005 時需同一 Windows 帳號的授權管理員權限，若管理政策禁止則聯絡管理員，不刪除排程或重設憑證。
+
+
+**2026-12-03｜Windows 安裝與連線恢復：** Relay 維持已測試的 v0.4.9-experimental；擴充套件 v0.4.8 新增 Relay 版本及恢復診斷。實機原本執行另一份舊專案（v0.4.2），搬移時 Windows 排程回報 HRESULT 0x80070005，舊安裝器卻仍印出成功訊息。使用同一帳號以管理員權限修正既有排程後，確認路徑正確。重開機前健康端點為 v0.4.9，實際握手後 recovery 由 empty 變 ready；使用者回報已重開機後，同一對話連續四次 MCP 回報（sequence 0–3）均為 OK，沒有呼叫 connect。這是同一對話回報與配對恢復的實機證據，不等同於畫面或每個新對話皆已驗收。詳見 [Windows 安裝與恢復驗證](windows-deployment-verification.md)。
