@@ -1,4 +1,4 @@
-# Native Session pairing — preview on main (extension v0.4.13 / relay v0.4.10-experimental)
+# Native Session pairing — preview on main (extension v0.4.14 / relay v0.4.10-experimental)
 
 The implementation is now consolidated into main. Native Session remains opt-in and experimental; the legacy reporting mode is retained. The goal is no per-chat setup text, no channel key in a user message, and reliable conversation isolation. One real Edge fresh-window/fresh-chat test succeeded on 2026-12-02. Parallel chats, cancellation, repeated turns and other hosts still require acceptance.
 
@@ -161,3 +161,7 @@ Use `Check-Connection.ps1 -ExtensionId` with the actual public ID to verify curr
 ## v0.4.13 — approval/resume and verified Detailed counts
 
 **v0.4.13 preview (2026-12-03):** preserves last-confirmed task rows across ambiguous tool-approval pauses and resumes; resumes live progress only on verified task changes, accepts terminal reports, and distinguishes unreported turns from real progress. Detailed now explicitly requests verified `count: { done, total }` at meaningful checkpoints; metric columns accommodate typical percentages and counts. This release updates MCP reporting guidance without changing the schema or Relay protocol version. After updating, reload the existing extension, restart the managed Relay (the updater does this), refresh the Task Progress Live MCP tool definitions, and refresh ChatGPT. No new key, new extension ID, or reinstallation is needed for an intact installation. See [PR #14](https://github.com/elvis-ntu/codex-task-progres/pull/14) and the Web Chat FAQ. The 22 focused Node tests passed again on the candidate; real ChatGPT approval/resume and Detailed counts still require live acceptance. Dot is not supported by this release.
+
+## v0.4.14 — version consistency
+
+**v0.4.14 preview (2026-12-03):** the browser popup reads its actual loaded manifest version instead of a hardcoded label. The Windows tray shows the supervisor package version captured at startup and the live Relay version from its health endpoint. `Check-Connection.ps1` compares the source and built web-package versions; this does not prove which package Edge has loaded. The Relay protocol version remains v0.4.10-experimental. Update the same registered checkout while idle, then Reload the existing extension and refresh ChatGPT. No MCP schema or reporting policy changed in this maintenance update. Focused popup initialization tests passed; Windows and installed-browser acceptance are separate.
