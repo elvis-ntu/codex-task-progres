@@ -159,7 +159,12 @@ function Get-LiveStatus {
     try { $settings = Get-LiveSettings } catch {}
     $info = Get-LiveDeploymentInfo (Split-Path $PSScriptRoot -Parent) $settings $task (Join-Path $script:LiveHome 'TaskProgressLive.exe')
     $health = Get-LiveRelayHealth
+    $webVersion = Get-LiveWebPackageVersion $info.CheckoutRoot
+    $builtVersion = Get-LiveWebPackageVersion $info.CheckoutRoot -Built
     $fields = [ordered]@{
+        WebPackageVersion = $webVersion
+        BuiltWebPackageVersion = $builtVersion
+        WebPackageVersionMatches = (-not [string]::IsNullOrWhiteSpace($webVersion) -and $webVersion -ceq $builtVersion)
         Relay = Test-LiveHttp 'http://127.0.0.1:8789/progress-state' 401
         RelayVersion = $health.Version
         ExpectedRelayVersion = $info.ExpectedRelayVersion
