@@ -2,7 +2,7 @@
 
 [Product overview](../README.md) · [繁體中文](web-chat-faq.zh-TW.md) · [Complete installation](web-persistent-progress.en.md)
 
-**Applies to:** Windows + Chrome/Edge, Native Session preview extension v0.4.13, relay v0.4.10-experimental. For the previous pairing workflow, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
+**Applies to:** Windows + Chrome/Edge, Native Session preview extension v0.4.14, relay v0.4.10-experimental. For the previous pairing workflow, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
 
 ## One-time setup, everyday use
 
@@ -70,6 +70,10 @@ A confirmed lifecycle defect can occur when the host Stop control disappears for
 ### Q: Why does the next request still show the previous 100%?
 
 That is stale data, not completion of the current request. v0.4.5 fixes one reproduced lifecycle defect where a terminal report received while the host was idle left a local observation open. After a newly observed send/host turn, old tasks should be retired; an unreported turn should show only activity. If the issue recurs, capture both turns and sanitized diagnostics. Real multi-turn acceptance remains necessary.
+
+### Q: Why do Edge and the popup show different versions, and why is there no tray version?
+
+**v0.4.14 preview (2026-12-03):** the browser popup reads its actual loaded manifest version instead of a hardcoded label. The Windows tray shows the supervisor package version captured at startup and the live Relay version from its health endpoint. `Check-Connection.ps1` compares the source and built web-package versions; this does not prove which package Edge has loaded. The Relay protocol version remains v0.4.10-experimental. Update the same registered checkout while idle, then Reload the existing extension and refresh ChatGPT. No MCP schema or reporting policy changed in this maintenance update. Focused popup initialization tests passed; Windows and installed-browser acceptance are separate.
 
 ## Troubleshoot a connection
 
