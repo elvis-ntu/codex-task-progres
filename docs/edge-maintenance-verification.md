@@ -14,3 +14,7 @@
 
 ## Existing acceptance evidence
 [Final v0.4.12 sandbox gate](https://github.com/elvis-ntu/codex-task-progres/actions/runs/47088871822): 150 Node tests and 107 named Chromium checks, with an isolated Linux host and synthetic ChatGPT. Live Edge, Windows permission dialogs and actual hosted ChatGPT remain distinct from the sandbox. The user's latest MCP responses are a reporting-path check, not a rendered-panel proof.
+
+## Verified Windows CI
+
+[Deployment regression run 47093868198](https://github.com/elvis-ntu/codex-task-progres/actions/runs/47093868198) passed on exact source commit `d235d386d974b7e775c6757d0b8cbeeb1331c160`: **36/36** Windows PowerShell parser/deployment assertions and **5/5** Relay diagnostic tests. This includes the wrong extension ID despite a valid manifest, absent/stale registration, extra allowed origin, missing executable, corrupt manifest, invalid origin, restart order and current one-click installer instructions. An initial run failed on a PowerShell `$HOME` automatic-variable name collision; the corrected source passed. The Windows checks use temporary fixture files and mocked task commands, not the user's installed service or real browser. No extension or Relay code changed, and the prior full Chromium/Node acceptance remains historical rather than a new run in this maintenance update.
