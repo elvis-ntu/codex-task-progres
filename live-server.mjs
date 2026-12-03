@@ -17,11 +17,11 @@ const task = z.object({
 });
 
 function createMcp(store, native) {
-  const mcp = new McpServer({ name: 'task-progress-live', version: native ? '0.4.9-experimental' : '0.3.0' },
+  const mcp = new McpServer({ name: 'task-progress-live', version: native ? '0.4.10-experimental' : '0.3.0' },
     native ? { instructions: nativeInstructions } : {});
   mcp.registerTool('report_task_progress', {
     title: 'Report live task progress',
-    description: (native ? 'Native session progress: omit channel unless the user supplied a legacy channel. When a report requests linking, call connect_task_progress once for that request. ' : 'Paired multi-step progress only. ') + 'Start new turnId with sequence 0, running and initial tasks. Increment sequence; patch=true updates named rows, false/omitted replaces. Finish ended/interrupted; empty patch retains tasks. On RECOVERY_REQUIRED resend the full truthful task list with same turnId, sequence 0, running, patch false, then sequence 1 onward. Omit unknown counts. Short non-sensitive titles.',
+    description: (native ? 'Native session progress: omit channel unless the user supplied a legacy channel. When a report requests linking, call connect_task_progress once for that request. Plain OK means Balanced; Detailed responses request changed verified subitem counts or statuses. Follow latest response. ' : 'Paired multi-step progress only. ') + 'Start new turnId with sequence 0, running and initial tasks. Increment sequence; patch=true updates named rows, false/omitted replaces. Finish ended/interrupted; empty patch retains tasks. On RECOVERY_REQUIRED resend the full truthful task list with same turnId, sequence 0, running, patch false, then sequence 1 onward. Omit unknown counts. Short non-sensitive titles.',
     inputSchema: z.object({
       channel: native ? token.optional() : token, turnId: z.string().regex(/^[a-zA-Z0-9_-]{8,80}$/),
       sequence: z.number().int().nonnegative(),
@@ -46,7 +46,7 @@ export function createLiveServer({ store = createProgressStore(), nativeInstallK
   if (await handleNativeRequest(request, response, native, nativeInstallKey)) return;
   if (request.url === '/health' && request.method === 'GET') {
     return response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
-      .end(JSON.stringify({ ok: true, service: 'task-progress-live', version: '0.4.9-experimental', transport: 'stateless', nativeSession: Boolean(native), nativeRecovery: native?.recoveryStatus() ?? 'disabled' }));
+      .end(JSON.stringify({ ok: true, service: 'task-progress-live', version: '0.4.10-experimental', transport: 'stateless', nativeSession: Boolean(native), nativeRecovery: native?.recoveryStatus() ?? 'disabled' }));
   }
   if (request.url === '/progress-state') {
     if (request.method !== 'GET') return response.writeHead(405, { Allow: 'GET' }).end();

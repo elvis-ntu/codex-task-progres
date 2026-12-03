@@ -343,8 +343,11 @@
           turn.restoreRetired(saved[key]);
         } catch {}
         savedRetired = turn.retiredIds().join(',');
-        binding = response.binding; mode = response.mode;
+        binding = response.binding;
       }
+      // Balanced and Detailed share a verified native binding; update cadence
+      // without disposing the active task rows or resetting the local clock.
+      mode = response.mode;
       const busy = busyNow(), view = response.error ? null : response.snapshot;
       const prep = response.preparation;
       latestPrep = prep ?? null;

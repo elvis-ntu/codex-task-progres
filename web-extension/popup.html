@@ -9,7 +9,7 @@ textarea{min-height:72px}button{padding:6px}p{line-height:1.5;margin:8px 0}
 .check{display:flex;align-items:flex-start;gap:8px}.check input{margin-top:3px}
 </style></head>
 <body>
-<h1>Task Progress · Native Session 實驗版 v0.4.8</h1>
+<h1>Task Progress · Native Session 實驗版 v0.4.9</h1>
 <h2>進度面板診斷</h2>
 <p id="health" role="status">檢查中…</p>
 <button id="refresh-health">重新檢查</button>
@@ -17,7 +17,7 @@ textarea{min-height:72px}button{padding:6px}p{line-height:1.5;margin:8px 0}
 <p id="status" role="status"></p>
 <h2>全域設定（只需設定一次）</h2>
 <label class="check"><input id="enabled" type="checkbox">自動配對所有未個別設定的對話</label>
-<label for="mode">預設回報模式</label>
+<label for="mode">預設回報模式（選擇後按「儲存全域設定」）</label>
 <select id="mode">
 <option value="eco">Eco · 僅本機計時、不需 MCP</option>
 <option value="balanced" selected>Balanced · 里程碑增量回報（建議）</option>
@@ -27,8 +27,8 @@ textarea{min-height:72px}button{padding:6px}p{line-height:1.5;margin:8px 0}
 <input id="origin" type="url" placeholder="http://127.0.0.1:8789">
 <label class="check"><input id="prepare" type="checkbox" checked>自動準備首次回報設定</label>
 <label class="check"><input id="attach" type="checkbox" checked>直接輸入需求，自動附加設定（建議；可見、保留原文、不代送；只需授權一次）</label>
-<label class="check"><input id="native" type="checkbox">Native Session（實驗版）：不修改對話文字，只支援本機 Balanced 模式</label>
-<button id="connect-local">連接本機 Native Session（首次啟用）</button>
+<label class="check"><input id="native" type="checkbox">Native Session（實驗版）：不修改對話文字，支援本機 Balanced 與 Detailed（Detailed 需 Relay v0.4.10 以上）</label>
+<button id="connect-local">連接本機 Native Session（首次啟用／恢復授權）</button>
 <p>先在 Windows 執行 Enable-NativeSession.cmd。安裝程式要求的是擴充套件 ID，不是金鑰。之後按上方按鈕安全連接，不用複製憑證。</p>
 <button id="copy-extension-id">複製擴充套件 ID（非金鑰）</button>
 <details><summary>進階：舊版手動本機設定</summary>
@@ -46,5 +46,5 @@ textarea{min-height:72px}button{padding:6px}p{line-height:1.5;margin:8px 0}
 <label for="instruction">回報指令（備援：手動複製）</label>
 <textarea id="instruction" readonly></textarea>
 <button id="copy">複製回報指令</button>
-<p>Native Session 模式不修改對話文字，仍需 ChatGPT 載入新版 MCP 並完成實驗握手。舊模式才使用可見的自動附加設定。若工具不可用或握手未成功，可能只有計時。Eco 不呼叫 MCP；請勿分享配對金鑰。</p>
+<p>Native Session 模式不修改對話文字，仍需 ChatGPT 載入新版 MCP 並完成實驗握手。舊模式才使用可見的自動附加設定。若工具不可用或握手未成功，可能只有計時。Eco 僅顯示本機計時、保留既有 Native 授權；宿主 MCP 是否呼叫仍由 ChatGPT 決定。切換回 Balanced／Detailed 不需重輸金鑰。請勿分享配對金鑰。</p>
 <script type="module" src="popup.mjs"></script></body></html>

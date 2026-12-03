@@ -1,4 +1,4 @@
-# Native Session pairing — preview on main (extension v0.4.8 / relay v0.4.9-experimental)
+# Native Session pairing — preview on main (extension v0.4.9 / relay v0.4.10-experimental)
 
 The implementation is now consolidated into main. Native Session remains opt-in and experimental; the legacy reporting mode is retained. The goal is no per-chat setup text, no channel key in a user message, and reliable conversation isolation. One real Edge fresh-window/fresh-chat test succeeded on 2026-12-02. Parallel chats, cancellation, repeated turns and other hosts still require acceptance.
 
@@ -18,7 +18,7 @@ For an existing installation, migrate to main and keep the original checkout and
 - Update the branch and build the extension, then reload the existing extension without removing it.
 - Run Enable-NativeSession.cmd from the installed project directory. Paste the public 32-letter extension ID (from the extension popup or edge://extensions), not a credential.
 - The installer generates and stores a separate random key using Windows DPAPI for the current user, registers an allowlisted Native Messaging host and restarts the existing managed task. It checks nativeSession: true before reporting success. Repeating setup with the same ID retains the key.
-- In the extension, click "Connect local Native Session" (連接本機 Native Session) and approve the browser's optional Native Messaging and loopback permissions. The browser obtains the key through the registered host and validates both relay health and key authentication before saving its global Balanced Native settings. No credential is printed, copied or added to chat text.
+- In the extension, click "Connect local Native Session" (連接本機 Native Session) and approve the browser's optional Native Messaging and loopback permissions. The browser obtains the key through the registered host and validates both relay health and key authentication before saving its global Native settings in the selected Balanced or Detailed mode. No credential is printed, copied or added to chat text.
 - Refresh the ChatGPT MCP tool definition once. Confirm report_task_progress permits an omitted channel and connect_task_progress exists. Start a fresh conversation with a genuine multi-step request.
 
 Historical v0.4.1 evidence: Windows PowerShell/DPAPI, native host compilation, browser permission and actual ChatGPT end-to-end linking still require Windows/browser acceptance. Five focused Node tests of the browser setup verifier passed; the Windows regression checks are included in windows/Test-Live.ps1 but were not executed in the Linux development environment. A successful local setup is not a successful ChatGPT handshake.
@@ -37,7 +37,7 @@ npm test
 npm run build:web-extension
 ```
 
-Use a separate checkout and test extension profile if possible. Enable the experimental relay with the one-time local environment configuration; restart it and refresh the MCP definition in ChatGPT once. Check that the reporter accepts an omitted channel and the connect tool exists. In the experimental extension settings enable global Balanced and Native Session, enter the same installation key in its password field, and save. Existing explicit thread overrides still take precedence. Native mode is limited to loopback Balanced. Never paste the installation key or any ticket into a conversation.
+Use a separate checkout and test extension profile if possible. Enable the experimental relay with the one-time local environment configuration; restart it and refresh the MCP definition in ChatGPT once. Check that the reporter accepts an omitted channel and the connect tool exists. In the experimental extension settings enable global Balanced or Detailed and Native Session, enter the same installation key in its password field, and save. Existing explicit thread overrides still take precedence. Native mode supports Balanced and Detailed on the local loopback relay. Never paste the installation key or any ticket into a conversation.
 
 ## Remaining acceptance gate — Native Session still preview
 
@@ -125,3 +125,11 @@ The red regression on original native-session blob `8f5a8c5f9ae280edb64ed7c1c62d
 **Relay v0.4.9-experimental (2026-12-03):** additional sandbox-tested recovery fixes. A missing in-memory baseline after a mid-turn relay crash now returns actionable RECOVERY_REQUIRED instructions; the reporter must resend the full verified plan with the same turn ID and sequence zero. Unacknowledged offers permit a new link request on a later report after 90 seconds; a terminal report also requests linking if no offer is active. No task content is saved to disk. Update the existing checkout and restart managed services when idle; refresh the MCP tool definition if needed. At this historical Relay release, the browser extension was v0.4.7. See [sandbox verification](sandbox-recovery-verification.md) for actual test commands and limitations.
 
 **Acceptance:** On December 2 a real new Edge conversation showed 3/3 and 100%. On December 3, v0.4.9 saved a verified binding before reboot; after the reported Windows reboot, all four same-conversation MCP reports returned OK without another connect call. This supports automatic link/report recovery in that environment. The post-reboot panel rendering and a fresh conversation after reboot remain unverified. Native Session remains a preview; the Windows desktop panel is not an official native sidebar. [Windows deployment and recovery evidence](windows-deployment-verification.md).
+
+## v0.4.10 Relay / v0.4.9 extension — Native Detailed cadence
+
+**Switch reporting modes:** In extension v0.4.9 choose Balanced or Detailed, keep Native Session selected, then click Save global settings. Both modes share the same secure native binding; no chat text is modified. Detailed requires Relay v0.4.10-experimental or newer and requests updates for meaningful, verified task status or subitem count changes. Eco displays local timing and retains the existing authorization; ChatGPT still controls whether MCP is invoked. If an older extension removed your Native Session setting when Detailed was saved, select Detailed and click Connect local Native Session once to recover the authorization through the registered local host. No key entry is needed. Existing per-chat overrides take precedence; use global settings for that chat if intended.
+
+The browser sends the selected mode only with the verified local reader and installation credentials. An authenticated POST to the existing snapshot route synchronizes cadence; Detailed claims can include the mode. Legacy GET remains read-only. An unknown reader cannot create a binding. Plain OK defaults to Balanced; a running Detailed response gives explicit cadence guidance. The mode is ephemeral on the relay and re-announced on browser polling/claim after restart. The encrypted recovery file schema and reader derivation remain unchanged. A first report before the browser has claimed/synchronized a session may still receive Balanced guidance; subsequent reports follow the current verified preference. No host invocation or exact frequency guarantee is implied.
+
+[Verification](native-mode-verification.md).

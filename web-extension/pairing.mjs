@@ -11,11 +11,19 @@ export function makeGlobalSettings(previous, input) {
   const mode = normalizeMode(input.mode);
   const origin = serverOrigin(input.origin || previous?.origin || 'http://127.0.0.1:8789');
   if (!origin) throw new Error('Invalid progress service origin');
-  const nativeSession = input.nativeSession === true && mode === 'balanced';
+  // Authorization is independent of reporting cadence, including dormant Eco.
+  const nativeSession = input.nativeSession === true;
   const installKey = input.installKey || previous?.installKey;
   if (nativeSession && (new URL(origin).hostname !== '127.0.0.1' || !channelPattern.test(installKey ?? ''))) throw new Error('Native mode requires a local relay and installation key');
   const seed = previous?.origin === origin && channelPattern.test(previous.seed ?? '') ? previous.seed : randomSeed();
   return { enabled: input.enabled === true, mode, origin, seed, prepareDraft: input.prepareDraft === true, attachDraft: input.attachDraft === true, ...(nativeSession ? { nativeSession: true, installKey } : {}) };
+}
+
+// Reconnect through the existing native host without changing Detailed to Balanced.
+export function makeNativeConnectionSettings(previous, preferredMode, origin, installKey) {
+  const mode = normalizeMode(preferredMode) === 'detailed' ? 'detailed' : 'balanced';
+  return makeGlobalSettings(previous, {enabled:true, mode, origin, prepareDraft:false,
+    attachDraft:false, nativeSession:true, installKey});
 }
 
 // Existing explicit pairings and opt-outs take precedence over the default.
@@ -28,7 +36,7 @@ export async function resolvePair(config, saved, thread) {
   if (!needsRelay(mode)) return { mode, automatic, prepareDraft: false };
   const origin = serverOrigin(source.origin);
   if (!origin || origin !== source.origin) return null;
-  const native = automatic && source.nativeSession === true && mode === 'balanced';
+  const native = automatic && source.nativeSession === true;
   if (native && (new URL(origin).hostname !== '127.0.0.1' || !channelPattern.test(source.installKey ?? ''))) return null;
   let channel = source.channel;
   if (automatic) {

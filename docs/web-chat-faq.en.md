@@ -2,7 +2,7 @@
 
 [Product overview](../README.md) · [繁體中文](web-chat-faq.zh-TW.md) · [Complete installation](web-persistent-progress.en.md)
 
-**Applies to:** Windows + Chrome/Edge, Native Session preview extension v0.4.8, relay v0.4.9-experimental. For the previous pairing workflow, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
+**Applies to:** Windows + Chrome/Edge, Native Session preview extension v0.4.9, relay v0.4.10-experimental. For the previous pairing workflow, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
 
 ## One-time setup, everyday use
 
@@ -10,7 +10,9 @@
 
 No. After one-time Native Session installation and permission setup, make an ordinary request. When the loaded Task Progress Live MCP reports milestones, the relay creates a session; the browser claims the connection offer and reads that conversation's task data. No setup text or credential needs to be pasted into the chat.
 
-Follow the [installation guide](web-persistent-progress.en.md) to configure your own Windows relay, Secure MCP Tunnel, custom MCP app and local Native Session. Native Session currently supports local Balanced mode only; Eco is timer-only and Detailed uses the legacy reporting workflow.
+Follow the [installation guide](web-persistent-progress.en.md) to configure your own Windows relay, Secure MCP Tunnel, custom MCP app and local Native Session. Native Session supports local Balanced and Detailed; Eco displays local timing and retains authorization.
+
+**Switch reporting modes:** In extension v0.4.9 choose Balanced or Detailed, keep Native Session selected, then click Save global settings. Both modes share the same secure native binding; no chat text is modified. Detailed requires Relay v0.4.10-experimental or newer and requests updates for meaningful, verified task status or subitem count changes. Eco displays local timing and retains the existing authorization; ChatGPT still controls whether MCP is invoked. If an older extension removed your Native Session setting when Detailed was saved, select Detailed and click Connect local Native Session once to recover the authorization through the registered local host. No key entry is needed. Existing per-chat overrides take precedence; use global settings for that chat if intended. [Mode verification](native-mode-verification.md).
 
 ### Q: Must I select Task Progress Live with @ every time?
 
@@ -89,7 +91,7 @@ In the existing installation directory, run PowerShell:
 Invoke-RestMethod http://127.0.0.1:8789/health -TimeoutSec 3 | Format-List
 ```
 
-Expect `ok: True`, `version: 0.4.9-experimental`, `nativeSession: True`. Scheduled startup is asynchronous; recheck health after starting the service rather than reinstalling after the first failed request.
+Expect `ok: True`, `version: 0.4.10-experimental`, `nativeSession: True`. Scheduled startup is asynchronous; recheck health after starting the service rather than reinstalling after the first failed request.
 
 ### Q: After restarting Windows, the tray says ready but Connection diagnostics says False. What should I do?
 
@@ -118,7 +120,7 @@ git pull --ff-only
 if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 ```
 
-The updater checks the registered startup path, branch, clean worktree, Git update, dependencies, recovery tests, diagnostic tests, extension build and the running Relay version. It stops on failures without automatically stashing local work or re-registering the task. **Do not re-enter keys or remove the existing extension for a routine update.** Reload the same installed unpacked extension (v0.4.8), refresh ChatGPT and run .\Check-Connection.ps1. CheckoutMatchesConfiguration, ScheduleMatchesConfiguration and RelayVersionMatches should be True. The Relay remains v0.4.9-experimental; extension and Relay versions are independent.
+The updater checks the registered startup path, branch, clean worktree, Git update, dependencies, recovery tests, diagnostic tests, extension build and the running Relay version. It stops on failures without automatically stashing local work or re-registering the task. **Do not re-enter keys or remove the existing extension for a routine update.** Reload the same installed unpacked extension (v0.4.9), refresh ChatGPT and run .\Check-Connection.ps1. CheckoutMatchesConfiguration, ScheduleMatchesConfiguration and RelayVersionMatches should be True. The current Relay is v0.4.10-experimental; extension and Relay versions are independent.
 
 For an intentional move to a different checkout, run .\Install-AutoStart.ps1 from the new root while idle. Existing valid credentials and recovery state are reused. If Task Scheduler denies access (0x80070005), use authorized elevation under the same Windows account; if policy forbids this, contact the administrator. Do not delete the task or bypass permissions.
 

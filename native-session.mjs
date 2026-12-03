@@ -3,6 +3,7 @@ import { createHash, createHmac, randomBytes } from 'node:crypto';
 const capability = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
 const digest = value => createHash('sha256').update(value).digest('hex');
 const random = () => randomBytes(32).toString('hex');
+const validMode = mode => mode === undefined || mode === 'balanced' || mode === 'detailed';
 const identityPart = value => typeof value === 'string' && value.length > 0 && value.length <= 512;
 
 // Only use host metadata from an authorized, private MCP transport. Anonymous
@@ -53,7 +54,7 @@ export function createNativeSessionRouter({store, clock=Date.now, ticketTtlMs=15
     s.touched=clock();s.dormant=false;
     // Refresh the expiry only on verified reports; failed writes are exposed in health.
     if (s.binding) persist();
-    return {linked:Boolean(s.binding)};
+    return {linked:Boolean(s.binding), ...(s.binding && s.mode==='detailed'?{mode:'detailed'}:{})};
   }
   function issue(meta) {
     sweep();const {key}=sessionIdentity(meta),s=sessions.get(key);
@@ -74,12 +75,16 @@ export function createNativeSessionRouter({store, clock=Date.now, ticketTtlMs=15
     // Permit a fresh offer on a later report rather than suppressing it for the full ticket TTL.
     return Boolean(s&&!s.binding&&(!offer||clock()>=offer.retryAt));
   }
-  function claim(channel,ticket) {
-    sweep();if(!capability(channel)||!capability(ticket))return false;
+  function claim(channel,ticket,mode) {
+    sweep();if(!capability(channel)||!capability(ticket)||!validMode(mode))return false;
     const id=digest(ticket),entry=tickets.get(id);if(!entry)return false;
     const s=sessions.get(entry.key),binding=digest(channel);if(!s)return false;
     // Exact retries are safe; never replace an already linked active session.
-    if(s.binding)return s.binding===binding;
+    if(s.binding) {
+      if(s.binding!==binding)return false;
+      if(mode!==undefined)s.mode=mode;
+      return true;
+    }
     const previous=bindings.get(binding);
     // A host may rotate its session identity after reboot. A fresh valid ticket
     // can replace only a dormant restored binding of the same subject/org,
@@ -89,11 +94,16 @@ export function createNativeSessionRouter({store, clock=Date.now, ticketTtlMs=15
     const touched=clock();
     if(!persist({key:entry.key,owner:s.owner,binding,touched},previous))return false;
     if(previous) sessions.delete(previous);
-    s.binding=binding;bindings.set(binding,entry.key);s.touched=touched;s.dormant=false;return true;
+    s.binding=binding;bindings.set(binding,entry.key);s.touched=touched;s.dormant=false;s.mode=mode??'balanced';return true;
   }
-  function read(channel) {
-    sweep();if(!capability(channel))return null;
-    const s=sessions.get(bindings.get(digest(channel)));return s?store.read(s.channel):null;
+  function read(channel,mode) {
+    sweep();if(!capability(channel)||!validMode(mode))return null;
+    const s=sessions.get(bindings.get(digest(channel)));
+    if(!s)return null;
+    // The preference is ephemeral, re-announced by the authenticated reader
+    // after startup. Keep the encrypted binding file format unchanged.
+    if(mode!==undefined)s.mode=mode;
+    return store.read(s.channel);
   }
   return {report,issue,claim,read,needsLink,recoveryStatus:()=>persistence?.status ?? 'memory-only'};
 }
