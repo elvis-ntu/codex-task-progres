@@ -2,7 +2,7 @@
 
 [Product overview](../README.md) · [繁體中文](web-chat-faq.zh-TW.md) · [Complete installation](web-persistent-progress.en.md)
 
-**Applies to:** Windows + Chrome/Edge, Native Session preview extension v0.4.12, relay v0.4.10-experimental. For the previous pairing workflow, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
+**Applies to:** Windows + Chrome/Edge, Native Session preview extension v0.4.13, relay v0.4.10-experimental. For the previous pairing workflow, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
 
 ## One-time setup, everyday use
 
@@ -42,7 +42,8 @@ Start a regular new chat and ask to test task progress, or request three verifia
 
 | Display | Meaning |
 | --- | --- |
-| Working, timer and moving bar only | Host activity observed, but no current MCP task data; percentage unknown |
+| Working · no task report yet (v0.4.13, Balanced/Detailed) | Host activity observed, but no usable task report for this turn; not proof of an outage or tool omission. No invented percentage. |
+| Working, timer and moving bar only | Eco or timer-only observation; percentage unknown |
 | Task row with a green check | Completion has been reported |
 | Amber activity bar, — | In progress without a verified total; no invented percentage |
 | 50% tasks | Half the task rows completed, not half the time or workload |
