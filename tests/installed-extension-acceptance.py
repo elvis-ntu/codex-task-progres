@@ -97,7 +97,7 @@ def launch(p,profile,ext,home,widget):
         url=r.request.url
         if url.startswith('https://chatgpt.com/'):
             r.fulfill(status=200,content_type='text/html',body=widget if '/fixture-widget' in url else FIXTURE)
-        elif url.startswith(ORIGIN+'/'):
+        elif url.startswith(ORIGIN+'/') or url.startswith('chrome-extension://'):
             r.continue_()
         else:
             r.abort()
