@@ -2,7 +2,7 @@
 
 **See what your AI is doing. Right where you work.**
 
-**Latest: Web Chat v0.4.12 + Relay v0.4.10-experimental — one main-branch installation** · [Legacy v0.3.7 (historical)](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat FAQ](docs/web-chat-faq.en.md)
+**Latest: Web Chat v0.4.13 + Relay v0.4.10-experimental — one main-branch installation** · [Legacy v0.3.7 (historical)](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat FAQ](docs/web-chat-faq.en.md)
 
 
 [繁體中文](README.zh-TW.md) · [Install & update](#install--update) · [Features](#platform-setup--features) · [Token usage](#token-usage) · [Privacy](#privacy--security)
@@ -39,7 +39,7 @@ Whether you code in a terminal, work in the Codex desktop app, or run a long Cha
 
 | Package | Included | Download |
 | --- | --- | --- |
-| **Unified source — all platforms** | CLI v0.4.0, Windows floating panel and login manager, Chrome/Edge Native Session v0.4.12 preview | [Source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [Main branch](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
+| **Unified source — all platforms** | CLI v0.4.0, Windows floating panel and login manager, Chrome/Edge Native Session v0.4.13 preview | [Source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [Main branch](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
 
 Install [Node.js](https://nodejs.org/) 20.12+ and [Git](https://git-scm.com/) if using Git. Keep one checkout in a permanent folder. To get the all-platform version on a new machine:
 
@@ -63,7 +63,9 @@ git pull --ff-only
 if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 ```
 
-The updater checks the registered startup path, branch, clean worktree, Git update, dependencies, recovery tests, diagnostic tests, extension build and the running Relay version. It stops on failures without automatically stashing local work or re-registering the task. **Do not re-enter keys or remove the existing extension for a routine update.** Reload the same installed unpacked extension (v0.4.12), refresh ChatGPT and run .\Check-Connection.ps1. CheckoutMatchesConfiguration, ScheduleMatchesConfiguration and RelayVersionMatches should be True. The current Relay is v0.4.10-experimental; extension and Relay versions are independent.
+The updater checks the registered startup path, branch, clean worktree, Git update, dependencies, recovery tests, diagnostic tests, extension build and the running Relay version. It stops on failures without automatically stashing local work or re-registering the task. **Do not re-enter keys or remove the existing extension for a routine update.** Reload the same installed unpacked extension (v0.4.13), refresh ChatGPT and run .\Check-Connection.ps1. CheckoutMatchesConfiguration, ScheduleMatchesConfiguration and RelayVersionMatches should be True. The current Relay is v0.4.10-experimental; extension and Relay versions are independent.
+
+**v0.4.13 preview (2026-12-03):** preserves last-confirmed task rows across ambiguous tool-approval pauses and resumes; resumes live progress only on verified task changes, accepts terminal reports, and distinguishes unreported turns from real progress. Detailed now explicitly requests verified `count: { done, total }` at meaningful checkpoints; metric columns accommodate typical percentages and counts. This release updates MCP reporting guidance without changing the schema or Relay protocol version. After updating, reload the existing extension, restart the managed Relay (the updater does this), refresh the Task Progress Live MCP tool definitions, and refresh ChatGPT. No new key, new extension ID, or reinstallation is needed for an intact installation. See [PR #14](https://github.com/elvis-ntu/codex-task-progres/pull/14) and the Web Chat FAQ. The 22 focused Node tests passed again on the candidate; real ChatGPT approval/resume and Detailed counts still require live acceptance. Dot is not supported by this release.
 
 For an intentional move to a different checkout, run .\Install-AutoStart.ps1 from the new root while idle. Existing valid credentials and recovery state are reused. If Task Scheduler denies access (0x80070005), use authorized elevation under the same Windows account; if policy forbids this, contact the administrator. Do not delete the task or bypass permissions.
 
@@ -124,7 +126,7 @@ Choose the local conversation or use the most recently active one. Select **Foll
 
 **Where it appears:** immediately above the ChatGPT message composer. Edge/Chrome does **not** need a separate right sidebar. The Windows tray icon manages services; it is not a task progress panel.
 
-**Native Session (preview v0.4.12):** configure once, without pasting pairing instructions or keys into regular new chats. On December 2, 2026 a real fresh Edge window/conversation displayed a successful connection, 3/3 tasks, individual times and 100% terminal state (11 seconds). This capture predates the later Windows reboot check. ChatGPT still controls MCP availability and invocation on each turn; multi-turn and parallel-conversation isolation require further acceptance.
+**Native Session (preview v0.4.13):** configure once, without pasting pairing instructions or keys into regular new chats. On December 2, 2026 a real fresh Edge window/conversation displayed a successful connection, 3/3 tasks, individual times and 100% terminal state (11 seconds). This capture predates the later Windows reboot check. ChatGPT still controls MCP availability and invocation on each turn; multi-turn and parallel-conversation isolation require further acceptance.
 
 **Setup:** build and load the extension, install the relay with your own Secure MCP Tunnel, run Enable-NativeSession.cmd, then click Balanced or Detailed in the toolbar popup; grant browser permissions only if required. Check the two new MCP tools. After one-time setup, make normal requests; use @ to select Task Progress Live when the host requires it. Native Session supports local Balanced and Detailed; Eco displays timing only.
 

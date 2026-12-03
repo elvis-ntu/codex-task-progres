@@ -2,7 +2,7 @@
 
 [Product overview](../README.md) · [繁體中文](web-chat-faq.zh-TW.md) · [Complete installation](web-persistent-progress.en.md)
 
-**Applies to:** Windows + Chrome/Edge, Native Session preview extension v0.4.12, relay v0.4.10-experimental. For the previous pairing workflow, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
+**Applies to:** Windows + Chrome/Edge, Native Session preview extension v0.4.13, relay v0.4.10-experimental. For the previous pairing workflow, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
 
 ## One-time setup, everyday use
 
@@ -42,7 +42,8 @@ Start a regular new chat and ask to test task progress, or request three verifia
 
 | Display | Meaning |
 | --- | --- |
-| Working, timer and moving bar only | Host activity observed, but no current MCP task data; percentage unknown |
+| Working · no task report yet (v0.4.13, Balanced/Detailed) | Host activity observed, but no usable task report for this turn; not proof of an outage or tool omission. No invented percentage. |
+| Working, timer and moving bar only | Eco or timer-only observation; percentage unknown |
 | Task row with a green check | Completion has been reported |
 | Amber activity bar, — | In progress without a verified total; no invented percentage |
 | 50% tasks | Half the task rows completed, not half the time or workload |
@@ -55,6 +56,16 @@ Start a regular new chat and ask to test task progress, or request three verifia
 ### Q: Why do I see only Working and no task rows?
 
 Distinguish tool invocation, handshake and task retrieval. Image generation or other tool-only work may not issue a new MCP report; simple questions may legitimately omit it. An MCP response of OK is not proof that the browser received the data. Check the connection indicator and panel diagnostics.
+
+### Q: Why does Detailed still look like Balanced?
+
+Detailed changes the reporting cadence, not the source of truth. The panel can show a count and partial percentage only when the model sends verified `count: { done, total }` data. For example, verifying 2 of 3 files should show `2/3` and `66%`; a task without a known total must remain indeterminate. The v0.4.13 preview makes the count field and meaningful checkpoint updates explicit in Native Session MCP guidance and widens the metric columns so `100%` and typical counts are readable. A model can still omit the count; the extension cannot invent it or guarantee model compliance. The data schema remains a flat task list with optional counts, not a nested subtask tree. More frequent reporting can increase token usage. Updating the extension alone does not update the running Relay or cached ChatGPT MCP tool definitions; restart the Relay and refresh the tools to load revised reporting guidance.
+
+Focused checks: `node --test detailed-reporting.test.mjs` and, with Python Playwright and Chromium installed, `python tests/detailed-metric-layout.py` (optionally set `CTP_BROWSER_PATH` to a Chromium executable). These are local fixtures, not live ChatGPT acceptance.
+
+### Q: Why do task rows disappear after approving a GitHub or another tool action?
+
+A confirmed lifecycle defect can occur when the host Stop control disappears for longer than the 2.5-second idle grace and then returns. The old lifecycle retired the still-active MCP turn ID, so later valid reports could be ignored. The v0.4.13 preview retains the last confirmed rows with `Activity resumed · last confirmed report` until verified task content changes or a terminal report arrives. A genuinely new send or a different MCP turn ID still retires the old rows. Polling clocks alone never prove new progress. This fixes the reproduced lifecycle fixture, not yet the live host's approval UI. If the issue persists, capture diagnostics before and after approval (no keys), including report status, report task count and panel task count. A real Edge approval/resume test remains required.
 
 ### Q: Why does the next request still show the previous 100%?
 

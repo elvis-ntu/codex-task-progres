@@ -2,7 +2,7 @@
 
 [回產品首頁](../README.zh-TW.md) · [English](web-chat-faq.en.md) · [完整安裝步驟](web-persistent-progress.md)
 
-**適用：** Windows + Chrome／Edge，Native Session 預覽版擴充套件 v0.4.12、Relay v0.4.10-experimental。舊版可參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
+**適用：** Windows + Chrome／Edge，Native Session 預覽版擴充套件 v0.4.13、Relay v0.4.10-experimental。舊版可參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
 
 ## 一次設定，日常使用
 
@@ -42,7 +42,8 @@
 
 | 畫面 | 意義 |
 | --- | --- |
-| Working，只有活動條與計時 | 本輪正在進行，但尚未收到可顯示的 MCP 任務資料；不是已知百分比 |
+| 處理中 · 尚未收到任務回報（v0.4.13，Balanced／Detailed） | 已觀察到工作活動，但本輪尚無可用的任務回報；不能據此認定是工具漏呼叫或斷線，不捏造百分比 |
+| Working，只有活動條與計時 | Eco 或僅計時狀態；百分比未知 |
 | 工作項與綠色勾勾 | 已回報完成的項目 |
 | 琥珀色活動條、— | 執行中，沒有可信的細項總數；不捏造百分比 |
 | 50% tasks | 已完成工作項比例，不代表總工時完成一半 |
@@ -55,6 +56,16 @@
 ### Q：為何只有 Working，沒有 Task？
 
 先區分是否呼叫 MCP、是否成功握手、是否讀取到任務。圖片生成或其他工具可能沒有新的任務回報；簡單問答也不必額外回報。若 MCP 回傳 OK，仍須確認連線元件與面板真的收到資料。不能以工具回傳 OK 判定端對端成功。
+
+### Q：為什麼選了 Detailed，畫面仍與 Balanced 類似？
+
+Detailed 改變的是回報頻率及細項計數指引，不會憑空產生進度。模型必須送出已驗證的 `count: { done, total }`，面板才有細項完成數與百分比。例如已驗證三個檔案中的兩個，應顯示 `2/3` 與 `66%`；總數未知時仍保留活動條。v0.4.13 預覽版加強 Native Session MCP 對計數欄位與有意義細項更新的明確要求，並加寬數字欄位，避免 `100%` 及常見計數被截斷。AI 仍可能省略計數，擴充套件無法強制或捏造；目前資料格式是平面的任務清單加選配計數，不是巢狀子任務樹。較頻繁的回報可能增加 Token 用量。只更新擴充套件不會更新執行中的 Relay 或 ChatGPT 快取的 MCP 工具定義；需重啟 Relay 並重新整理工具定義。
+
+聚焦測試：`node --test detailed-reporting.test.mjs`；安裝 Python Playwright 與 Chromium 後可執行 `python tests/detailed-metric-layout.py`（可透過 `CTP_BROWSER_PATH` 指定 Chromium 執行檔）。這是本機測試，不等於實際 ChatGPT 驗收。
+
+### Q：為什麼同意 GitHub 或其他工具操作後，工作清單會消失？
+
+已重現一個生命週期缺陷：當宿主停止按鈕消失超過 2.5 秒的閒置判斷時間、之後再次出現，舊邏輯可能將仍有效的 MCP 回合識別淘汰，後續回報也被忽略。v0.4.13 預覽版保留最後確認的工作清單，顯示「活動已恢復 · 最後確認的回報」，直到同輪收到真正變更的任務資料或結束回報。真正的新訊息或新的 MCP 回合識別仍會淘汰舊任務；計時增加不代表已取得新進度。此修正已驗證模擬宿主訊號的回歸測試，尚未完成實際 Edge 授權流程驗收。若仍發生，請保留授權前後不含金鑰的診斷結果，核對 Relay 回報狀態、任務數及面板任務數。
 
 ### Q：為何開始新的工作，畫面還顯示上一輪 100%？
 

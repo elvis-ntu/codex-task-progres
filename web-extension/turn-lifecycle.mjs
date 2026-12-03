@@ -9,6 +9,12 @@ export function createTurnLifecycle({ clock = Date.now, idleGraceMs = 2500 } = {
   const retired = new Set();
   let idleSince = null, idleReport = null, locallyInterrupted = false, offlineAt = null;
   function clearIdle() { idleSince = idleReport = null; }
+  // Polling changes elapsed/seconds even without a report. Only compare verified
+  // task content (not clocks) to distinguish progress from an idle relay snapshot.
+  function taskSignature(view) {
+    return JSON.stringify(view.tasks.map(({title,status,count}) =>
+      [title,status,count?.done ?? null,count?.total ?? null]));
+  }
   // The host lifecycle owns the display; the relay owns verified task data.
   // Keep the last observed snapshot, never promote unfinished rows to completed.
   function settleIdle(now) {
@@ -48,8 +54,14 @@ export function createTurnLifecycle({ clock = Date.now, idleGraceMs = 2500 } = {
       // A send may be followed by the stop control appearing; do not reset twice.
       if (local && (local.endedAt === null || (!local.seenBusy && !report && now - local.startedAt < 10000))) {
         local.endedAt = null;
+      } else if (locallyInterrupted && report) {
+        // Host activity may resume after a tool approval. No trusted new send
+        // or new report ID has been seen, so do not retire this MCP turn.
+        // Keep the last confirmed rows frozen until fresh task data arrives.
+        if (local) local.endedAt = null;
       } else if (report?.status === 'running') {
         // Attached to a running MCP turn before the host control became visible.
+        if (local) local.endedAt = null;
       } else {
         begin('host');
       }
@@ -77,11 +89,13 @@ export function createTurnLifecycle({ clock = Date.now, idleGraceMs = 2500 } = {
         retire(report?.turnId);
         clearIdle(); locallyInterrupted = false;
         report = view;
-      } else if (report.status === 'running' || (locallyInterrupted && view.status !== 'running')) {
-        // A genuine terminal report may arrive late, but a running snapshot
-        // cannot revive a locally interrupted or server-ended turn.
+      } else if (report.status === 'running' || (locallyInterrupted &&
+          (view.status !== 'running' || (hostBusy && taskSignature(view) !== taskSignature(report))))) {
+        // A terminal report can arrive late. A locally interrupted turn can also
+        // resume when host activity and genuinely changed task data agree.
+        // Clock-only polls and server-ended turns never revive old progress.
         report = view;
-        if (view.status !== 'running') locallyInterrupted = false;
+        locallyInterrupted = false;
       }
       if (report.status !== 'running') {
         clearIdle();
@@ -99,12 +113,20 @@ export function createTurnLifecycle({ clock = Date.now, idleGraceMs = 2500 } = {
   function snapshot(mode) {
     if (report) {
       const visible = idleReport ?? report;
-      return unavailable ? { ...visible, status: 'unavailable' } : visible;
+      if (unavailable) return { ...visible, status: 'unavailable' };
+      // A resumed busy signal alone is ambiguous (approval vs missed send).
+      // Show frozen, explicitly labeled last-confirmed data until a report
+      // changes the task list or a genuine new turn replaces it.
+      if (locallyInterrupted && hostBusy) return { ...visible, resumePending: true };
+      return visible;
     }
     if (!local) return emptyProgress(unavailable ? 'unavailable' : mode === 'eco' ? 'stopped' : 'waiting');
     const elapsed = Math.max(0, Math.floor((Math.min(local.endedAt ?? Infinity, offlineAt ?? Infinity, clock()) - local.startedAt) / 1000));
     const status = unavailable ? 'unavailable' : local.endedAt === null ? 'running' : mode === 'eco' ? 'stopped' : 'unreported';
-    return emptyProgress(status, elapsed, local.id);
+    const view = emptyProgress(status, elapsed, local.id);
+    // A local busy signal proves activity, not a reported task plan.
+    if (status === 'running' && (mode === 'balanced' || mode === 'detailed')) view.reportPending = true;
+    return view;
   }
   return { reset, begin, observeBusy, receive, snapshot,
     restoreRetired(ids) { if (Array.isArray(ids)) for (const id of ids.slice(-128)) if (typeof id === 'string' && /^[a-zA-Z0-9_-]{8,80}$/.test(id)) retire(id); },

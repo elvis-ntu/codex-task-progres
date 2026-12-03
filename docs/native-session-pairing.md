@@ -1,4 +1,4 @@
-# Native Session pairing — preview on main (extension v0.4.12 / relay v0.4.10-experimental)
+# Native Session pairing — preview on main (extension v0.4.13 / relay v0.4.10-experimental)
 
 The implementation is now consolidated into main. Native Session remains opt-in and experimental; the legacy reporting mode is retained. The goal is no per-chat setup text, no channel key in a user message, and reliable conversation isolation. One real Edge fresh-window/fresh-chat test succeeded on 2026-12-02. Parallel chats, cancellation, repeated turns and other hosts still require acceptance.
 
@@ -157,3 +157,7 @@ The toolbar now has four direct mode buttons; no global Save or separate Native 
 **Restart managed services only:** From the registered checkout while idle, run `.\Restart-Live.ps1`. It validates the installation, waits for managed services to stop, then verifies the expected Relay on startup. No source update, task re-registration or credential changes. Refresh the ChatGPT tab in Edge afterward.
 
 Use `Check-Connection.ps1 -ExtensionId` with the actual public ID to verify current-user Edge registration. For relocation and the ID screenshot, see [the installation guide](web-persistent-progress.en.md). These checks do not prove the live browser handshake.
+
+## v0.4.13 — approval/resume and verified Detailed counts
+
+**v0.4.13 preview (2026-12-03):** preserves last-confirmed task rows across ambiguous tool-approval pauses and resumes; resumes live progress only on verified task changes, accepts terminal reports, and distinguishes unreported turns from real progress. Detailed now explicitly requests verified `count: { done, total }` at meaningful checkpoints; metric columns accommodate typical percentages and counts. This release updates MCP reporting guidance without changing the schema or Relay protocol version. After updating, reload the existing extension, restart the managed Relay (the updater does this), refresh the Task Progress Live MCP tool definitions, and refresh ChatGPT. No new key, new extension ID, or reinstallation is needed for an intact installation. See [PR #14](https://github.com/elvis-ntu/codex-task-progres/pull/14) and the Web Chat FAQ. The 22 focused Node tests passed again on the candidate; real ChatGPT approval/resume and Detailed counts still require live acceptance. Dot is not supported by this release.
