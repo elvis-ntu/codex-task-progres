@@ -3,7 +3,7 @@ import { nativeSnapshot } from './native-client.mjs';
 import { nativeOrigin, nativeHost, verifyNativeBootstrap } from './native-bootstrap.mjs';
 import { threadFromUrl, storageKey, serverOrigin, channelPattern } from './thread.mjs';
 import { normalizeMode, needsRelay, reportingInstruction } from './mode.mjs';
-import { globalKey, makeGlobalSettings, makeNativeConnectionSettings, resolvePair } from './pairing.mjs';
+import { globalKey, makeGlobalSettings, makeNativeConnectionSettings, resolvePair, pairingFailure } from './pairing.mjs';
 import { aliasKey, isDraftContext, isNewChatUrl } from './session-flow.mjs';
 
 const byId = id => document.getElementById(id);
@@ -48,7 +48,7 @@ async function render() {
     : pair?.native ? 'Native Session · ' + pair.mode + ' · 自動配對'
     : pair?.automatic ? '自動配對 · ' + pair.mode
     : pair ? '保留既有個別設定 · ' + pair.mode
-    : '尚未啟用，請儲存全域設定。';
+    : '配對未完成 · ' + (pairingFailure(settings,saved,settings?.nativeSession?thread:context)??'invalid-binding') + '。請查看上方診斷。';
   byId('thread-status').textContent = msg;
   instruction.value = pair?.native ? '' : pair ? reportingInstruction(pair.mode, pair.channel)
     : saved?.disabled ? reportingInstruction('eco') : '';
@@ -160,7 +160,10 @@ async function checkHealth() {
   const result = { version: chrome.runtime.getManifest().version, paired: Boolean(pair), mode: pair?.mode ?? null,
     globalSaved: Boolean(settings), globalEnabled: settings?.enabled === true,
     globalPrepareDraft: settings?.prepareDraft === true, globalAttachDraft: settings?.attachDraft === true,
-    explicitOverride: Boolean(saved), native: settings?.nativeSession === true };
+    explicitOverride: Boolean(saved), native: settings?.nativeSession === true,
+    pairingReason: pairingFailure(settings,saved,settings?.nativeSession?thread:context),
+    hasReaderIdentity: channelPattern.test(settings?.seed??''),
+    hasNativeCredential: channelPattern.test(settings?.installKey??'') };
   // Check relay liveness even before ChatGPT assigns a conversation ID.
   if (settings?.enabled && needsRelay(settings.mode)) {
     try {
@@ -204,8 +207,14 @@ async function checkHealth() {
       result.composer.lastPoll = await chrome.runtime.sendMessage({type:'composer-worker-health',thread,tabId:tab.id}) ?? null;
     } catch (error) { result.composer.workerTransport = composerTransportError(error); }
   }
-  diagnosticResult = result;
   const info = result.composer ?? {};
+  // Worker recovery is authoritative for the current page. Do not hide a
+  // saved-key defect, but distinguish a verified in-memory recovery.
+  if(info.stage==='poll'&&info.credentialRecovery==='verified'&&info.paired===true){
+    result.effectivePaired=true;result.effectiveMode=info.mode;result.effectiveNative=info.native===true;
+    result.credentialRecovery='verified';result.effectivePairingReason=info.pairingReason;
+  }
+  diagnosticResult = result;
   const relay = result.relayHttp ? 'Relay HTTP ' + result.relayHttp : result.relay ?? (result.healthHttp ? 'Health HTTP ' + result.healthHttp : result.health ?? '未輪詢');
   const count = result.report ? String(result.report.completed) + '/' + String(result.report.tasks) + ' · ' + String(result.report.percent ?? '—') + '%' : '無快照';
   const versionText = 'Extension v' + result.version + ' | Relay ' + (result.relayVersion ?? '未確認') +
@@ -222,7 +231,9 @@ async function checkHealth() {
     'recovery-disabled':'恢復機制未啟用',
   }[result.recoveryWarning] ?? '';
   health.textContent = versionText + (warning ? ' | ' + warning : '') + ' | ' + (result.globalSaved ? (result.globalEnabled ? '全域已啟用' : '全域已關閉') : '全域未儲存') + ' | ' + relay + ' | ' + count + ' | Composer: ' + (info.kind ?? info.stage ?? 'unknown') +
-    ' | mounted: ' + String(info.mounted ?? false) + ' | visible: ' + String(info.visible ?? false);
+    ' | mounted: ' + String(info.mounted ?? false) + ' | visible: ' + String(info.visible ?? false) +
+    ' | Pairing: ' + (info.pairingReason ?? (result.effectivePaired||result.paired?'resolved':result.pairingReason??'unknown')) +
+    (result.credentialRecovery==='verified'?' | Native 憑證已安全恢復（本次 worker）':'');
   byId('copy-health').disabled = false;
 }
 byId('refresh-health').addEventListener('click', checkHealth);

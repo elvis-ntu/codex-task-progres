@@ -1,7 +1,7 @@
 name: Installed Chromium extension acceptance
 on:
   push:
-    branches: [main, sandbox-extension-acceptance]
+    branches: [main, sandbox-extension-acceptance, native-settings-recovery]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -57,6 +57,13 @@ jobs:
           CTP_SCENARIO: fresh
           CTP_UPGRADE_FROM: ${{ runner.temp }}/ctp-baseline/dist/web-extension
           CTP_EVIDENCE_LABEL: direct
+        run: python -u tests/installed-extension-acceptance.py
+      - name: Actual Chromium missing saved credential recovery
+        if: always() && steps.fresh.outcome != 'skipped'
+        env:
+          CTP_SCENARIO: fresh
+          CTP_RECOVERY_FAULT: missing-key
+          CTP_EVIDENCE_LABEL: credential-recovery
         run: python -u tests/installed-extension-acceptance.py
       - name: Require fresh-install result
         if: always()

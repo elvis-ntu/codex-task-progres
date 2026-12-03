@@ -249,6 +249,24 @@ def fresh_install():
       rows(page,'2/3','66%','02-fresh-66.png')
       report(A,'fresh-install-turn',2,3);end_turn(page);rows(page,'3/3','100%','03-fresh-100.png')
       check('Fresh Detailed 100% shown')
+      if os.environ.get('CTP_RECOVERY_FAULT')=='missing-key':
+        # Test fixture only: remove the key from an already opted-in native
+        # configuration, leaving its valid seed and all visible choices intact.
+        before=config_summary(worker)
+        worker.evaluate("""async()=>{const k='ctp:global:v1', c=(await chrome.storage.local.get(k))[k];delete c.installKey;await chrome.storage.local.set({[k]:c});}""")
+        check('Injected missing key while visible enabled and Native settings remain true',config_summary(worker)=={**before,'hasKey':False})
+        page.reload()
+        page.wait_for_timeout(3000);new_turn(page)
+        text=report(A,'recover-missing-key-turn',0,1)
+        check('Missing saved credential recovers existing Detailed reader without reconnect','Detailed:' in text)
+        rows(page,'1/3','33%','09-credential-recovery-33.png')
+        report(A,'recover-missing-key-turn',1,2);rows(page,'2/3','66%','10-credential-recovery-66.png')
+        report(A,'recover-missing-key-turn',2,3);end_turn(page);rows(page,'3/3','100%','11-credential-recovery-100.png')
+        check('Actual Chromium shows verified progress with recovered credential')
+        check('Recovery does not rewrite stored consent or original reader identity',config_summary(worker)=={**before,'hasKey':False})
+        # Exercise a second mode using the same verified host and original
+        # seed. A normal explicit Save is allowed to restore its local key.
+        return
       if upgrade_from:
         # The user's current v0.4.9 installation already has a valid binding.
         # Upgrade the exact same browser profile and extension path. Do NOT

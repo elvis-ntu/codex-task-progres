@@ -1,9 +1,15 @@
 import { diagnosticKey, recordNativePoll, readNativePoll } from './native-diagnostics.mjs';
 import { nativeSnapshot } from './native-client.mjs';
+import { createNativeCredentialRecovery } from './native-bootstrap.mjs';
 import { threadFromUrl, storageKey } from './thread.mjs';
 import { needsRelay, reportingInstruction } from './mode.mjs';
-import { globalKey, preparedKey, resolvePair, preparationRevision, canPrepareDraft, shouldPrepareDraft } from './pairing.mjs';
+import { globalKey, preparedKey, resolvePair, pairingFailure, preparationRevision, canPrepareDraft, shouldPrepareDraft } from './pairing.mjs';
 import { contextFromUrl, isDraftContext, aliasKey, pendingKey, canAdoptDraft } from './session-flow.mjs';
+
+// Do not change browser storage during recovery; a popup may save or revoke
+// consent concurrently. The verified replacement credential lives only in
+// this worker, scoped to the original saved native identity.
+const recoverCredential=createNativeCredentialRecovery(chrome);
 
 // Only our top-frame content script can request its own context. Prefer the current
 // tab URL when available, because sender.url can lag during single-page navigation.
@@ -18,7 +24,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   }
   if (sender.id !== chrome.runtime.id || sender.frameId !== 0 ||
       !['snapshot', 'prepare', 'draft-prepared', 'claim-draft', 'native-claim'].includes(message?.type)) return false;
-  const url = sender.tab?.url ?? sender.url;
+  const url = sender.tab?.url || sender.url;
   const thread = contextFromUrl(url, message.thread);
   if (!thread || message.thread !== thread) return false;
   const provisional = isDraftContext(thread);
@@ -43,11 +49,37 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       return { ok: true };
     }
     const context = config?.nativeSession !== true && !provisional && isDraftContext(saved[alias]) ? saved[alias] : thread;
-    const pair = await resolvePair(config, saved[key], context);
-    if (!pair) return { paired: false, disabled: saved[key]?.disabled === true,
-      reason: !config ? 'global-not-saved' : config.enabled !== true ? 'global-disabled' : 'invalid-binding' };
-    if (pair.native) {
-      const result = await nativeSnapshot(pair, message, provisional);
+    const override=saved[key];
+    const failure=pairingFailure(config,override,context);
+    let effective=config, recovered=false;
+    let recoveryReason=null;
+    async function restoreCredential() {
+      const repair=await recoverCredential(config,override);
+      if(!repair.installKey){recoveryReason=repair.reason;return false;}
+      // A change to consent or the explicit override invalidates this attempt.
+      const latest=await chrome.storage.local.get(provisional?[globalKey]:[globalKey,key]);
+      if(JSON.stringify(latest[globalKey])!==JSON.stringify(config)||
+        JSON.stringify(latest[key])!==JSON.stringify(override)){
+        recoveryReason='settings-changed';return false;
+      }
+      effective={...config,installKey:repair.installKey};recovered=true;return true;
+    }
+    if(failure==='native-credential-missing'&&['snapshot','native-claim'].includes(message.type)&&!provisional)
+      await restoreCredential();
+    let pair=await resolvePair(effective,override,context);
+    if(!pair)return {paired:false,disabled:override?.disabled===true,
+      reason:recoveryReason??failure??'invalid-binding'};
+    if(pair.native){
+      let result=await nativeSnapshot(pair,message,provisional);
+      if(!recovered&&message.type==='snapshot'&&!provisional&&result.relayHttp===401){
+        if(await restoreCredential()){
+          pair=await resolvePair(effective,override,context);
+          result=await nativeSnapshot(pair,message,provisional);
+        }else if(recoveryReason==='settings-changed'){
+          return {paired:false,reason:recoveryReason};
+        }else result={...result,reason:recoveryReason};
+      }
+      if(recovered)result={...result,credentialRecovery:'verified'};
       if (message.type === 'snapshot' && !provisional && Number.isInteger(tabId)) {
         try { await recordNativePoll(chrome.storage.session, tabId, thread, message.nativeTrace, result); } catch {}
       }
@@ -104,7 +136,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       setPreparation(Boolean(view));
       return { ...result, snapshot: view };
     } catch { return { ...result, error: true }; }
-  })().then(respond, () => respond({ paired: false, error: true }));
+  })().then(respond, () => respond({ paired: false, error: true, reason:'worker-read-error' }));
   return true;
 });
 chrome.tabs?.onRemoved?.addListener(tab => {
