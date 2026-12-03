@@ -2,7 +2,7 @@
 
 [回首頁](../README.zh-TW.md) · [English](web-persistent-progress.en.md) · [常見問題](web-chat-faq.zh-TW.md)
 
-**main 統一安裝來源，Native Session 預覽功能：** 擴充套件 v0.4.12、Relay v0.4.10-experimental。Windows／Chrome、Edge。新對話不需貼配對文字，但仍取決於 ChatGPT 是否載入並呼叫 MCP。舊版 Eco／Detailed 與可見配對設定請參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
+**main 統一安裝來源，Native Session 預覽功能：** 擴充套件 v0.4.13、Relay v0.4.10-experimental。Windows／Chrome、Edge。新對話不需貼配對文字，但仍取決於 ChatGPT 是否載入並呼叫 MCP。舊版 Eco／Detailed 與可見配對設定請參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
 
 ## 1. 準備與安裝
 
@@ -73,7 +73,9 @@ git pull --ff-only
 if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 ```
 
-更新腳本會檢查排程路徑、分支、工作樹、Git 更新、相依套件、恢復與診斷測試、擴充套件建置，以及實際執行的 Relay 版本。任何失敗即停止，不會自行 stash 本機修改或重新註冊排程。**例行更新不用重新輸入金鑰或移除擴充套件。** 完成後 Reload 同一個原本安裝的擴充套件（v0.4.12），重新整理 ChatGPT，執行 .\Check-Connection.ps1。CheckoutMatchesConfiguration、ScheduleMatchesConfiguration、RelayVersionMatches 應為 True。目前 Relay 為 v0.4.10-experimental，兩個元件版本獨立。
+更新腳本會檢查排程路徑、分支、工作樹、Git 更新、相依套件、恢復與診斷測試、擴充套件建置，以及實際執行的 Relay 版本。任何失敗即停止，不會自行 stash 本機修改或重新註冊排程。**例行更新不用重新輸入金鑰或移除擴充套件。** 完成後 Reload 同一個原本安裝的擴充套件（v0.4.13），重新整理 ChatGPT，執行 .\Check-Connection.ps1。CheckoutMatchesConfiguration、ScheduleMatchesConfiguration、RelayVersionMatches 應為 True。目前 Relay 為 v0.4.10-experimental，兩個元件版本獨立。
+
+**v0.4.13 預覽版（2026-12-03）：** 修正工具授權暫停後工作清單遭淘汰的可重現缺陷，保留最後確認的資料，收到有效任務變更或結束回報才更新；區分未回報的回合與真實進度。Detailed 明確要求在可驗證的細項檢查點回報 `count: { done, total }`，並改善百分比與計數的欄位寬度。此次更新 MCP 回報指引，不改工具資料格式或 Relay 協定版本。更新後請 Reload 原本的擴充套件、重啟管理式 Relay（更新腳本會處理）、重新整理 Task Progress Live 的 MCP 工具定義，並重新整理 ChatGPT 頁面。原本安裝正常者不需重新輸入金鑰、變更擴充套件 ID 或重裝。詳見 [PR #14](https://github.com/elvis-ntu/codex-task-progres/pull/14) 與 Web Chat Q&A。候選版再次通過 22 項聚焦 Node 測試；真實 ChatGPT 授權恢復及 Detailed 細項顯示仍需實機驗收。本版尚不支援 Dot。
 
 只有刻意搬移安裝目錄時，才在新目錄、無工作進行時執行 .\Install-AutoStart.ps1；原本有效的憑證與恢復檔會沿用。若 Windows 排程回報 0x80070005，需同一帳號的授權管理員權限；若管理政策不允許，請聯絡管理員，不刪除排程或繞過權限。
 
