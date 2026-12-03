@@ -36,6 +36,8 @@
 .ctp-percent,
 .ctp-task-percent {
   min-width: 0;
+  /* Keep metric font size aligned with the grid track units, even on host pages. */
+  font-size: inherit;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
@@ -77,7 +79,7 @@
 }
 /* Same tracks in EVERY row. Empty count/time cells reserve their width. */
 .ctp-task {
-  grid-template-columns: 1rem minmax(0, 1fr) minmax(48px, 144px) 4.5ch 8ch 7ch;
+  grid-template-columns: 1rem minmax(0, 1fr) minmax(48px, 144px) 6ch 9ch 8ch;
   padding-block: 2px;
   font-weight: 400;
 }
@@ -122,7 +124,7 @@
   .ctp-status { grid-column: 1 / -1; white-space: normal; overflow-wrap: anywhere; }
   .ctp-summary .ctp-time { text-align: left; }
   .ctp-task {
-    grid-template-columns: .8rem minmax(0, 1fr) 4.5ch 8ch 7ch;
+    grid-template-columns: .8rem minmax(0, 1fr) 6ch 9ch 8ch;
     gap: 3px 5px;
     padding-block: 4px;
   }
