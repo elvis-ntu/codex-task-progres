@@ -264,8 +264,21 @@ def fresh_install():
         report(A,'recover-missing-key-turn',2,3);end_turn(page);rows(page,'3/3','100%','11-credential-recovery-100.png')
         check('Actual Chromium shows verified progress with recovered credential')
         check('Recovery does not rewrite stored consent or original reader identity',config_summary(worker)=={**before,'hasKey':False})
-        # Exercise a second mode using the same verified host and original
-        # seed. A normal explicit Save is allowed to restore its local key.
+        # A separate legacy fault: older Detailed save discarded both the
+        # native flag and key. Exercise the real Save button, not Connect.
+        worker.evaluate("""async()=>{const k='ctp:global:v1',c=(await chrome.storage.local.get(k))[k];delete c.nativeSession;delete c.installKey;await chrome.storage.local.set({[k]:c});}""")
+        popup=open_popup(ctx,extension_id)
+        popup.locator('#mode').select_option('balanced')
+        popup.locator('#native').check()
+        popup.locator('#save-global').click()
+        expect(popup.locator('#status')).to_contain_text('已儲存',timeout=12000)
+        check('Actual popup Save restores older missing native flag and key without Connect',config_summary(worker)=={**before,'mode':'balanced'})
+        popup.close();page.bring_to_front();page.wait_for_timeout(2500);new_turn(page)
+        check('Recovered Balanced retains original verified reader without new link',report(A,'recover-save-turn',0,1)=='OK')
+        rows(page,'1/3','33%','12-save-recovery-33.png')
+        report(A,'recover-save-turn',1,3);end_turn(page);rows(page,'3/3','100%','13-save-recovery-100.png')
+        check('Saved Balanced mode renders task count after recovery')
+        print('CREDENTIAL RECOVERY ACCEPTANCE:',len(CHECKS),'checks passed',flush=True)
         return
       if upgrade_from:
         # The user's current v0.4.9 installation already has a valid binding.

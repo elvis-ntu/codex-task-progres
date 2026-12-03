@@ -1,4 +1,4 @@
-// This setup runs only in the extension settings page, never in the chat page.
+// Native setup and authorized recovery run in trusted extension contexts, never in the chat page.
 export const nativeOrigin = 'http://127.0.0.1:8789';
 export const nativeHost = 'com.taskprogress.live';
 const keyPattern = /^[0-9a-f]{64}$/;

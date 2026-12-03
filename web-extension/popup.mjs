@@ -55,28 +55,47 @@ async function render() {
   byId('copy').disabled = !instruction.value;
   for (const id of ['use-global', 'save-thread', 'unlink']) byId(id).disabled = !thread;
 }
-function requestedSettings() {
-  return makeGlobalSettings(settings, { enabled: enabled.checked, mode: mode.value,
+function settingsInput() {
+  return { enabled: enabled.checked, mode: mode.value,
     origin: origin.value.trim(), prepareDraft: prepare.checked, attachDraft: prepare.checked && attach.checked,
-    nativeSession: native.checked, installKey: nativeKey.value.trim() });
+    nativeSession: native.checked, installKey: nativeKey.value.trim() };
 }
+function requestedSettings() { return makeGlobalSettings(settings,settingsInput()); }
 async function grant(config) {
   if (!needsRelay(config.mode)) return true;
   const url = new URL(config.origin);
   return chrome.permissions.request({ origins: [url.protocol + '//' + url.hostname + '/*'] });
 }
 byId('save-global').addEventListener('click', async () => {
+  const button=byId('save-global');
+  button.disabled=true;
   try {
-    const next = requestedSettings();
-    if (next.enabled && !await grant(next)) { status.textContent = '未授權進度服務連線。'; return; }
+    const input=settingsInput();
+    let nativeGranted=false;
+    // Save is an explicit user gesture. If an older configuration lost the
+    // key, this button can perform the same verified local setup as Connect,
+    // rather than leaving checked but unsaved controls on the screen.
+    if(input.enabled&&input.nativeSession&&needsRelay(input.mode)&&
+      !channelPattern.test(input.installKey||settings?.installKey||'')){
+      if(serverOrigin(input.origin)!==nativeOrigin){status.textContent='Native Session 必須使用本機 Relay 網址。設定未儲存。';return;}
+      const allowed=await chrome.permissions.request({permissions:['nativeMessaging'],origins:['http://127.0.0.1/*']});
+      if(!allowed){status.textContent='未授權本機 Native Session。設定未儲存。';return;}
+      nativeGranted=true;
+      input.installKey=await verifyNativeBootstrap(await chrome.runtime.sendNativeMessage(nativeHost,{type:'get-native-install-key'}));
+      input.prepareDraft=input.attachDraft=false;
+    }
+    const next=makeGlobalSettings(settings,input);
+    if(next.enabled&&!nativeGranted&&!await grant(next)){status.textContent='未授權進度服務連線。設定未儲存。';return;}
     await chrome.storage.local.set({ [globalKey]: next });
     settings = next;
     nativeKey.value = '';
     if (next.installKey) nativeKey.placeholder = '已設定（留白保留）';
+    prepare.checked=next.prepareDraft;attach.checked=next.attachDraft;syncMode();
     await render();
     status.textContent = next.enabled ? (next.mode==='detailed'&&!next.nativeSession ? '已儲存 Detailed（舊配對模式）。若先前用 Native Session，請按「連接本機 Native Session」一次，恢復原授權。' : '已儲存全域設定 · ' + next.mode) : '已關閉全域自動配對；個別設定仍保留。';
     void checkHealth();
-  } catch { status.textContent = '設定失敗，請確認網址與擴充套件權限。'; }
+  } catch { status.textContent = '設定未儲存。請檢查本機 Native Session 授權、Relay 或網址，原設定保留。'; }
+  finally{button.disabled=false;}
 });
 // Only the settings page may contact the registered native host. The key
 // never enters a prompt, a page message, a diagnostic report or the clipboard.

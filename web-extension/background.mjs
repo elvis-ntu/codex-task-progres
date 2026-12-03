@@ -71,7 +71,8 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       reason:recoveryReason??failure??'invalid-binding'};
     if(pair.native){
       let result=await nativeSnapshot(pair,message,provisional);
-      if(!recovered&&message.type==='snapshot'&&!provisional&&result.relayHttp===401){
+      if(!recovered&&!provisional&&((message.type==='snapshot'&&result.relayHttp===401)||
+        (message.type==='native-claim'&&result.http===401))){
         if(await restoreCredential()){
           pair=await resolvePair(effective,override,context);
           result=await nativeSnapshot(pair,message,provisional);

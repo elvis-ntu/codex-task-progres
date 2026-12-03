@@ -45,16 +45,17 @@ async function fixture(t,{mode='balanced',fault='missing',permission=true,overri
     assert.ok(url.startsWith(origin+'/'));
     if(url.endsWith('/health'))return response(200,{ok:true,service:'task-progress-live',nativeSession:true});
     if(url.endsWith('/progress-state'))return response(200,null);
-    assert.ok(url.endsWith('/native-progress-state'));
+    assert.ok(url.endsWith('/native-progress-state')||url.endsWith('/native-claim'));
     if(opts.headers['X-Task-Progress-Install-Key']!==installKey)return response(401,{error:'auth'});
     const channel=opts.headers.Authorization.slice('Bearer '.length);
+    if(url.endsWith('/native-claim'))return response(200,{ok:channel===pair?.channel&&JSON.parse(opts.body).ticket==='a'.repeat(64)});
     return response(200,channel===pair?.channel?view:null);
   };
   t.after(()=>{globalThis.fetch=originalFetch;if(originalChrome===undefined)delete globalThis.chrome;else globalThis.chrome=originalChrome});
   await import('./background.mjs?native-settings-recovery-'+(++serial));
-  const send=(id=thread,tabUrl='https://chatgpt.com/c/'+thread)=>new Promise(resolve=>{
+  const send=(id=thread,tabUrl='https://chatgpt.com/c/'+thread,extra={})=>new Promise(resolve=>{
     const sender={id:'fixture-extension',frameId:0,url:'https://chatgpt.com/c/'+thread,tab:{id:1,url:tabUrl}};
-    if(!listener({type:'snapshot',thread:id,busy:true},sender,resolve))resolve(null);
+    if(!listener({type:'snapshot',thread:id,busy:true,...extra},sender,resolve))resolve(null);
   });
   return {send,local,original,config,pair,get hostCalls(){return hostCalls},get requests(){return requests}};
 }
@@ -129,4 +130,11 @@ test('missing tab URL metadata can use the trusted same-frame sender URL, but no
   assert.equal((await f.send(thread,''))?.snapshot?.percent,33);
   assert.equal(await f.send(thread,'https://chatgpt.com/c/'+other),null);
   assert.equal(await f.send(other),null);
+});
+
+test('stale native credential can recover for an already validated claim, without rewriting the ticket',async t=>{
+  const f=await fixture(t,{fault:'stale'});
+  const result=await f.send(thread,'https://chatgpt.com/c/'+thread,{type:'native-claim',ticket:'a'.repeat(64)});
+  assert.equal(result.ok,true);assert.equal(result.credentialRecovery,'verified');assert.equal(f.hostCalls,1);
+  assert.deepEqual(f.local,f.original);
 });
