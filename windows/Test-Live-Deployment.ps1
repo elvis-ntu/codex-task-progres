@@ -8,7 +8,7 @@ function Assert-That([bool]$Condition, [string]$Message) {
     $script:passed++
     Write-Host "PASS: $Message"
 }
-foreach ($file in @('Install-AutoStart.ps1','Start-Live.ps1','Stop-Live.ps1','Restart-Live.ps1','Enable-NativeSession.ps1','Check-Connection.ps1','Update-Live.ps1','windows\Live-Core.ps1','windows\Live-Deployment.ps1')) {
+foreach ($file in @('Install-AutoStart.ps1','Start-Live.ps1','Stop-Live.ps1','Restart-Live.ps1','Enable-NativeSession.ps1','Check-Connection.ps1','Update-Live.ps1','windows\Live-Core.ps1','windows\Live-Deployment.ps1','windows\Live-Supervisor.ps1')) {
     $tokens = $null; $errors = $null
     [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path $root $file),[ref]$tokens,[ref]$errors)
     Assert-That ($errors.Count -eq 0) ("Parse " + $file + ": " + ($errors -join '; '))
