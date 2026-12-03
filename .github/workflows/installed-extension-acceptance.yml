@@ -1,7 +1,7 @@
 name: Installed Chromium extension acceptance
 on:
   push:
-    branches: [main, sandbox-extension-acceptance, native-settings-recovery]
+    branches: [main, sandbox-extension-acceptance, native-settings-recovery, quick-settings-ux]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -65,6 +65,13 @@ jobs:
           CTP_RECOVERY_FAULT: missing-key
           CTP_EVIDENCE_LABEL: credential-recovery
         run: python -u tests/installed-extension-acceptance.py
+      - name: One-action recovery of actual disabled settings and closing the settings page
+        if: always() && steps.fresh.outcome != 'skipped'
+        env:
+          CTP_SCENARIO: fresh
+          CTP_QUICK_SETTINGS: '1'
+          CTP_EVIDENCE_LABEL: quick-settings
+        run: python -u tests/installed-extension-acceptance.py
       - name: Require fresh-install result
         if: always()
         env:
@@ -79,3 +86,27 @@ jobs:
           name: installed-extension-evidence
           path: dist/installed-extension-evidence/
           if-no-files-found: error
+
+  permission:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci && npm run build:web-extension
+      - run: python -m pip install playwright==1.56.0 && python -m playwright install chromium
+      - name: Exact manifest without pre-granted permissions
+        env:
+          CTP_SCENARIO: permission
+          CTP_EVIDENCE_LABEL: permission
+        run: python -u tests/installed-extension-acceptance.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: permission-flow-evidence
+          path: dist/installed-extension-evidence/

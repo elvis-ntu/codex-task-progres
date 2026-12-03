@@ -1,6 +1,7 @@
 import { diagnosticKey, recordNativePoll, readNativePoll } from './native-diagnostics.mjs';
 import { nativeSnapshot } from './native-client.mjs';
 import { createNativeCredentialRecovery } from './native-bootstrap.mjs';
+import { createQuickSettingsController } from './quick-settings.mjs';
 import { threadFromUrl, storageKey } from './thread.mjs';
 import { needsRelay, reportingInstruction } from './mode.mjs';
 import { globalKey, preparedKey, resolvePair, pairingFailure, preparationRevision, canPrepareDraft, shouldPrepareDraft } from './pairing.mjs';
@@ -10,10 +11,17 @@ import { contextFromUrl, isDraftContext, aliasKey, pendingKey, canAdoptDraft } f
 // consent concurrently. The verified replacement credential lives only in
 // this worker, scoped to the original saved native identity.
 const recoverCredential=createNativeCredentialRecovery(chrome);
+const quickSettings=createQuickSettingsController(chrome);
 
 // Only our top-frame content script can request its own context. Prefer the current
 // tab URL when available, because sender.url can lag during single-page navigation.
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if(['global-select','global-pending','global-resume','global-cancel'].includes(message?.type)){
+    // Only the extension's own settings page can change global consent.
+    if(sender.id!==chrome.runtime.id||sender.url!==chrome.runtime.getURL('popup.html'))return false;
+    quickSettings(message).then(respond,()=>respond({ok:false,reason:'storage-failed'}));
+    return true;
+  }
   // Popup recovery path: use the last verified worker poll if the direct
   // content-script health ping has no receiver. Restrict to our own popup.
   if (message?.type === 'composer-worker-health') {

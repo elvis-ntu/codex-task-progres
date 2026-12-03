@@ -181,8 +181,34 @@ def open_popup(ctx,extension_id):
     expect(popup.locator('#mode')).to_be_visible(timeout=10000)
     expect(popup.locator('#copy-health')).to_be_enabled(timeout=15000)
     return popup
+def quick_ui(popup):
+    return popup.locator('#saved-state').count()==1
+
+def choose_mode(popup,mode):
+    if quick_ui(popup): popup.locator(f'[data-mode="{mode}"]').click()
+    else: popup.locator('#mode').select_option(mode)
+
+def expect_mode(popup,mode):
+    if quick_ui(popup): expect(popup.locator(f'[data-mode="{mode}"]')).to_have_attribute('aria-pressed','true',timeout=15000)
+    else: expect(popup.locator('#mode')).to_have_value(mode)
 def connect_native(popup,mode):
-    popup.locator('#mode').select_option(mode)
+    if quick_ui(popup):
+        choose_mode(popup,mode)
+        # Older enabled legacy installations retain their explicit transport;
+        # switching to Native is a single deliberate advanced action.
+        expect(popup.locator('#mode')).to_be_enabled(timeout=15000)
+        if popup.locator('#transport').input_value()!='native':
+            popup.locator('#advanced summary').click()
+            popup.locator('#transport').select_option('native')
+        elif 'Native' not in popup.locator('#saved-state').inner_text():
+            popup.locator('#advanced summary').click()
+            popup.locator('#repair-native').click()
+        expect(popup.locator('#saved-state')).to_contain_text('Native 已啟用',timeout=15000)
+        expect_mode(popup,mode)
+        expect(popup.locator('#save-global')).to_have_count(0)
+        print('NATIVE HOST: real fixture native messaging succeeded via one-action settings',flush=True)
+        return
+    choose_mode(popup,mode)
     popup.locator('#connect-local').click()
     expect(popup.locator('#connect-local')).to_be_enabled(timeout=12000)
     status=popup.locator('#status').inner_text()
@@ -191,9 +217,14 @@ def connect_native(popup,mode):
     assert popup.locator('#native').is_checked()
     assert popup.locator('#enabled').is_checked()
 def set_mode(popup,mode):
-    popup.locator('#mode').select_option(mode)
-    popup.locator('#save-global').click()
-    expect(popup.locator('#status')).to_contain_text('已儲存',timeout=10000)
+    choose_mode(popup,mode)
+    if quick_ui(popup):
+        expect(popup.locator('#mode')).to_be_enabled(timeout=15000)
+        expect_mode(popup,mode)
+        expect(popup.locator('#status')).to_contain_text('已自動儲存',timeout=10000)
+    else:
+        popup.locator('#save-global').click()
+        expect(popup.locator('#status')).to_contain_text('已儲存',timeout=10000)
 def link(page,thread):
     result=tool('connect_task_progress',thread,{})
     assert result.get('_meta',{}).get('ctp/claim'), 'Missing verified claim result'
@@ -249,6 +280,36 @@ def fresh_install():
       rows(page,'2/3','66%','02-fresh-66.png')
       report(A,'fresh-install-turn',2,3);end_turn(page);rows(page,'3/3','100%','03-fresh-100.png')
       check('Fresh Detailed 100% shown')
+      if os.environ.get('CTP_QUICK_SETTINGS')=='1':
+        # Reproduce the user's exact saved state (disabled, legacy flags,
+        # intact original reader seed, no native key). Actual UI interaction
+        # must restore it without a second click or a save button.
+        worker.evaluate("""async()=>{const k='ctp:global:v1',c=(await chrome.storage.local.get(k))[k];delete c.nativeSession;delete c.installKey;delete c.transportPreference;c.enabled=false;c.prepareDraft=true;c.attachDraft=true;await chrome.storage.local.set({[k]:c});}""")
+        popup=open_popup(ctx,extension_id)
+        expect_mode(popup,'off')
+        expect(popup.locator('#save-global')).to_have_count(0)
+        choose_mode(popup,'balanced')
+        expect(popup.locator('#saved-state')).to_contain_text('Balanced · Native 已啟用',timeout=15000)
+        popup.screenshot(path=str(OUT/'14-quick-settings-enabled.png'))
+        popup.close()
+        check('Single mode selection restores the exact disabled saved config',config_summary(worker)=={'enabled':True,'mode':'balanced','native':True,'hasKey':True,'hasSeed':True})
+        popup=open_popup(ctx,extension_id)
+        expect_mode(popup,'balanced')
+        check('Closing and reopening settings retains the enabled selection')
+        # Submit another selection then immediately destroy the settings page.
+        # The worker must complete the transaction after the page is gone.
+        choose_mode(popup,'detailed')
+        popup.close()
+        wait_for(lambda: config_summary(worker)['mode']=='detailed')
+        check('Worker persists selection when settings page closes immediately')
+        popup=open_popup(ctx,extension_id)
+        expect_mode(popup,'detailed')
+        popup.close();page.bring_to_front();page.wait_for_timeout(2500);new_turn(page)
+        check('One-action recovery resumes Detailed without a new claim','Detailed:' in report(A,'quick-recovered-turn',0,1))
+        rows(page,'1/3','33%','15-quick-recovery-33.png')
+        report(A,'quick-recovered-turn',1,2);rows(page,'2/3','66%','16-quick-recovery-66.png')
+        report(A,'quick-recovered-turn',2,3);end_turn(page);rows(page,'3/3','100%','17-quick-recovery-100.png')
+        check('One-action recovery shows actual 33%, 66%, and 100%')
       if os.environ.get('CTP_RECOVERY_FAULT')=='missing-key':
         # Test fixture only: remove the key from an already opted-in native
         # configuration, leaving its valid seed and all visible choices intact.
@@ -268,11 +329,14 @@ def fresh_install():
         # native flag and key. Exercise the real Save button, not Connect.
         worker.evaluate("""async()=>{const k='ctp:global:v1',c=(await chrome.storage.local.get(k))[k];delete c.nativeSession;delete c.installKey;await chrome.storage.local.set({[k]:c});}""")
         popup=open_popup(ctx,extension_id)
-        popup.locator('#mode').select_option('balanced')
-        popup.locator('#native').check()
-        popup.locator('#save-global').click()
-        expect(popup.locator('#status')).to_contain_text('已儲存',timeout=12000)
-        check('Actual popup Save restores older missing native flag and key without Connect',config_summary(worker)=={**before,'mode':'balanced'})
+        if quick_ui(popup):
+            connect_native(popup,'balanced')
+        else:
+            choose_mode(popup,'balanced')
+            popup.locator('#native').check()
+            popup.locator('#save-global').click()
+            expect(popup.locator('#status')).to_contain_text('已儲存',timeout=12000)
+        check('Actual settings restore older missing native flag and key',config_summary(worker)=={**before,'mode':'balanced'})
         popup.close();page.bring_to_front();page.wait_for_timeout(2500);new_turn(page)
         check('Recovered Balanced retains original verified reader without new link',report(A,'recover-save-turn',0,1)=='OK')
         rows(page,'1/3','33%','12-save-recovery-33.png')
@@ -432,6 +496,54 @@ def main():
       stop_relay(process)
       (OUT/'results.json').write_text(json.dumps(dict(passed=CHECKS,scope='real Chromium extension, pre-authorized fixture manifest, real local MCP SDK, synthetic chat and Linux native host; not hosted ChatGPT/Windows'),indent=2))
   print('INSTALLED EXTENSION ACCEPTANCE:',len(CHECKS),'checks passed',flush=True)
+def permission_flow():
+  # Exact production built manifest: unlike the other browser cases,
+  # optional permissions are NOT pre-granted or modified.
+  with tempfile.TemporaryDirectory(prefix='ctp-ungranted-') as directory, sync_playwright() as p:
+    tmp=Path(directory);home=tmp/'home';home.mkdir()
+    ext=tmp/'extension';profile=tmp/'profile';current=ROOT/'dist'/'web-extension'
+    shutil.copytree(current,ext)
+    assert (ext/'manifest.json').read_bytes()==(current/'manifest.json').read_bytes()
+    ctx=None
+    try:
+      ctx,worker,extension_id=launch(p,profile,ext,home,'')
+      def has_permissions():
+        return worker.evaluate("""()=>chrome.permissions.contains({permissions:['nativeMessaging'],origins:['http://127.0.0.1/*']})""")
+      check('Actual fresh browser with unmodified manifest has no Native permission',not has_permissions())
+      def options_page():
+        # Call the exact production extension helper from a trusted extension
+        # document. No external URL, manifest change, or permission injection.
+        trigger=open_popup(ctx,extension_id)
+        url='chrome-extension://'+extension_id+'/popup.html'
+        with ctx.expect_page(timeout=15000) as opened:
+            trigger.evaluate("""async()=>{const m=await import(chrome.runtime.getURL('quick-settings.mjs'));return m.openQuickSettingsTab(chrome)}""")
+        page=opened.value
+        page.wait_for_url(url,timeout=15000)
+        trigger.close()
+        expect(page.locator('#mode')).to_be_enabled(timeout=10000)
+        return page
+      popup=options_page()
+      expect_mode(popup,'off')
+      choose_mode(popup,'balanced')
+      expect(popup.locator('#pending-box')).to_be_visible(timeout=10000)
+      check('Explicit mode selection without permission leaves the actual setting disabled',config_summary(worker) is None and not has_permissions())
+      expect_mode(popup,'off')
+      popup.screenshot(path=str(OUT/'18-permission-pending.png'))
+      popup.close()
+      popup=options_page()
+      expect(popup.locator('#pending-box')).to_be_visible(timeout=10000)
+      check('Extension-owned settings tab resumes bounded pending intent after close')
+      popup.locator('#cancel-connection').click()
+      expect(popup.locator('#pending-box')).to_be_hidden(timeout=10000)
+      expect_mode(popup,'off')
+      check('Cancel preserves disabled state and does not grant browser access',config_summary(worker) is None and not has_permissions())
+      popup.screenshot(path=str(OUT/'19-permission-canceled.png'))
+    finally:
+      if ctx: ctx.close()
+      (OUT/'results.json').write_text(json.dumps(dict(passed=CHECKS,scope='actual built Chromium manifest, no optional permission pregrant, extension-owned tab API and pending/cancel; interactive grant dialog is not automated'),indent=2))
+  print('PERMISSION FLOW ACCEPTANCE:',len(CHECKS),'checks passed',flush=True)
+
 if __name__=='__main__':
     if os.environ.get('CTP_SCENARIO')=='fresh': fresh_install()
+    elif os.environ.get('CTP_SCENARIO')=='permission': permission_flow()
     else: main()
