@@ -183,9 +183,17 @@ def open_popup(ctx,extension_id):
     return popup
 def quick_ui(popup):
     return popup.locator('#saved-state').count()==1
+
+def choose_mode(popup,mode):
+    if quick_ui(popup): popup.locator(f'[data-mode="{mode}"]').click()
+    else: popup.locator('#mode').select_option(mode)
+
+def expect_mode(popup,mode):
+    if quick_ui(popup): expect(popup.locator(f'[data-mode="{mode}"]')).to_have_attribute('aria-pressed','true',timeout=15000)
+    else: expect(popup.locator('#mode')).to_have_value(mode)
 def connect_native(popup,mode):
     if quick_ui(popup):
-        popup.locator('#mode').select_option(mode)
+        choose_mode(popup,mode)
         # Older enabled legacy installations retain their explicit transport;
         # switching to Native is a single deliberate advanced action.
         expect(popup.locator('#mode')).to_be_enabled(timeout=15000)
@@ -196,11 +204,11 @@ def connect_native(popup,mode):
             popup.locator('#advanced summary').click()
             popup.locator('#repair-native').click()
         expect(popup.locator('#saved-state')).to_contain_text('Native 已啟用',timeout=15000)
-        expect(popup.locator('#mode')).to_have_value(mode)
+        expect_mode(popup,mode)
         expect(popup.locator('#save-global')).to_have_count(0)
         print('NATIVE HOST: real fixture native messaging succeeded via one-action settings',flush=True)
         return
-    popup.locator('#mode').select_option(mode)
+    choose_mode(popup,mode)
     popup.locator('#connect-local').click()
     expect(popup.locator('#connect-local')).to_be_enabled(timeout=12000)
     status=popup.locator('#status').inner_text()
@@ -209,10 +217,10 @@ def connect_native(popup,mode):
     assert popup.locator('#native').is_checked()
     assert popup.locator('#enabled').is_checked()
 def set_mode(popup,mode):
-    popup.locator('#mode').select_option(mode)
+    choose_mode(popup,mode)
     if quick_ui(popup):
         expect(popup.locator('#mode')).to_be_enabled(timeout=15000)
-        expect(popup.locator('#mode')).to_have_value(mode)
+        expect_mode(popup,mode)
         expect(popup.locator('#status')).to_contain_text('已自動儲存',timeout=10000)
     else:
         popup.locator('#save-global').click()
@@ -278,24 +286,24 @@ def fresh_install():
         # must restore it without a second click or a save button.
         worker.evaluate("""async()=>{const k='ctp:global:v1',c=(await chrome.storage.local.get(k))[k];delete c.nativeSession;delete c.installKey;delete c.transportPreference;c.enabled=false;c.prepareDraft=true;c.attachDraft=true;await chrome.storage.local.set({[k]:c});}""")
         popup=open_popup(ctx,extension_id)
-        expect(popup.locator('#mode')).to_have_value('off')
+        expect_mode(popup,'off')
         expect(popup.locator('#save-global')).to_have_count(0)
-        popup.locator('#mode').select_option('balanced')
+        choose_mode(popup,'balanced')
         expect(popup.locator('#saved-state')).to_contain_text('Balanced · Native 已啟用',timeout=15000)
         popup.screenshot(path=str(OUT/'14-quick-settings-enabled.png'))
         popup.close()
         check('Single mode selection restores the exact disabled saved config',config_summary(worker)=={'enabled':True,'mode':'balanced','native':True,'hasKey':True,'hasSeed':True})
         popup=open_popup(ctx,extension_id)
-        expect(popup.locator('#mode')).to_have_value('balanced')
+        expect_mode(popup,'balanced')
         check('Closing and reopening settings retains the enabled selection')
         # Submit another selection then immediately destroy the settings page.
         # The worker must complete the transaction after the page is gone.
-        popup.locator('#mode').select_option('detailed')
+        choose_mode(popup,'detailed')
         popup.close()
         wait_for(lambda: config_summary(worker)['mode']=='detailed')
         check('Worker persists selection when settings page closes immediately')
         popup=open_popup(ctx,extension_id)
-        expect(popup.locator('#mode')).to_have_value('detailed')
+        expect_mode(popup,'detailed')
         popup.close();page.bring_to_front();page.wait_for_timeout(2500);new_turn(page)
         check('One-action recovery resumes Detailed without a new claim','Detailed:' in report(A,'quick-recovered-turn',0,1))
         rows(page,'1/3','33%','15-quick-recovery-33.png')
@@ -324,7 +332,7 @@ def fresh_install():
         if quick_ui(popup):
             connect_native(popup,'balanced')
         else:
-            popup.locator('#mode').select_option('balanced')
+            choose_mode(popup,'balanced')
             popup.locator('#native').check()
             popup.locator('#save-global').click()
             expect(popup.locator('#status')).to_contain_text('已儲存',timeout=12000)

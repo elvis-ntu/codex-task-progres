@@ -104,3 +104,21 @@ test('an existing enabled legacy connection is not silently migrated to native',
   assert.equal(f.local[globalKey].nativeSession,undefined);assert.equal(f.local[globalKey].seed,prior.seed);
   assert.equal(f.hostCalls,0);
 });
+
+test('externally changed stored consent invalidates pending even if permissions were granted',async t=>{
+  const f=await setup(t,{prior:previous(),granted:false});
+  const r=await f.send(select('detailed'));
+  assert.equal(r.reason,'permission-required');
+  f.local[globalKey]={...f.local[globalKey],mode:'eco'};
+  f.grant();
+  assert.equal((await f.send({type:'global-resume',id:r.pending.id})).ok,false);
+  assert.equal(f.local[globalKey].enabled,false);assert.equal(f.hostCalls,0);
+});
+test('cancel never changes stored settings; an old grant cannot resume the canceled intent',async t=>{
+  const prior=previous(),f=await setup(t,{prior,granted:false});
+  const r=await f.send(select('balanced'));
+  assert.equal((await f.send({type:'global-cancel',id:r.pending.id})).ok,true);
+  f.grant();
+  assert.equal((await f.send({type:'global-resume',id:r.pending.id})).ok,false);
+  assert.deepEqual(f.local[globalKey],prior);
+});

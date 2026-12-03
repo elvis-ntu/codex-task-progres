@@ -10,17 +10,23 @@ select,input,textarea{background:Canvas;color:CanvasText}button{cursor:pointer;b
 p{margin:6px 0;overflow-wrap:anywhere}.state{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:13px}
 #status{min-height:20px;font-size:12px;color:var(--muted)}#status[data-error=true]{color:light-dark(#aa332c,#ff9b91)}
 .check{display:flex;align-items:flex-start;gap:8px;margin:8px 0}.check input{margin-top:4px}details{border-top:1px solid var(--line);margin-top:12px;padding-top:9px}summary{cursor:pointer;font-size:13px;font-weight:600}textarea{min-height:72px}#health{font-size:11px;color:var(--muted)}#pending-box{border:1px solid var(--line);border-radius:9px;padding:9px;margin:10px 0}[hidden]{display:none!important}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:0;margin:8px 0;padding:0;min-width:0}
+.mode-choice{text-align:left;margin:0;padding:10px;min-height:64px;display:flex;flex-direction:column;gap:2px;background:Canvas}
+.mode-choice strong{font-size:13px}.mode-choice span{font-size:11px;color:var(--muted)}
+.mode-choice[aria-pressed=true]{border:2px solid var(--accent);padding:9px;background:var(--surface)}
+.mode-choice[aria-pressed=true] strong::after{content:' ✓';color:var(--accent)}
+.mode-choice:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style></head>
 <body>
 <header><img src="icons/icon-48.png" alt=""><div><h1>Task Progress</h1><small>Native Session · v0.4.12</small></div></header>
 <div class="state"><strong id="saved-state">讀取設定中…</strong><p class="muted" id="thread-status"></p></div>
-<label for="mode"><strong>全域回報模式</strong> <small>選擇即自動儲存</small></label>
-<select id="mode" disabled>
-<option value="off">停用</option>
-<option value="eco">Eco · 僅計時</option>
-<option value="balanced">Balanced · 主要里程碑（建議）</option>
-<option value="detailed">Detailed · 細部增量回報</option>
-</select>
+<div><strong id="mode-label">全域回報模式</strong> <small>點選即生效</small></div>
+<fieldset id="mode" class="mode-grid" aria-labelledby="mode-label" disabled>
+<button type="button" class="mode-choice" data-mode="off" aria-pressed="false"><strong>停用</strong><span>不顯示回報</span></button>
+<button type="button" class="mode-choice" data-mode="eco" aria-pressed="false"><strong>Eco</strong><span>僅計時</span></button>
+<button type="button" class="mode-choice" data-mode="balanced" aria-pressed="false"><strong>Balanced</strong><span>主要里程碑 · 建議</span></button>
+<button type="button" class="mode-choice" data-mode="detailed" aria-pressed="false"><strong>Detailed</strong><span>細部增量回報</span></button>
+</fieldset>
 <p id="status" role="status" aria-live="polite"></p>
 <div id="pending-box" hidden><p id="pending-text"></p><button id="allow-connection" class="primary">允許瀏覽器連線</button><button id="cancel-connection">取消</button></div>
 <details id="advanced"><summary>進階設定</summary>

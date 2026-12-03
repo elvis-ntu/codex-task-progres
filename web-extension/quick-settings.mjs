@@ -16,9 +16,13 @@ const pendingKey='ctp:quick-settings-pending:v1';
 const allowedModes=['off','eco','balanced','detailed'];
 const allowedTransport=['native','legacy'];
 const error=reason=>({ok:false,reason});
+// Storage is a JSON object store; property enumeration order is not an
+// identity or correctness guarantee. Compare canonical values.
+const canonical=value=>JSON.stringify(value??null,(_key,item)=>
+  item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item);
 const digest=async config=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
-  new TextEncoder().encode(JSON.stringify(config??null)))),x=>x.toString(16).padStart(2,'0')).join('');
-const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
+  new TextEncoder().encode(canonical(config)))),x=>x.toString(16).padStart(2,'0')).join('');
+const same=(a,b)=>canonical(a)===canonical(b);
 const errorCodes=new Set(['native-host-not-configured','native-relay-not-enabled','native-relay-auth-failed','native-host-timeout','native-host-unavailable','relay-unreachable','settings-changed','storage-failed','permission-required','invalid-origin','manual-key-permission-required']);
 function boundedHost(api) {
   let timeout;
@@ -113,7 +117,9 @@ export function createQuickSettingsController(api,{request=fetch,clock=Date.now}
       const pending=await readPending();
       if(!pending||message.id!==pending.id)return error('settings-changed');
       if(message.type==='global-cancel'){await clear();return {ok:true};}
-      const result=await apply(pending.action,await read(),true);
+      const previous=await read();
+      if(pending.baseline!==await digest(previous)){await clear();return error('settings-changed');}
+      const result=await apply(pending.action,previous,true);
       if(result.reason!=='permission-required')await clear();
       return result;
     }

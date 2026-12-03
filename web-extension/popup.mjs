@@ -11,7 +11,7 @@ const byId=id=>document.getElementById(id);
 const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
 const thread=threadFromUrl(tab?.url),key=thread&&storageKey(thread),alias=thread&&aliasKey(thread);
 const inSettingsTab=Boolean(await chrome.tabs.getCurrent?.());
-let settings,saved,context,pair,pending,busy=false;
+let settings,saved,context,pair,pending,busy=false,currentMode='off';
 const status=byId('status'),mode=byId('mode'),origin=byId('origin'),transport=byId('transport');
 const prepare=byId('prepare'),attach=byId('attach'),instruction=byId('instruction'),nativeKey=byId('native-key');
 const labels={off:'停用',eco:'Eco',balanced:'Balanced',detailed:'Detailed'};
@@ -44,14 +44,15 @@ async function loadSaved(){
   const values=await chrome.storage.local.get(key?[globalKey,key,alias]:[globalKey]);
   settings=values[globalKey];saved=key?values[key]:null;
   context=isDraftContext(values[alias])?values[alias]:thread;
-  mode.value=settings?.enabled===true?normalizeMode(settings.mode):'off';
+  currentMode=settings?.enabled===true?normalizeMode(settings.mode):'off';
+  for(const button of mode.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===currentMode));
   transport.value=preferredTransport(settings);
   origin.value=settings?.origin??nativeOrigin;
   prepare.checked=settings?.prepareDraft===true;attach.checked=settings?.attachDraft===true;
   nativeKey.value='';nativeKey.placeholder=settings?.installKey?'已設定（留白保留）':'備援憑證';
   pair=await resolvePair(settings,saved,settings?.nativeSession?thread:context);
   byId('saved-state').textContent=settings?.enabled===true
-    ?(labels[normalizeMode(settings.mode)]+(settings.mode==='eco'?' · 僅本機計時':settings.nativeSession?' · Native 已啟用':' · 舊版已啟用'))
+    ?(labels[normalizeMode(settings.mode)]+(settings.mode==='eco'?' · 僅本機計時':settings.nativeSession?(channelPattern.test(settings.installKey??'')?' · Native 已啟用':' · Native 憑證待恢復'):' · 舊版已啟用'))
     :'全域已停用';
   byId('thread-status').textContent=!thread?'目前非既有對話頁面。'
     :saved?.disabled?'此對話已個別停用。':pair?.native?'此對話使用 Native 自動配對。'
@@ -73,7 +74,7 @@ async function applySelection(action){
   try{
     const reply=await chrome.runtime.sendMessage(action);
     await loadSaved();await getPending();
-    if(reply?.ok)say('已自動儲存 · '+labels[mode.value]);
+    if(reply?.ok)say('已自動儲存 · '+labels[currentMode]);
     else if(reply?.reason==='permission-required'&&pending){
       say('需要瀏覽器授權；尚未套用。');
       // An actual tab has a stable lifetime during a browser permission
@@ -85,13 +86,20 @@ async function applySelection(action){
     say('設定未確認儲存；請重新開啟擴充套件查看實際狀態。',true);
   }finally{busy=false;syncControls();void checkHealth();}
 }
-mode.addEventListener('change',()=>void applySelection({type:'global-select',mode:mode.value}));
-transport.addEventListener('change',()=>void applySelection({type:'global-select',mode:mode.value,transport:transport.value}));
-origin.addEventListener('change',()=>void applySelection({type:'global-select',mode:mode.value,transport:'legacy',origin:origin.value.trim()}));
-prepare.addEventListener('change',()=>void applySelection({type:'global-select',mode:mode.value,transport:'legacy',prepareDraft:prepare.checked,attachDraft:prepare.checked&&attach.checked}));
-attach.addEventListener('change',()=>void applySelection({type:'global-select',mode:mode.value,transport:'legacy',prepareDraft:prepare.checked,attachDraft:attach.checked}));
-nativeKey.addEventListener('change',()=>{if(nativeKey.value.trim())void applySelection({type:'global-select',mode:mode.value,transport:'native',installKey:nativeKey.value.trim()});});
-byId('repair-native').addEventListener('click',()=>void applySelection({type:'global-select',mode:mode.value,transport:'native',repair:true}));
+mode.addEventListener('click',event=>{
+  const button=event.target.closest('[data-mode]');
+  if(!button||busy)return;
+  const selected=button.dataset.mode;
+  // The selected visual state always comes from storage, never from a click.
+  if(selected===currentMode&&selected!=='off'&&settings?.nativeSession&&channelPattern.test(settings.installKey??''))return;
+  void applySelection({type:'global-select',mode:selected});
+});
+transport.addEventListener('change',()=>void applySelection({type:'global-select',mode:currentMode,transport:transport.value}));
+origin.addEventListener('change',()=>void applySelection({type:'global-select',mode:currentMode,transport:'legacy',origin:origin.value.trim()}));
+prepare.addEventListener('change',()=>void applySelection({type:'global-select',mode:currentMode,transport:'legacy',prepareDraft:prepare.checked,attachDraft:prepare.checked&&attach.checked}));
+attach.addEventListener('change',()=>void applySelection({type:'global-select',mode:currentMode,transport:'legacy',prepareDraft:prepare.checked,attachDraft:attach.checked}));
+nativeKey.addEventListener('change',()=>{if(nativeKey.value.trim())void applySelection({type:'global-select',mode:currentMode,transport:'native',installKey:nativeKey.value.trim()});});
+byId('repair-native').addEventListener('click',()=>void applySelection({type:'global-select',mode:currentMode,transport:'native',repair:true}));
 byId('allow-connection').addEventListener('click',async()=>{
   if(!pending||busy)return;
   if(!inSettingsTab){try{await chrome.runtime.openOptionsPage();}catch{say('無法開啟擴充套件設定頁。',true);}return;}
