@@ -112,12 +112,12 @@ function Stop-LiveManagedTask([string]$TaskName = 'CodexTaskProgressLive', [int]
 # Inspect only our own registration files. No DPAPI key, tunnel credential,
 # reader identity or task data is opened. This is a configuration check,
 # not a proof that Edge can launch the host or that ChatGPT is paired.
-function Get-LiveNativeRegistrationInfo([string]$Home, [string]$RegisteredManifest, [string]$ExtensionId) {
-    $expectedManifest = Join-Path $Home 'native-host.json'
-    $expectedExe = Join-Path $Home 'TaskProgressNative.exe'
+function Get-LiveNativeRegistrationInfo([string]$LiveDirectory, [string]$RegisteredManifest, [string]$ExtensionId) {
+    $expectedManifest = Join-Path $LiveDirectory 'native-host.json'
+    $expectedExe = Join-Path $LiveDirectory 'TaskProgressNative.exe'
     $originId = $null
     try {
-        $origin = (Get-Content -LiteralPath (Join-Path $Home 'native-origin.txt') -Raw -ErrorAction Stop).Trim()
+        $origin = (Get-Content -LiteralPath (Join-Path $LiveDirectory 'native-origin.txt') -Raw -ErrorAction Stop).Trim()
         if ($origin -cmatch '^chrome-extension://([a-p]{32})/$') { $originId = $Matches[1] }
     } catch {}
     $pathMatches = Test-LiveSamePath $RegisteredManifest $expectedManifest
@@ -143,10 +143,10 @@ function Get-LiveNativeRegistrationInfo([string]$Home, [string]$RegisteredManife
     }
 }
 
-function Get-LiveEdgeRegistrationInfo([string]$Home, [string]$ExtensionId) {
+function Get-LiveEdgeRegistrationInfo([string]$LiveDirectory, [string]$ExtensionId) {
     $registered = $null
     try {
         $registered = (Get-Item -LiteralPath 'HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\com.taskprogress.live' -ErrorAction Stop).GetValue('')
     } catch {}
-    Get-LiveNativeRegistrationInfo $Home $registered $ExtensionId
+    Get-LiveNativeRegistrationInfo $LiveDirectory $registered $ExtensionId
 }
