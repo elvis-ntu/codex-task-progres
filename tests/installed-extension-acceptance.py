@@ -156,7 +156,8 @@ def link(page,thread):
     expect(page.frame_locator('#assistant iframe').locator('#status')).to_have_text('Task Progress link v2: connected',timeout=15000)
 def start_relay(tmp):
     env={**os.environ,'CTP_NATIVE_INSTALL_KEY':KEY,'CTP_NATIVE_STATE_PATH':str(tmp/'bindings'),'HOST':'127.0.0.1','PORT':'8789'}
-    process=subprocess.Popen(['node','live-server.mjs'],cwd=ROOT,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    env['CTP_TRACE_PATH']=str(OUT/'http-trace.jsonl')
+    process=subprocess.Popen(['node','tests/trace-relay.mjs'],cwd=ROOT,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     wait_for(lambda: get(ORIGIN+'/health').get('nativeSession') is True)
     rpc('initialize',{'protocolVersion':'2025-03-26','capabilities':{},'clientInfo':{'name':'browser-fixture','version':'1.0'}})
     return process
@@ -165,6 +166,20 @@ def stop_relay(process):
 def config_summary(worker):
     # Never return the actual key, reader seed, ticket, or user text to logs.
     return worker.evaluate("""async()=>{const c=(await chrome.storage.local.get('ctp:global:v1'))['ctp:global:v1'];return c?{enabled:c.enabled,mode:c.mode,native:c.nativeSession===true,hasKey:typeof c.installKey==='string',hasSeed:typeof c.seed==='string'}:null}""")
+def diagnostics(worker,thread):
+    state=worker.evaluate("""async thread=>{
+        const config=(await chrome.storage.local.get('ctp:global:v1'))['ctp:global:v1'];
+        const records=Object.values(await chrome.storage.session.get(null)).filter(x=>x?.thread===thread);
+        let peers=[];
+        for(const t of await chrome.tabs.query({})) {
+          try{let d=await chrome.tabs.sendMessage(t.id,{type:'composer-health'},{frameId:0});if(d)peers.push({stage:d.stage,native:d.native,mode:d.mode,paired:d.paired,reason:d.pairingReason,relayHttp:d.relayHttp,relayError:d.relayError,reportStatus:d.reportStatus,tasks:d.tasks})}catch{}
+        }
+        return {mode:config?.mode,enabled:config?.enabled,native:config?.nativeSession===true,hasKey:typeof config?.installKey==='string',records:records.map(r=>({relayHttp:r.relayHttp,relayError:r.relayError,reportStatus:r.reportStatus,tasks:r.tasks})),peers};
+    }""",thread)
+    print('SANITIZED BROWSER DIAGNOSTICS:',json.dumps(state,ensure_ascii=False),flush=True)
+    trace_path=OUT/'http-trace.jsonl'
+    if trace_path.exists(): print('SANITIZED HTTP TRACE:',trace_path.read_text().splitlines()[-12:],flush=True)
+    return state
 def main():
   with tempfile.TemporaryDirectory(prefix='ctp-installed-') as directory, sync_playwright() as p:
     tmp=Path(directory);home=tmp/'home';home.mkdir()
@@ -209,11 +224,16 @@ def main():
       popup.close();page.bring_to_front()
       # Previously linked session: no new widget is required. Use the browser
       # poll to re-announce preference; the next report must say Detailed.
-      page.wait_for_timeout(1800)
+      page.wait_for_timeout(3000)
+      diagnostics(worker,A)
       new_turn(page)
       text=report(A,'new-detailed-turn',0,1)
+      print('MCP initial cadence:', 'Detailed' if 'Detailed:' in text else 'not-detailed',flush=True)
+      try: rows(page,'1/3','33%','04-detailed-33.png')
+      except BaseException:
+        diagnostics(worker,A)
+        raise
       check('Actual MCP report returns Detailed after browser synchronization','Detailed:' in text)
-      rows(page,'1/3','33%','04-detailed-33.png')
       check('Installed Detailed content script renders 1/3 and 33%')
       assert 'Detailed:' in report(A,'new-detailed-turn',1,2)
       rows(page,'2/3','66%','05-detailed-66.png')
