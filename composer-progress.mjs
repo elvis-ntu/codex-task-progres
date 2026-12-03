@@ -23,6 +23,10 @@ const labels = {
     reportedProgress: '各任務已回報進度平均值', activity: '處理中，百分比未知',
   },
 };
+const pairingLabels={
+  en:{'global-not-saved':'Open extension to enable global setup','global-disabled':'Global setup disabled','unsupported-route':'Unsupported conversation route','invalid-origin':'Invalid progress service address','invalid-seed':'Reader identity missing · reconnect in extension','native-credential-missing':'Native credential missing','native-credential-permission':'Native permission missing · open extension','native-credential-unavailable':'Native host or relay unavailable · check extension','thread-invalid-binding':'Invalid chat override · check extension','settings-changed':'Settings changed · retrying','worker-no-response':'Extension worker not responding · reload chat','worker-read-error':'Extension settings read failed','invalid-binding':'Invalid saved pairing · check extension'},
+  'zh-TW':{'global-not-saved':'開啟擴充套件啟用全域設定','global-disabled':'全域設定已停用','unsupported-route':'不支援此對話路徑','invalid-origin':'進度服務網址無效','invalid-seed':'讀取識別遺失 · 請於擴充套件重新連線','native-credential-missing':'Native 憑證遺失','native-credential-permission':'缺少本機授權 · 開啟擴充套件','native-credential-unavailable':'本機宿主或 Relay 無法連線 · 檢查擴充套件','thread-invalid-binding':'對話個別設定無效 · 檢查擴充套件','settings-changed':'設定已變更 · 重新檢查中','worker-no-response':'背景程序未回應 · 重新整理對話','worker-read-error':'無法讀取擴充套件設定','invalid-binding':'已存配對無效 · 檢查擴充套件'}
+};
 const icons = { completed: '✓', in_progress: '●', pending: '○' };
 const mounted = new WeakMap();
 
@@ -103,8 +107,9 @@ export function mountComposerProgress(composer, { language = 'en' } = {}) {
       panel.hidden = snapshot == null;
       if (snapshot == null) return;
       const { tasks, completed, hasUnknown, turnId } = snapshot;
-      const current = snapshot.status === 'running' ? strings.working
-        : snapshot.failed ? strings.failed : strings[snapshot.status];
+      const reason = (pairingLabels[language]??pairingLabels.en)[snapshot.pairingReason];
+      const current = reason ?? (snapshot.status === 'running' ? strings.working
+        : snapshot.failed ? strings.failed : strings[snapshot.status]);
       const label = tasks.length ? current + ' · ' + strings.total(completed, tasks.length) : current;
       setText(status, label);
       status.title = label;

@@ -283,7 +283,7 @@
           } else reset(current);
         } else reset(current);
       }
-      if (!current) { diagnostics = { stage: 'unsupported-route' }; dock.update(empty('unpaired')); return; }
+      if (!current) { diagnostics = { stage: 'unsupported-route' }; dock.update({...empty('unpaired'),pairingReason:'unsupported-route'}); return; }
       if (pendingSend?.context === current && !isDraftContext(current)) {
         if (Date.now() > pendingSend.expires) pendingSend = null;
         else if (echoed(pendingSend.revision)) {
@@ -319,7 +319,8 @@
       if (requestRevision !== turn.revision() || requestEpoch !== settingsEpoch) return;
       nativeEnabled = response?.native === true;
       diagnostics = { stage: 'poll', nativeTrace, native: nativeEnabled, relayHttp: response?.relayHttp ?? null, nativeClaim: diagnostics.nativeClaim ?? null, provisional: isDraftContext(current), paired: response?.paired === true,
-        pairingReason: response?.reason ?? null,
+        pairingReason: response?.reason ?? (!response ? 'worker-no-response' : null),
+        credentialRecovery: response?.credentialRecovery === 'verified' ? 'verified' : null,
         relayError: response?.error === true, mode: response?.mode ?? null,
         reportStatus: response?.snapshot?.status ?? null,
         tasks: response?.snapshot?.tasks?.length ?? 0,
@@ -328,7 +329,7 @@
       if (!response?.paired) {
         if (binding !== 'unpaired') { dock.dispose(); turn.reset(); binding = 'unpaired'; mode = localPrepared = null; latestPrep = pendingSend = attemptedRevision = null; }
         if (response?.disabled) dock.dispose();
-        else dock.update(empty(response?.error ? 'unavailable' : 'unpaired'));
+        else dock.update({...empty(response?.error || !response ? 'unavailable' : 'unpaired'),pairingReason:diagnostics.pairingReason});
         return;
       }
       if (binding !== response.binding) {
@@ -374,13 +375,13 @@
       diagnostics.panelStatus = panel.status;
       diagnostics.panelTasks = panel.tasks.length;
       diagnostics.panelPercent = panel.percent;
-      dock.update(panel, notice);
+      dock.update(response?.reason ? {...panel,pairingReason:response.reason} : panel, notice);
     } catch (error) {
-      diagnostics = { ...diagnostics, stage: 'poll-error', errorType: error?.name ?? 'Error' };
+      diagnostics = { ...diagnostics, stage: 'poll-error', errorType: error?.name ?? 'Error', pairingReason:'worker-no-response' };
       if (contextAt() === current) {
         turn.receive(null, { busy: busyNow(), error: true });
         rememberRetired();
-        dock.update(turn.snapshot(mode));
+        dock.update({...turn.snapshot(mode),pairingReason:'worker-no-response'});
       }
     } finally { setTimeout(poll, 1000); }
   }

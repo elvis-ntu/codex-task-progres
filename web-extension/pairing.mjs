@@ -26,9 +26,28 @@ export function makeNativeConnectionSettings(previous, preferredMode, origin, in
     attachDraft:false, nativeSession:true, installKey});
 }
 
+// Bounded diagnostic codes for the exact pairing gate, not an inference from UI.
+export function pairingFailure(config,saved,thread) {
+  if(!thread)return 'unsupported-route';
+  if(saved?.disabled)return 'thread-disabled';
+  if(!saved&&!config)return 'global-not-saved';
+  if(!saved&&config.enabled!==true)return 'global-disabled';
+  const source=saved??config;
+  if(!needsRelay(source.mode))return null;
+  const origin=serverOrigin(source.origin);
+  if(!origin||origin!==source.origin)return saved?'thread-invalid-binding':'invalid-origin';
+  if(saved)return channelPattern.test(source.channel??'')?null:'thread-invalid-binding';
+  if(!channelPattern.test(source.seed??''))return 'invalid-seed';
+  if(source.nativeSession===true) {
+    if(new URL(origin).hostname!=='127.0.0.1')return 'invalid-origin';
+    if(!channelPattern.test(source.installKey??''))return 'native-credential-missing';
+  }
+  return null;
+}
+
 // Existing explicit pairings and opt-outs take precedence over the default.
 export async function resolvePair(config, saved, thread) {
-  if (saved?.disabled || !thread) return null;
+  if (pairingFailure(config,saved,thread)) return null;
   const automatic = !saved;
   const source = saved ?? config;
   if (!source || (automatic && source.enabled !== true)) return null;

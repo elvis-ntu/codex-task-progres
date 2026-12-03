@@ -1,0 +1,17 @@
+name: Native settings recovery
+on:
+  push:
+    branches: [native-settings-recovery, main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test web-extension/native-settings-recovery.test.mjs
