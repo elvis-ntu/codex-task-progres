@@ -31,7 +31,13 @@ npm run build:web-extension
 
 ## 3. 一次性啟用 Native Session
 
-在 Edge／Chrome 擴充套件管理頁複製 Task Progress 的 32 字元擴充套件 ID（不是金鑰）。在專案目錄執行：
+**如何取得擴充套件 ID？（首次設定／搬移安裝目錄）** 在實際使用 ChatGPT 的 Edge 設定檔開啟 `edge://extensions/`（Chrome 使用 `chrome://extensions/`），啟用開發人員模式（若政策允許），找到 **Task Progress — Composer Panel**。複製卡片中 `ID:` 後面的完整 32 個小寫英文字母；若卡片未顯示 ID，可開啟 Details／詳細資料。也可以在 Task Progress 的「進階設定」按「複製擴充套件 ID（非金鑰）」。
+
+![Edge 實際管理頁：Task Progress 卡片的 ID 位於描述下方](product/edge-extension-id.webp)
+
+*實際 Edge 截圖（v0.4.12）。圖中的 ID 只是範例，請複製自己目前啟用的擴充套件 ID；不是 API Key、Tunnel ID 或本機憑證。*
+
+在正式 Relay 安裝目錄執行：
 
 ```powershell
 .\Enable-NativeSession.cmd
@@ -41,6 +47,10 @@ Invoke-RestMethod http://127.0.0.1:8789/health -TimeoutSec 3 | Format-List
 依指示輸入擴充套件 ID。確認 `nativeSession: True`。若服務剛啟動，稍後再查健康狀態；不用重裝。接著開啟 ChatGPT 的 Task Progress 工具列 popup，直接點 Balanced 或 Detailed。若缺少瀏覽器權限，擴充套件會開啟正式設定頁；點「允許瀏覽器連線」並核准瀏覽器權限即可。不需另按儲存。
 
 成功後全域自動配對開啟、所選的 Balanced 或 Detailed 模式、本機 URL `http://127.0.0.1:8789`、Native Session 啟用，舊版兩項文字附加選項關閉。若某個舊對話有個別設定，可按「此對話改用全域設定」。不需要複製憑證。
+
+**搬移／清理重複安裝：** 固定使用一個 Git checkout，不要每次更新在兩個目錄間複製擴充套件。普通更新請保留原載入目錄及 ID，建置後 Reload。若刻意改用另一個目錄，先停用舊擴充套件、從新目錄載入 `dist/web-extension`，確認 Details 顯示的載入路徑與新 ID，並在正式 Relay 安裝目錄執行 `Enable-NativeSession.cmd`，貼上目前啟用的 ID。若 Relay 安裝目錄也改變，先依安裝手冊更新 Windows 啟動器。搬移可能建立新的擴充套件 ID／儲存區，舊對話配對不保證沿用；先以新對話完成實際工作列驗收，確認 CLI／桌面面板未引用舊目錄且已備份未提交修改，再移除舊副本。保留 `%LOCALAPPDATA%\CodexTaskProgressLive` 內的宿主及授權資料。
+
+**驗收：** 瀏覽器允許連線只是授權步驟，並不代表 Native Session 已儲存或工作列已連線。回到實際的 ChatGPT 對話頁重新整理，從工具列開啟 Task Progress，選 Balanced 或 Detailed。連線診斷的 `globalSaved`、`globalEnabled`、`native` 及 `hasNativeCredential` 應為 true；在支援的既有對話再確認 `composer.mounted` 與實際任務快照。若在擴充套件設定分頁本身執行診斷，`unsupported-route` 或 `content-script-unreachable` 可能只是因為該分頁不是 ChatGPT，不能作為對話連線驗收。
 
 **切換回報模式：** 直接點選 **停用、Eco、Balanced 或 Detailed**，背景程序立即儲存，不需要按確認。切換或暫停均保留既有 Native 授權與對話讀取識別。已停用的本機舊設定，點 Balanced 或 Detailed 預設透過 Native 啟用；仍啟用的舊版配對保留原連線方式，可於進階設定選 Native。缺少瀏覽器權限時才開啟正式設定頁進行必要的授權。進階設定及連線診斷預設收合。Detailed 需 Relay v0.4.10-experimental 以上。個別對話設定仍優先。[一鍵設定說明](quick-settings.md)。
 

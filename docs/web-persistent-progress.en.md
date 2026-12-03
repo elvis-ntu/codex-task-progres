@@ -31,7 +31,13 @@ The installer manages dependencies, the official Tunnel Client and relay startup
 
 ## 3. Enable Native Session once
 
-Copy the 32-character extension ID from your browser's extensions management page (not a secret key). In the checkout:
+**Where to find the extension ID (first setup or relocation):** In the Edge profile you actually use for ChatGPT, open `edge://extensions/` (Chrome: `chrome://extensions/`). Enable Developer mode if permitted, find **Task Progress — Composer Panel**, and copy the complete 32 lowercase letters following `ID:` below its description. If the card does not show the ID, open Details. Alternatively, expand Advanced settings in Task Progress and use the Copy extension ID (not a key) button.
+
+![Actual Edge extension card showing the ID below the description](product/edge-extension-id.webp)
+
+*Actual Edge screenshot (v0.4.12). The pictured ID is an example only. Use your own active extension's ID, not the API key, Tunnel ID, or local credential.*
+
+In the registered Relay checkout:
 
 ```powershell
 .\Enable-NativeSession.cmd
@@ -41,6 +47,10 @@ Invoke-RestMethod http://127.0.0.1:8789/health -TimeoutSec 3 | Format-List
 Enter the extension ID when asked. Verify `nativeSession: True`. If startup has just begun, recheck health rather than reinstalling. On a regular ChatGPT tab, open the toolbar popup and click **Balanced** or **Detailed**. If permissions are missing, the extension opens its official settings tab; click Allow browser connection and approve the browser's prompt. There is no Save action.
 
 The resulting global settings should enable automatic pairing, the selected Balanced or Detailed mode, `http://127.0.0.1:8789` and Native Session, with both legacy draft-text options off. If an old conversation has a conflicting override, select **Use global settings for this conversation**. Do not copy credentials.
+
+**Relocation / duplicate-install cleanup:** Keep one permanent Git checkout. For ordinary updates, rebuild and Reload the same loaded directory and preserve its extension ID. When deliberately relocating, disable the old extension, load `dist/web-extension` from the new checkout, verify its actual path and ID in Details, then run `Enable-NativeSession.cmd` from the registered Relay checkout with the currently active extension ID. If the Relay checkout also moves, migrate the Windows startup registration first. Relocation may create a different extension ID and storage area; old conversation bindings are not guaranteed to carry over. Verify progress in a fresh conversation, check CLI/desktop references, and back up uncommitted changes before removing the old copy. Preserve the native host and authorization data in `%LOCALAPPDATA%\CodexTaskProgressLive`.
+
+**Acceptance:** Browser permission approval is not proof of saved Native Session settings or a connected progress panel. Return to a real ChatGPT conversation, refresh the page, and open Task Progress from the toolbar to select Balanced or Detailed. Check that `globalSaved`, `globalEnabled`, `native`, and `hasNativeCredential` are true; on a supported existing conversation, verify the composer is mounted and actual task snapshots appear. Diagnostics from the extension settings tab itself may show `unsupported-route` or `content-script-unreachable` because it is not a ChatGPT tab.
 
 **Switch reporting modes:** Click **Off**, **Eco**, **Balanced**, or **Detailed** in the extension. The selected mode is saved immediately by the background worker; there is no Save button. Native authorization and the reader identity are retained while switching modes or pausing. A previously disabled local installation uses Native by default on selecting Balanced or Detailed. An already enabled legacy installation retains its transport; choose Native under Advanced settings to migrate. Only if browser permissions are missing will the extension open its stable settings page for explicit permission approval. Advanced and diagnostics are collapsed by default. Detailed needs Relay v0.4.10-experimental or newer. Existing per-chat overrides take precedence. [One-click settings](quick-settings.md).
 

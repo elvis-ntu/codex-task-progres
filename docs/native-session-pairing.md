@@ -1,4 +1,4 @@
-# Native Session pairing — preview on main (extension v0.4.11 / relay v0.4.10-experimental)
+# Native Session pairing — preview on main (extension v0.4.12 / relay v0.4.10-experimental)
 
 The implementation is now consolidated into main. Native Session remains opt-in and experimental; the legacy reporting mode is retained. The goal is no per-chat setup text, no channel key in a user message, and reliable conversation isolation. One real Edge fresh-window/fresh-chat test succeeded on 2026-12-02. Parallel chats, cancellation, repeated turns and other hosts still require acceptance.
 
@@ -17,8 +17,18 @@ The prior installer did not configure the native key for its scheduled Relay pro
 For an existing installation, migrate to main and keep the original checkout and browser extension:
 - Update the branch and build the extension, then reload the existing extension without removing it.
 - Run Enable-NativeSession.cmd from the installed project directory. Paste the public 32-letter extension ID (from the extension popup or edge://extensions), not a credential.
+**Where to find the extension ID (first setup or relocation):** In the Edge profile you actually use for ChatGPT, open `edge://extensions/` (Chrome: `chrome://extensions/`). Enable Developer mode if permitted, find **Task Progress — Composer Panel**, and copy the complete 32 lowercase letters following `ID:` below its description. If the card does not show the ID, open Details. Alternatively, expand Advanced settings in Task Progress and use the Copy extension ID (not a key) button.
+
+![Actual Edge extension card showing the ID below the description](product/edge-extension-id.webp)
+
+*Actual Edge screenshot (v0.4.12). The pictured ID is an example only. Use your own active extension's ID, not the API key, Tunnel ID, or local credential.*
+
+**Relocation / duplicate-install cleanup:** Keep one permanent Git checkout. For ordinary updates, rebuild and Reload the same loaded directory and preserve its extension ID. When deliberately relocating, disable the old extension, load `dist/web-extension` from the new checkout, verify its actual path and ID in Details, then run `Enable-NativeSession.cmd` from the registered Relay checkout with the currently active extension ID. If the Relay checkout also moves, migrate the Windows startup registration first. Relocation may create a different extension ID and storage area; old conversation bindings are not guaranteed to carry over. Verify progress in a fresh conversation, check CLI/desktop references, and back up uncommitted changes before removing the old copy. Preserve the native host and authorization data in `%LOCALAPPDATA%\CodexTaskProgressLive`.
+
+**Acceptance:** Browser permission approval is not proof of saved Native Session settings or a connected progress panel. Return to a real ChatGPT conversation, refresh the page, and open Task Progress from the toolbar to select Balanced or Detailed. Check that `globalSaved`, `globalEnabled`, `native`, and `hasNativeCredential` are true; on a supported existing conversation, verify the composer is mounted and actual task snapshots appear. Diagnostics from the extension settings tab itself may show `unsupported-route` or `content-script-unreachable` because it is not a ChatGPT tab.
+
 - The installer generates and stores a separate random key using Windows DPAPI for the current user, registers an allowlisted Native Messaging host and restarts the existing managed task. It checks nativeSession: true before reporting success. Repeating setup with the same ID retains the key.
-- In the extension, click "Connect local Native Session" (連接本機 Native Session) and approve the browser's optional Native Messaging and loopback permissions. The browser obtains the key through the registered host and validates both relay health and key authentication before saving its global Native settings in the selected Balanced or Detailed mode. No credential is printed, copied or added to chat text.
+- In the extension, click Balanced or Detailed; approve the browser's optional Native Messaging and loopback permissions only if required. The browser obtains the key through the registered host and validates both relay health and key authentication before saving its global Native settings in the selected Balanced or Detailed mode. No credential is printed, copied or added to chat text.
 - Refresh the ChatGPT MCP tool definition once. Confirm report_task_progress permits an omitted channel and connect_task_progress exists. Start a fresh conversation with a genuine multi-step request.
 
 Historical v0.4.1 evidence: Windows PowerShell/DPAPI, native host compilation, browser permission and actual ChatGPT end-to-end linking still require Windows/browser acceptance. Five focused Node tests of the browser setup verifier passed; the Windows regression checks are included in windows/Test-Live.ps1 but were not executed in the Linux development environment. A successful local setup is not a successful ChatGPT handshake.
