@@ -33,10 +33,11 @@ export async function readNativePoll(storage, tabId, thread, now = Date.now()) {
 
 // Health is independent of the chat handshake. Keep only bounded, public fields.
 export const minimumRecoveryRelay = '0.4.9';
+export const minimumRelayForMode = mode => mode==='detailed'?'0.4.10':minimumRecoveryRelay;
 const recoveryStates = new Set(['empty','ready','read-error','write-error','memory-only','disabled']);
 const versionParts = value => typeof value==='string' && /^(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})(?:-experimental)?$/.test(value)
   ? value.split('-')[0].split('.').map(Number) : null;
-export function inspectRelayHealth(body, nativeRequested=false) {
+export function inspectRelayHealth(body, nativeRequested=false, mode='balanced') {
   const valid=body?.ok===true && body?.service==='task-progress-live';
   const parts=valid?versionParts(body.version):null;
   const nativeRelay=valid&&body.nativeSession===true;
@@ -44,7 +45,7 @@ export function inspectRelayHealth(body, nativeRequested=false) {
   let recoveryWarning=null;
   if(!valid) recoveryWarning='invalid-relay-health';
   else if(nativeRequested) {
-    const minimum=versionParts(minimumRecoveryRelay);
+    const minimum=versionParts(minimumRelayForMode(mode));
     const difference=parts?.map((n,i)=>n-minimum[i]).find(n=>n!==0)??0;
     if(!parts) recoveryWarning='relay-version-unknown';
     else if(difference<0) recoveryWarning='relay-too-old';
