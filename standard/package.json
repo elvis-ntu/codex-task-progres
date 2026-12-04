@@ -1,0 +1,9 @@
+{
+  "name": "mygpt-task-progress-standard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test tests/core.test.cjs tests/package.test.cjs"
+  }
+}

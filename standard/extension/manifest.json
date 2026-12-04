@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "myGPT Task Progress Bar - Standard",
+  "short_name": "myGPT Standard",
+  "version": "0.1.0",
+  "description": "Independent browser-only activity timer and observable task progress for ChatGPT. No external services.",
+  "permissions": ["storage"],
+  "action": {"default_title":"myGPT Task Progress Bar - Standard","default_popup":"popup.html","default_icon":{"16":"icons/icon-16.png","32":"icons/icon-32.png","48":"icons/icon-48.png","128":"icons/icon-128.png"}},
+  "icons": {"16":"icons/icon-16.png","32":"icons/icon-32.png","48":"icons/icon-48.png","128":"icons/icon-128.png"},
+  "content_scripts": [{"matches":["https://chatgpt.com/*"],"js":["core.js","host.js","content.js"],"run_at":"document_idle","all_frames":false}]
+}
