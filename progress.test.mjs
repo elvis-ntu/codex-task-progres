@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseReport, readEvent, summarize } from './progress.mjs';
+import { PRODUCT_VERSION } from './product-version.mjs';
 
 const start = Date.parse('2026-11-30T00:00:00Z');
 const turn = '11111111-1111-1111-1111-111111111111';
@@ -134,7 +135,7 @@ async function fixture(t, layout = '') {
   const sessions = path.join(temp, 'sessions');
   fs.mkdirSync(sessions);
   // The explicit reporter and footer must read the same .reports directory.
-  for (const name of ['statusline.mjs', 'statusline-metadata.mjs', 'progress.mjs', 'progress-theme.mjs', 'progress-math.mjs']) {
+  for (const name of ['statusline.mjs', 'statusline-metadata.mjs', 'progress.mjs', 'progress-theme.mjs', 'progress-math.mjs', 'product-version.mjs', 'package.json']) {
     fs.copyFileSync(path.join(path.dirname(provider), name), path.join(temp, name));
   }
   const env = { ...process.env, CODEX_HOME: temp, CODEX_THREAD_ID: thread, CODEX_TASK_PROGRESS_LAYOUT: layout };
@@ -187,7 +188,9 @@ async function fixture(t, layout = '') {
 
 test('MCP discovery and timer work before any local event and remain scoped to the displayed thread', { timeout: 8000 }, async t => {
   const cli = await fixture(t);
-  assert.equal((await cli.request('initialize')).protocolVersion, '2025-06-18');
+  const info = await cli.request('initialize');
+  assert.equal(info.protocolVersion, '2025-06-18');
+  assert.equal(info.serverInfo.version, PRODUCT_VERSION);
   const { tools } = await cli.request('tools/list');
   assert.deepEqual(tools[0]._meta['openai/ui'].entrypoints, [{ type: 'statusline', resourceUri: uri }]);
   assert.equal(await cli.read('ready'), null);
