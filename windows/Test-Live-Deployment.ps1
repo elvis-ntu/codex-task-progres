@@ -8,7 +8,7 @@ function Assert-That([bool]$Condition, [string]$Message) {
     $script:passed++
     Write-Host "PASS: $Message"
 }
-foreach ($file in @('Install-AutoStart.ps1','Start-Live.ps1','Stop-Live.ps1','Restart-Live.ps1','Enable-NativeSession.ps1','Check-Connection.ps1','Update-Live.ps1','windows\Live-Core.ps1','windows\Live-Deployment.ps1','windows\Live-Supervisor.ps1')) {
+foreach ($file in @('Install-AutoStart.ps1','Start-Live.ps1','Stop-Live.ps1','Restart-Live.ps1','Enable-NativeSession.ps1','Check-Connection.ps1','Update-Live.ps1','windows\Live-Core.ps1','windows\Live-Deployment.ps1','windows\Live-Supervisor.ps1','Show-Progress.ps1')) {
     $tokens = $null; $errors = $null
     [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path $root $file),[ref]$tokens,[ref]$errors)
     Assert-That ($errors.Count -eq 0) ("Parse " + $file + ": " + ($errors -join '; '))
@@ -64,6 +64,8 @@ $versionFixture = Join-Path $env:TEMP ('ctp-version-' + [Guid]::NewGuid().ToStri
 New-Item -ItemType Directory -Path (Join-Path $versionFixture 'web-extension') -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $versionFixture 'dist\web-extension') -Force | Out-Null
 try {
+    Set-Content -LiteralPath (Join-Path $versionFixture 'package.json') -Value '{"version":"9.8.7"}'
+    Assert-That ((Get-LiveRootVersion $versionFixture) -ceq '9.8.7') 'Product version is read from root package.json'
     Set-Content -LiteralPath (Join-Path $versionFixture 'web-extension\manifest.json') -Value '{"version":"9.8.7"}'
     Set-Content -LiteralPath (Join-Path $versionFixture 'dist\web-extension\manifest.json') -Value '{"version":"9.8.6"}'
     Assert-That ((Get-LiveWebPackageVersion $versionFixture) -ceq '9.8.7') 'Source version is read dynamically'
@@ -74,7 +76,7 @@ try {
     Assert-That ($null -eq (Get-LiveWebPackageVersion $versionFixture)) 'Invalid version is not displayed'
 } finally { Remove-Item -LiteralPath $versionFixture -Recurse -Force }
 $expected=Get-LiveRootVersion $root
-Assert-That ($expected -match '^\d+\.\d+\.\d+(?:-experimental)?$') 'Expected version extracted from real checkout'
+Assert-That ($expected -match '^\d+\.\d+\.\d+$' -and $expected -ceq $manifestVersion) 'Root product and browser source versions align'
 Assert-That (Test-LiveRelayVersion ([pscustomobject]@{Version=$expected;NativeSession=$true}) $expected $true) 'Correct runtime version and mode match'
 Assert-That (-not (Test-LiveRelayVersion ([pscustomobject]@{Version='0.4.2-experimental';NativeSession=$true}) $expected $true)) 'Old Relay does not pass simply because HTTP is healthy'
 Assert-That (-not (Test-LiveRelayVersion ([pscustomobject]@{Version=$expected;NativeSession=$false}) $expected $true)) 'Unexpected Native mode fails readiness'

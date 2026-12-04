@@ -1,3 +1,4 @@
+import { PRODUCT_VERSION } from './product-version.mjs';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import test from 'node:test';
@@ -40,6 +41,9 @@ test('only the progress reporter is exposed; paired snapshots survive stateless 
   }});
   assert.equal(end.isError, undefined);
   assert.equal((await (await read(channel)).json()).percent, 100);
-  assert.equal((await fetch(origin + '/health')).status, 200);
+  const health = await fetch(origin + '/health');
+  assert.equal(health.status, 200);
+  assert.equal((await health.json()).version, PRODUCT_VERSION);
+  assert.equal(second.getServerVersion()?.version, PRODUCT_VERSION);
   for (const path of ['/mobile', '/progress-view']) assert.equal((await fetch(origin + path)).status, 404);
 });

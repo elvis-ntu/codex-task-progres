@@ -1,3 +1,4 @@
+import { PRODUCT_VERSION } from './product-version.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -69,7 +70,7 @@ async function setup(t) {
     }
     assert.match(value, pattern);
   }
-  await request('initialize');
+  assert.equal((await request('initialize')).serverInfo.version, PRODUCT_VERSION);
   return { append, request, read, waitFor };
 }
 

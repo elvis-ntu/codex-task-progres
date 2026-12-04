@@ -108,7 +108,7 @@ $xaml = @'
       <DockPanel x:Name="TitleBar" LastChildFill="False" Background="Transparent" Margin="0,0,0,12">
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
           <Border Width="8" Height="8" CornerRadius="4" Background="#76E2BD" Margin="0,0,9,0" />
-          <TextBlock FontSize="15" FontWeight="SemiBold" Text="Codex 進度" />
+          <TextBlock x:Name="ProductTitle" FontSize="15" FontWeight="SemiBold" Text="Codex 進度" />
         </StackPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
           <Button x:Name="Follow" Content="跟隨視窗" ToolTip="按一下後切換到要跟隨的視窗" />
@@ -157,6 +157,17 @@ $xaml = @'
 '@
 
 $window = [Windows.Markup.XamlReader]::Parse($xaml)
+# Read the same installed product version as the CLI provider and Relay.
+$releaseVersion = $null
+try {
+    $candidate = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'package.json') -Raw | ConvertFrom-Json).version
+    if ($candidate -is [string] -and $candidate -cmatch '^\d{1,5}\.\d{1,5}\.\d{1,5}$') { $releaseVersion = $candidate }
+} catch {}
+if ($releaseVersion) {
+    $window.Title = "Task Progress v$releaseVersion"
+    $window.FindName('ProductTitle').Text = "Codex v$releaseVersion"
+    $window.FindName('ProductTitle').ToolTip = $window.Title
+}
 $ui = @{}
 foreach ($name in 'TitleBar','Threads','Follow','PlacementHint','Pin','Minimize','Close','Heading','Percent','Overall','Note','TaskScroll','Tasks','Working','Elapsed') {
     $ui[$name] = $window.FindName($name)

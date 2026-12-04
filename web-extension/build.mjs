@@ -2,6 +2,8 @@ import { mkdir, copyFile, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { assertProductVersions } from '../scripts/check-product-version.mjs';
+assertProductVersions();
 const output = new URL('../dist/web-extension/', import.meta.url);
 await mkdir(output, { recursive: true });
 for (const file of ['manifest.json', 'thread.mjs', 'mode.mjs', 'pairing.mjs', 'session-flow.mjs', 'turn-lifecycle.mjs', 'background.mjs', 'native-client.mjs', 'native-bootstrap.mjs', 'native-diagnostics.mjs', 'native-bridge.mjs', 'content.js', 'dock.mjs', 'dock.css', 'popup.html', 'popup.mjs', 'quick-settings.mjs']) {

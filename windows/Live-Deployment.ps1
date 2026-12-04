@@ -32,16 +32,18 @@ function Ensure-LiveScheduledAction {
     }
     return 'updated'
 }
+# Root package.json is the single product-release authority.
 function Get-LiveRootVersion([string]$Root) {
     if ([string]::IsNullOrWhiteSpace($Root)) { return $null }
     try {
-        $source = Get-Content -LiteralPath (Join-Path $Root 'live-server.mjs') -Raw -ErrorAction Stop
-        $version = [regex]::Match($source, "version:\s*'(\d+\.\d+\.\d+(?:-experimental)?)'")
-        if ($version.Success) { return $version.Groups[1].Value }
+        $package = Get-Content -LiteralPath (Join-Path $Root 'package.json') -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+        if ($package.version -is [string] -and $package.version -cmatch '^\d{1,5}\.\d{1,5}\.\d{1,5}$') {
+            return $package.version
+        }
     } catch {}
     return $null
 }
-# The manifest is the release version source, not proof of what Edge has loaded.
+# Browser package versions are independent read-back evidence, not proof of what Edge has loaded.
 function Get-LiveWebPackageVersion([string]$Root, [switch]$Built) {
     if ([string]::IsNullOrWhiteSpace($Root)) { return $null }
     try {
