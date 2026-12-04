@@ -1,5 +1,7 @@
 # ChatGPT Web Chat｜常見問題與使用指南
 
+**家用安裝事件（2026-12-04）：** 若本機 Relay/Tunnel Ready 正常但收到 MCP 429，先核對所選 MCP 的實際 Tunnel 及工作區，不重裝。新的家用 MCP 已實際回報成功，舊路徑的 429 根因未確認。[完整事件、證據與產品化改善](installation-productization.zh-TW.md)。
+
 [回產品首頁](../README.zh-TW.md) · [English](web-chat-faq.en.md) · [完整安裝步驟](web-persistent-progress.md)
 
 **適用：** Windows + Chrome／Edge，Native Session 預覽版擴充套件 v0.4.14、Relay v0.4.10-experimental。舊版可參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。

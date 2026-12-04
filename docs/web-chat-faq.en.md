@@ -1,5 +1,7 @@
 # ChatGPT Web Chat — Frequently asked questions
 
+**Home installation incident (2026-12-04):** If local Relay/Tunnel Ready is healthy but MCP returns 429, verify the selected app's tunnel and workspace instead of reinstalling. The new home MCP successfully reported; the previous 429 cause remains unconfirmed. [Incident evidence and product roadmap](installation-productization.en.md).
+
 [Product overview](../README.md) · [繁體中文](web-chat-faq.zh-TW.md) · [Complete installation](web-persistent-progress.en.md)
 
 **Applies to:** Windows + Chrome/Edge, Native Session preview extension v0.4.14, relay v0.4.10-experimental. For the previous pairing workflow, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).

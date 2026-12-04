@@ -1,5 +1,7 @@
 # Task Progress
 
+> **Public-release plan (2026-12-04):** Current builds are developer previews, not a fully verified one-click consumer installer. [Installation retrospective and productization roadmap](docs/installation-productization.en.md).
+
 **See what your AI is doing. Right where you work.**
 
 **Latest: Web Chat v0.4.14 + Relay v0.4.10-experimental — one main-branch installation** · [Legacy v0.3.7 (historical)](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat FAQ](docs/web-chat-faq.en.md)

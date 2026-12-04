@@ -1,5 +1,7 @@
 # Task Progress｜AI 即時任務進度
 
+> **公開產品化計畫（2026-12-04）：** 目前為開發者預覽版，不是已驗收的傻瓜安裝產品。[家用安裝事件檢討、單一安裝入口與免手填金鑰的公開版路線圖](docs/installation-productization.zh-TW.md)。
+
 **不必再問 AI「做到哪裡了？」讓進度一直在你眼前。**
 
 **最新版本：Web Chat v0.4.14 + Relay v0.4.10-experimental｜main 統一安裝來源** · [舊版 v0.3.7（歷史版本）](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat Q&A](docs/web-chat-faq.zh-TW.md)
