@@ -1,7 +1,7 @@
 {
   "name": "codex-task-progress",
   "interface": {
-    "displayName": "Codex Task Progress"
+    "displayName": "ChatGPT Task Progress"
   },
   "plugins": [
     {

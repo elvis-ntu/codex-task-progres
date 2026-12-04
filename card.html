@@ -3,7 +3,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Task Progress</title>
+<title>ChatGPT Task Progress</title>
 <style>
   :root { color-scheme: dark; }
   body { margin: 0; font: 600 14px/1.3 system-ui, sans-serif; }
@@ -34,7 +34,7 @@
     .percent { font-size: 14px; }
   }
 </style>
-<main class="panel" aria-label="Task Progress" hidden></main>
+<main class="panel" aria-label="ChatGPT Task Progress" hidden></main>
 <script>
   'use strict';
   const palette = /* THEME */ null;
@@ -113,7 +113,7 @@
     if (!Array.isArray(view?.rows) || !view.rows.length) return;
     const zh = view.language === 'zh-TW';
     document.documentElement.lang = zh ? 'zh-TW' : 'en';
-    panel.setAttribute('aria-label', zh ? '任務進度' : 'Task Progress');
+    panel.setAttribute('aria-label', zh ? '任務進度' : 'ChatGPT Task Progress');
     const percent = number(view.percent);
     const total = view.rows.length;
     const heading = row({
@@ -169,7 +169,7 @@
       });
     }).observe(panel);
     send('ui/initialize', {
-      appInfo: { name: 'Task Progress', version: '0.2.0' }, appCapabilities: {}, protocolVersion: '2026-01-26',
+      appInfo: { name: 'ChatGPT Task Progress', version: '0.2.0' }, appCapabilities: {}, protocolVersion: '2026-01-26',
     }, 1);
   }
 </script>

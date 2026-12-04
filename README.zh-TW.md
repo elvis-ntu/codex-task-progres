@@ -1,17 +1,19 @@
-# Task Progress｜AI 即時任務進度
+# ChatGPT Task Progress｜AI 即時任務進度
+
+> **命名候選版（v0.4.17）：** 依維護者指定名稱調整產品介面。這是獨立社群專案，並非 OpenAI 官方產品或經其背書。公開發行及商店上架前須確認 [OpenAI 品牌指引](https://openai.com/zh-Hant/brand/)；既有 ChatGPT MCP 應用程式名稱（Task Progress Live / Home）、安裝 ID 與連線設定不會因本機升級自動改名。
 
 > **公開產品化計畫（2026-12-04）：** 目前為開發者預覽版，不是已驗收的傻瓜安裝產品。[家用安裝事件檢討、單一安裝入口與免手填金鑰的公開版路線圖](docs/installation-productization.zh-TW.md)。
 
 **不必再問 AI「做到哪裡了？」讓進度一直在你眼前。**
 
-**最新版本：Task Progress v0.4.16｜main 統一安裝來源** · [舊版 v0.3.7（歷史版本）](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat Q&A](docs/web-chat-faq.zh-TW.md)
+**最新版本：ChatGPT Task Progress v0.4.17｜main 統一安裝來源** · [舊版 v0.3.7（歷史版本）](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat Q&A](docs/web-chat-faq.zh-TW.md)
 
 
 [English](README.md) · [安裝與更新](#安裝與更新) · [各平台功能](#各平台安裝設定與功能) · [Token 用量](#token-用量預估) · [隱私安全](#隱私安全與免責聲明)
 
-無論你在終端機開發程式、使用 Codex 桌面 App，還是在 ChatGPT 網頁執行長時間研究，Task Progress 都能讓目前工作、完成項目、進度條與經過時間清楚可見。不必反覆捲動對話找資訊，也不用一直追問 AI。
+無論你在終端機開發程式、使用 Codex 桌面 App，還是在 ChatGPT 網頁執行長時間研究，ChatGPT Task Progress 都能讓目前工作、完成項目、進度條與經過時間清楚可見。不必反覆捲動對話找資訊，也不用一直追問 AI。
 
-<p align="center"><a href="docs/product/platforms.webp"><img src="docs/product/platforms.webp" alt="Task Progress 支援 CLI、Desktop 與 Web Chat 三個平台" width="760"></a></p>
+<p align="center"><a href="docs/product/platforms.webp"><img src="docs/product/platforms.webp" alt="ChatGPT Task Progress 支援 CLI、Desktop 與 Web Chat 三個平台" width="760"></a></p>
 
 <table>
 <tr>
@@ -41,7 +43,7 @@
 
 | 版本 | 包含功能 | 下載 |
 | --- | --- | --- |
-| **統一原始碼（所有平台）** | Task Progress v0.4.16: CLI、Windows 浮動面板及登入自啟管理、Chrome／Edge Native Session 預覽版 | [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [main 分支](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
+| **統一原始碼（所有平台）** | ChatGPT Task Progress v0.4.17: CLI、Windows 浮動面板及登入自啟管理、Chrome／Edge Native Session 預覽版 | [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [main 分支](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
 
 準備 [Node.js](https://nodejs.org/) 20.12 以上；若使用 Git，再安裝 [Git](https://git-scm.com/)。將專案保留在固定目錄，新電腦若要使用三平台版本：
 
@@ -50,7 +52,7 @@ git clone --branch main https://github.com/elvis-ntu/codex-task-progres.git task
 cd task-progress
 ```
 
-也可以下載對應 ZIP，解壓縮後在該資料夾開啟終端機。接著依下方各平台說明，設定你想使用的功能。不需要另外申請付費的 Task Progress 帳號。
+也可以下載對應 ZIP，解壓縮後在該資料夾開啟終端機。接著依下方各平台說明，設定你想使用的功能。不需要另外申請付費的 ChatGPT Task Progress 帳號。
 
 ### 已安裝，如何更新？
 
@@ -65,7 +67,9 @@ git pull --ff-only
 if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 ```
 
-更新腳本會檢查排程路徑、分支、工作樹、Git 更新、相依套件、恢復與診斷測試、擴充套件建置，以及實際執行的 Relay 版本。任何失敗即停止，不會自行 stash 本機修改或重新註冊排程。**例行更新不用重新輸入金鑰或移除擴充套件。** 完成後 Reload 同一個原本安裝的擴充套件（v0.4.16），重新整理 ChatGPT，執行 .\Check-Connection.ps1。CheckoutMatchesConfiguration、ScheduleMatchesConfiguration、RelayVersionMatches 應為 True。本版所有自有元件以 v0.4.16 發行。此腳本僅適用受管理的 Git checkout；ZIP 安裝不可從另一個 Git 目錄執行。
+更新腳本會檢查排程路徑、分支、工作樹、Git 更新、相依套件、恢復與診斷測試、擴充套件建置，以及實際執行的 Relay 版本。任何失敗即停止，不會自行 stash 本機修改或重新註冊排程。**例行更新不用重新輸入金鑰或移除擴充套件。** 完成後 Reload 同一個原本安裝的擴充套件（v0.4.17），重新整理 ChatGPT，執行 .\Check-Connection.ps1。CheckoutMatchesConfiguration、ScheduleMatchesConfiguration、RelayVersionMatches 應為 True。本版所有自有元件以 v0.4.17 發行。此腳本僅適用受管理的 Git checkout；ZIP 安裝不可從另一個 Git 目錄執行。
+
+**v0.4.17 命名候選版（2026-12-04）：** 統一產品顯示名稱為 ChatGPT Task Progress；所有自有元件同版。保留安裝識別碼、MCP 工具名稱、瀏覽器 ID、排程及憑證。ChatGPT 平台管理的外掛名稱仍需獨立設定；公開發布前確認品牌規範。
 
 **v0.4.16 預覽版（2026-12-04）：** Task Progress 採用單一產品版本。Codex CLI 外掛與 MCP、Desktop 伴隨面板、Windows 常駐程式、Relay 及 Web 擴充套件皆由同一個版本發行。根目錄 `package.json` 為版本來源；建置及套件測試會拒絕版本不一致。診斷只在實際執行元件不同版或未驗證時標示差異。MCP 協定日期、最低相容版本、第三方 Tunnel Client 與 ChatGPT 平台管理的應用程式版本不是 Task Progress 產品版號，不改動它們。保留原本的安裝路徑、瀏覽器 ID、金鑰與配對。此版不代表統一安裝器或 Windows 實機驗收已完成。
 
@@ -101,7 +105,7 @@ codex mcp add task-progress -- node (Join-Path $progressRoot 'statusline.mjs')
 codex features enable tui_extensions_statusline
 ```
 
-重新啟動 Codex，輸入 `/statusline`，選擇 **Choose a status line provider**，再選 **Task Progress**。依照[任務回報設定](REPORTING.md#繁體中文)設定使用者的 `AGENTS.md`，讓新對話沿用原生計畫或回報已驗證的里程碑。頁腳可用高度由 Codex 決定，窄終端可切換 compact 模式。
+重新啟動 Codex，輸入 `/statusline`，選擇 **Choose a status line provider**，再選 **ChatGPT Task Progress**。依照[任務回報設定](REPORTING.md#繁體中文)設定使用者的 `AGENTS.md`，讓新對話沿用原生計畫或回報已驗證的里程碑。頁腳可用高度由 Codex 決定，窄終端可切換 compact 模式。
 
 [macOS／Linux 指令、完整設定與故障排除](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.md#cli-自訂進度條)
 
@@ -135,19 +139,19 @@ codex features enable tui_extensions_statusline
 
 **顯示位置：** ChatGPT 訊息輸入框正上方。Edge／Chrome 不需要獨立的右側面板；Windows 系統匣圖示負責背景服務管理，不是任務進度面板。
 
-**Native Session（預覽版 v0.4.16）**：一次設定，普通新對話不需貼上配對指令或金鑰。2026-12-02 已在實際 Edge 新視窗、新對話成功連線，看到 3/3 工作項、個別計時及 100% 結束狀態（11 秒）。此截圖早於後續 Windows 重開機測試。ChatGPT 仍決定 MCP 是否可用及每輪是否呼叫；多輪及並行對話隔離仍待實機驗收。
+**Native Session（預覽版 v0.4.17）**：一次設定，普通新對話不需貼上配對指令或金鑰。2026-12-02 已在實際 Edge 新視窗、新對話成功連線，看到 3/3 工作項、個別計時及 100% 結束狀態（11 秒）。此截圖早於後續 Windows 重開機測試。ChatGPT 仍決定 MCP 是否可用及每輪是否呼叫；多輪及並行對話隔離仍待實機驗收。
 
 **安裝與使用：** 先建置並載入擴充套件，使用自己的 Secure MCP Tunnel 安裝 Relay，執行 Enable-NativeSession.cmd，再直接點選工具列中的 Balanced 或 Detailed，只有缺少瀏覽器權限時才授權。確認 ChatGPT MCP 提供兩個新版工具。首次設定後直接提出工作需求，若宿主未載入 MCP，必要時用 @ 選取。Native Session 支援本機 Balanced 與 Detailed；Eco 僅顯示計時。
 
-**如何取得擴充套件 ID？（首次設定／搬移安裝目錄）** 在實際使用 ChatGPT 的 Edge 設定檔開啟 `edge://extensions/`（Chrome 使用 `chrome://extensions/`），啟用開發人員模式（若政策允許），找到 **Task Progress — Composer Panel**。複製卡片中 `ID:` 後面的完整 32 個小寫英文字母；若卡片未顯示 ID，可開啟 Details／詳細資料。也可以在 Task Progress 的「進階設定」按「複製擴充套件 ID（非金鑰）」。
+**如何取得擴充套件 ID？（首次設定／搬移安裝目錄）** 在實際使用 ChatGPT 的 Edge 設定檔開啟 `edge://extensions/`（Chrome 使用 `chrome://extensions/`），啟用開發人員模式（若政策允許），找到 **ChatGPT Task Progress**。複製卡片中 `ID:` 後面的完整 32 個小寫英文字母；若卡片未顯示 ID，可開啟 Details／詳細資料。也可以在 ChatGPT Task Progress 的「進階設定」按「複製擴充套件 ID（非金鑰）」。
 
-![Edge 實際管理頁：Task Progress 卡片的 ID 位於描述下方](docs/product/edge-extension-id.webp)
+![Edge 實際管理頁：ChatGPT Task Progress 卡片的 ID 位於描述下方](docs/product/edge-extension-id.webp)
 
 *實際 Edge 截圖（v0.4.12）。圖中的 ID 只是範例，請複製自己目前啟用的擴充套件 ID；不是 API Key、Tunnel ID 或本機憑證。*
 
 **搬移／清理重複安裝：** 固定使用一個 Git checkout，不要每次更新在兩個目錄間複製擴充套件。普通更新請保留原載入目錄及 ID，建置後 Reload。若刻意改用另一個目錄，先停用舊擴充套件、從新目錄載入 `dist/web-extension`，確認 Details 顯示的載入路徑與新 ID，並在正式 Relay 安裝目錄執行 `Enable-NativeSession.cmd`，貼上目前啟用的 ID。若 Relay 安裝目錄也改變，先依安裝手冊更新 Windows 啟動器。搬移可能建立新的擴充套件 ID／儲存區，舊對話配對不保證沿用；先以新對話完成實際工作列驗收，確認 CLI／桌面面板未引用舊目錄且已備份未提交修改，再移除舊副本。保留 `%LOCALAPPDATA%\CodexTaskProgressLive` 內的宿主及授權資料。
 
-**驗收：** 瀏覽器允許連線只是授權步驟，並不代表 Native Session 已儲存或工作列已連線。回到實際的 ChatGPT 對話頁重新整理，從工具列開啟 Task Progress，選 Balanced 或 Detailed。連線診斷的 `globalSaved`、`globalEnabled`、`native` 及 `hasNativeCredential` 應為 true；在支援的既有對話再確認 `composer.mounted` 與實際任務快照。若在擴充套件設定分頁本身執行診斷，`unsupported-route` 或 `content-script-unreachable` 可能只是因為該分頁不是 ChatGPT，不能作為對話連線驗收。
+**驗收：** 瀏覽器允許連線只是授權步驟，並不代表 Native Session 已儲存或工作列已連線。回到實際的 ChatGPT 對話頁重新整理，從工具列開啟 ChatGPT Task Progress，選 Balanced 或 Detailed。連線診斷的 `globalSaved`、`globalEnabled`、`native` 及 `hasNativeCredential` 應為 true；在支援的既有對話再確認 `composer.mounted` 與實際任務快照。若在擴充套件設定分頁本身執行診斷，`unsupported-route` 或 `content-script-unreachable` 可能只是因為該分頁不是 ChatGPT，不能作為對話連線驗收。
 
 **切換回報模式：** 直接點選 **停用、Eco、Balanced 或 Detailed**，背景程序立即儲存，不需要按確認。切換或暫停均保留既有 Native 授權與對話讀取識別。已停用的本機舊設定，點 Balanced 或 Detailed 預設透過 Native 啟用；仍啟用的舊版配對保留原連線方式，可於進階設定選 Native。缺少瀏覽器權限時才開啟正式設定頁進行必要的授權。進階設定及連線診斷預設收合。Detailed 需 Relay v0.4.10-experimental 以上。個別對話設定仍優先。[一鍵設定說明](docs/quick-settings.md)。
 
@@ -187,7 +191,7 @@ Windows 常駐圖示與瀏覽器使用同系列藍色時鐘進度條；v0.4.7 �
 - **Tunnel API Key：** Windows 安裝器由你在本機輸入自己的 Runtime API Key，使用 Windows DPAPI 加密保存，啟動時交給官方 Tunnel 子程序；不需要將金鑰交給作者。
 - **配對安全：** 各對話配對碼是私人通道憑證，不是帳號 API Key；請勿分享，文件截圖已遮蔽。不要上傳敏感工作紀錄，也不要直接公開未受保護的 Relay。
 
-**免責聲明：** Task Progress 是獨立社群專案，並非 OpenAI 官方產品。使用者須自行管理 ChatGPT／Codex 訂閱、帳號權限、API／Tunnel 使用權及組織政策。自訂 MCP 寫入權限與介面支援依帳號而異。本專案不保證實際帳單或訂閱額度下降、精確剩餘時間、所有宿主相容或服務不中斷。預覽版及自行部署服務請依自身需求與風險使用。
+**免責聲明：** ChatGPT Task Progress 是獨立社群專案，並非 OpenAI 官方產品。使用者須自行管理 ChatGPT／Codex 訂閱、帳號權限、API／Tunnel 使用權及組織政策。自訂 MCP 寫入權限與介面支援依帳號而異。本專案不保證實際帳單或訂閱額度下降、精確剩餘時間、所有宿主相容或服務不中斷。預覽版及自行部署服務請依自身需求與風險使用。
 
 
 ## 其他

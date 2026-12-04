@@ -48,5 +48,5 @@ if (process.argv.includes('--stdio')) {
   });
   const port = Number(process.env.PORT ?? 8787);
   const host = process.env.HOST ?? '127.0.0.1';
-  server.listen(port, host, () => console.error(`Task Progress listening on http://${host}:${server.address().port}`));
+  server.listen(port, host, () => console.error(`ChatGPT Task Progress listening on http://${host}:${server.address().port}`));
 }

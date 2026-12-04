@@ -1,8 +1,8 @@
-# Install Task Progress for ChatGPT Web Chat
+# Install ChatGPT Task Progress for ChatGPT Web Chat
 
 [Product overview](../README.md) · [繁體中文](web-persistent-progress.md) · [FAQ](web-chat-faq.en.md)
 
-**Unified main branch; Native Session preview feature:** Task Progress v0.4.16 (all project-owned components). Windows / Chrome and Edge. New conversations need no pasted pairing text when the app is available and invoked. For Eco, Detailed and legacy visible setup, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
+**Unified main branch; Native Session preview feature:** ChatGPT Task Progress v0.4.17 (all project-owned components). Windows / Chrome and Edge. New conversations need no pasted pairing text when the app is available and invoked. For Eco, Detailed and legacy visible setup, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
 
 ## 1. Requirements and installation
 
@@ -16,7 +16,7 @@ cd task-progress-live
 npm run build:web-extension
 ```
 
-If you already use the preview branch or an older version, keep your existing checkout. In edge://extensions/ or chrome://extensions/, enable Developer mode where allowed, load unpacked `dist/web-extension`, pin Task Progress and refresh ChatGPT.
+If you already use the preview branch or an older version, keep your existing checkout. In edge://extensions/ or chrome://extensions/, enable Developer mode where allowed, load unpacked `dist/web-extension`, pin ChatGPT Task Progress and refresh ChatGPT.
 
 ### First-time Tunnel and MCP setup (field-by-field)
 
@@ -69,7 +69,7 @@ If the tunnel is not listed, check workspace association and Tunnels Read + Use 
 
 ## 2. Start the Windows relay and tunnel
 
-Stop any old manually started Task Progress processes using their own controls. Do not kill unrelated Node processes. In the installation directory:
+Stop any old manually started ChatGPT Task Progress processes using their own controls. Do not kill unrelated Node processes. In the installation directory:
 
 ```powershell
 .\Install-AutoStart.cmd
@@ -80,7 +80,7 @@ The installer manages dependencies, the official Tunnel Client and relay startup
 
 ## 3. Enable Native Session once
 
-**Where to find the extension ID (first setup or relocation):** In the Edge profile you actually use for ChatGPT, open `edge://extensions/` (Chrome: `chrome://extensions/`). Enable Developer mode if permitted, find **Task Progress — Composer Panel**, and copy the complete 32 lowercase letters following `ID:` below its description. If the card does not show the ID, open Details. Alternatively, expand Advanced settings in Task Progress and use the Copy extension ID (not a key) button.
+**Where to find the extension ID (first setup or relocation):** In the Edge profile you actually use for ChatGPT, open `edge://extensions/` (Chrome: `chrome://extensions/`). Enable Developer mode if permitted, find **ChatGPT Task Progress**, and copy the complete 32 lowercase letters following `ID:` below its description. If the card does not show the ID, open Details. Alternatively, expand Advanced settings in ChatGPT Task Progress and use the Copy extension ID (not a key) button.
 
 ![Actual Edge extension card showing the ID below the description](product/edge-extension-id.webp)
 
@@ -99,7 +99,7 @@ The resulting global settings should enable automatic pairing, the selected Bala
 
 **Relocation / duplicate-install cleanup:** Keep one permanent Git checkout. For ordinary updates, rebuild and Reload the same loaded directory and preserve its extension ID. When deliberately relocating, disable the old extension, load `dist/web-extension` from the new checkout, verify its actual path and ID in Details, then run `Enable-NativeSession.cmd` from the registered Relay checkout with the currently active extension ID. If the Relay checkout also moves, migrate the Windows startup registration first. Relocation may create a different extension ID and storage area; old conversation bindings are not guaranteed to carry over. Verify progress in a fresh conversation, check CLI/desktop references, and back up uncommitted changes before removing the old copy. Preserve the native host and authorization data in `%LOCALAPPDATA%\CodexTaskProgressLive`.
 
-**Acceptance:** Browser permission approval is not proof of saved Native Session settings or a connected progress panel. Return to a real ChatGPT conversation, refresh the page, and open Task Progress from the toolbar to select Balanced or Detailed. Check that `globalSaved`, `globalEnabled`, `native`, and `hasNativeCredential` are true; on a supported existing conversation, verify the composer is mounted and actual task snapshots appear. Diagnostics from the extension settings tab itself may show `unsupported-route` or `content-script-unreachable` because it is not a ChatGPT tab.
+**Acceptance:** Browser permission approval is not proof of saved Native Session settings or a connected progress panel. Return to a real ChatGPT conversation, refresh the page, and open ChatGPT Task Progress from the toolbar to select Balanced or Detailed. Check that `globalSaved`, `globalEnabled`, `native`, and `hasNativeCredential` are true; on a supported existing conversation, verify the composer is mounted and actual task snapshots appear. Diagnostics from the extension settings tab itself may show `unsupported-route` or `content-script-unreachable` because it is not a ChatGPT tab.
 
 **Switch reporting modes:** Click **Off**, **Eco**, **Balanced**, or **Detailed** in the extension. The selected mode is saved immediately by the background worker; there is no Save button. Native authorization and the reader identity are retained while switching modes or pausing. A previously disabled local installation uses Native by default on selecting Balanced or Detailed. An already enabled legacy installation retains its transport; choose Native under Advanced settings to migrate. Only if browser permissions are missing will the extension open its stable settings page for explicit permission approval. Advanced and diagnostics are collapsed by default. Detailed needs Relay v0.4.10-experimental or newer. Existing per-chat overrides take precedence. [One-click settings](quick-settings.md).
 
@@ -122,7 +122,9 @@ git pull --ff-only
 if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 ```
 
-The updater checks the registered startup path, branch, clean worktree, Git update, dependencies, recovery tests, diagnostic tests, extension build and the running Relay version. It stops on failures without automatically stashing local work or re-registering the task. **Do not re-enter keys or remove the existing extension for a routine update.** Reload the same installed unpacked extension (v0.4.16), refresh ChatGPT and run .\Check-Connection.ps1. CheckoutMatchesConfiguration, ScheduleMatchesConfiguration and RelayVersionMatches should be True. All project-owned components use v0.4.16. This script is for the registered Git checkout only, not a separate checkout beside a ZIP installation.
+The updater checks the registered startup path, branch, clean worktree, Git update, dependencies, recovery tests, diagnostic tests, extension build and the running Relay version. It stops on failures without automatically stashing local work or re-registering the task. **Do not re-enter keys or remove the existing extension for a routine update.** Reload the same installed unpacked extension (v0.4.17), refresh ChatGPT and run .\Check-Connection.ps1. CheckoutMatchesConfiguration, ScheduleMatchesConfiguration and RelayVersionMatches should be True. All project-owned components use v0.4.17. This script is for the registered Git checkout only, not a separate checkout beside a ZIP installation.
+
+**v0.4.17 naming candidate (2026-12-04):** unify project-owned display names as ChatGPT Task Progress and advance all release metadata together. Installation IDs, MCP tool names, browser identity, scheduled task and credentials remain unchanged. Platform-managed app names remain separate; confirm brand compliance before public release.
 
 **v0.4.16 preview (2026-12-04):** Task Progress uses a single product release version for the Codex CLI plugin/MCP, Desktop companion panel, Windows supervisor, Relay and Web extension. Root `package.json` is the version authority; build and package tests reject drift. Diagnostics identify mismatched or unverified running components. MCP protocol dates, minimum compatibility versions, the third-party Tunnel Client and platform-managed ChatGPT app metadata are not Task Progress product versions and remain independent. Preserve install paths, browser ID, keys and pairing. This is not completion of the unified installer or live Windows acceptance.
 

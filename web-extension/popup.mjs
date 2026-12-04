@@ -216,7 +216,7 @@ async function checkHealth() {
   diagnosticResult = result;
   const relay = result.relayHttp ? 'Relay HTTP ' + result.relayHttp : result.relay ?? (result.healthHttp ? 'Health HTTP ' + result.healthHttp : result.health ?? '未輪詢');
   const count = result.report ? String(result.report.completed) + '/' + String(result.report.tasks) + ' · ' + String(result.report.percent ?? '—') + '%' : '無快照';
-  const versionText = 'Task Progress v' + result.version +
+  const versionText = 'ChatGPT Task Progress v' + result.version +
     (result.relayVersion === result.version ? ' | Relay 版本一致' : ' | Relay ' + (result.relayVersion ?? '未確認')) +
     ' | Recovery: ' + (result.nativeRecovery ?? '未知') + ' | Mode: ' + (result.mode ?? settings?.mode ?? '未設定');
   const warning = {

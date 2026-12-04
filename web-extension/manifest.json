@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Task Progress — Composer Panel",
-  "version": "0.4.16",
+  "name": "ChatGPT Task Progress",
+  "version": "0.4.17",
   "description": "Opt-in persistent task progress with global defaults and conversation-isolated automatic pairing.",
   "permissions": [
     "storage",
@@ -15,7 +15,7 @@
     "http://127.0.0.1/*"
   ],
   "action": {
-    "default_title": "Task Progress settings",
+    "default_title": "ChatGPT Task Progress settings",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon-16.png",
