@@ -2,6 +2,8 @@
 
 [繁體中文](installation-productization.zh-TW.md) · [README](../README.md) · [Current Web setup](web-persistent-progress.en.md)
 
+**2026-12-04 additional audit:** [Exact delivered installer sandbox verification and release blockers](installer-sandbox-verification-20261204.md). Candidate 46/46 does not constitute Windows end-to-end acceptance.
+
 2026-12-04. Proposed product plan and incident record, **not a released installer**. Baseline: Web v0.4.14, Relay v0.4.10-experimental. Personal accounts, organization/workspace/tunnel IDs, Windows paths and credentials are intentionally omitted.
 
 ## Goal

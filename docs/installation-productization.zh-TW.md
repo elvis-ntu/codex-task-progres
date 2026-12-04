@@ -2,6 +2,8 @@
 
 [English](installation-productization.en.md) · [首頁](../README.zh-TW.md) · [現行 Web 安裝手冊](web-persistent-progress.md)
 
+**2026-12-04 追加驗收：** [實際交付安裝器的沙盒稽核、三個重現缺陷及正式發行阻擋條件](installer-sandbox-verification-20261204.md)。候選版 46/46 通過不代表 Windows 端對端通過。
+
 日期：2026-12-04。狀態：產品設計提案與實機事件紀錄，**不是已發布的安裝器**。以現行 Web v0.4.14、Relay v0.4.10-experimental 為基線。本文件刻意省略真實帳號、組織／工作區／Tunnel ID、Windows 使用者路徑、金鑰與其他私人資訊。
 
 ## 1. 產品目標與不可妥協的原則
