@@ -8,7 +8,7 @@ function Assert-That([bool]$Condition, [string]$Message) {
     $script:passed++
     Write-Host "PASS: $Message"
 }
-foreach ($file in @('Install-AutoStart.ps1','Start-Live.ps1','Stop-Live.ps1','Restart-Live.ps1','Enable-NativeSession.ps1','Check-Connection.ps1','Update-Live.ps1','windows\Live-Core.ps1','windows\Live-Deployment.ps1','windows\Live-Supervisor.ps1')) {
+foreach ($file in @('Install-AutoStart.ps1','Start-Live.ps1','Stop-Live.ps1','Restart-Live.ps1','Enable-NativeSession.ps1','Check-Connection.ps1','Update-Live.ps1','windows\Live-Core.ps1','windows\Live-Deployment.ps1','windows\Live-Supervisor.ps1','Show-Progress.ps1')) {
     $tokens = $null; $errors = $null
     [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path $root $file),[ref]$tokens,[ref]$errors)
     Assert-That ($errors.Count -eq 0) ("Parse " + $file + ": " + ($errors -join '; '))
@@ -76,55 +76,7 @@ try {
     Assert-That ($null -eq (Get-LiveWebPackageVersion $versionFixture)) 'Invalid version is not displayed'
 } finally { Remove-Item -LiteralPath $versionFixture -Recurse -Force }
 $expected=Get-LiveRootVersion $root
-Assert-That ($expected -match '^\d+\.\d+\.\d+
-Assert-That (Test-LiveRelayVersion ([pscustomobject]@{Version=$expected;NativeSession=$true}) $expected $true) 'Correct runtime version and mode match'
-Assert-That (-not (Test-LiveRelayVersion ([pscustomobject]@{Version='0.4.2-experimental';NativeSession=$true}) $expected $true)) 'Old Relay does not pass simply because HTTP is healthy'
-Assert-That (-not (Test-LiveRelayVersion ([pscustomobject]@{Version=$expected;NativeSession=$false}) $expected $true)) 'Unexpected Native mode fails readiness'
-# The actual installer must verify the schedule before replacing files and before
-# printing success. This source contract complements the mocked policy tests.
-$installer=Get-Content -LiteralPath (Join-Path $root 'Install-AutoStart.ps1') -Raw
-Assert-That ($installer.IndexOf('Ensure-LiveScheduledAction') -lt $installer.IndexOf('Stop-LiveManagedTask') -and $installer.IndexOf('Ensure-LiveScheduledAction') -lt $installer.IndexOf('Move-Item -LiteralPath $stagedLauncher')) 'Installer verifies schedule before stopping or replacing launcher'
-Assert-That ($installer.IndexOf("Join-Path " + '$PSScriptRoot' + " 'Start-Live.ps1'") -lt $installer.IndexOf('Installation complete:')) 'Installer verifies started Relay before reporting success'
-# Exercise the actual registration inspector against temporary files, never
-# the real native host or registry. No credentials are necessary.
-$fixtureHome = Join-Path $env:TEMP ('ctp-registration-' + [Guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $fixtureHome | Out-Null
-try {
-    $id = 'a' * 32
-    $otherId = 'b' * 32
-    $manifestPath = Join-Path $fixtureHome 'native-host.json'
-    $hostPath = Join-Path $fixtureHome 'TaskProgressNative.exe'
-    $origin = 'chrome-extension://' + $id + '/'
-    Set-Content -LiteralPath (Join-Path $fixtureHome 'native-origin.txt') -Value $origin
-    Set-Content -LiteralPath $hostPath -Value 'fixture, not an executable'
-    $definition = [ordered]@{name='com.taskprogress.live';type='stdio';path=$hostPath;allowed_origins=@($origin)}
-    $definition | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $manifestPath
-    $result = Get-LiveNativeRegistrationInfo $fixtureHome $manifestPath $id
-    Assert-That ($result.EdgeCurrentUserRegistrationMatches -and $result.RequestedExtensionIdMatches -and $result.NativeOriginId -ceq $id) 'Matching Edge registration, active extension ID and host file'
-    $result = Get-LiveNativeRegistrationInfo $fixtureHome $manifestPath $otherId
-    Assert-That ($result.EdgeCurrentUserRegistrationMatches -and -not $result.RequestedExtensionIdMatches) 'Relocated extension ID mismatch is visible even with internally consistent registration'
-    $result = Get-LiveNativeRegistrationInfo $fixtureHome (Join-Path $fixtureHome 'old-host.json') $id
-    Assert-That (-not $result.EdgeCurrentUserRegistrationMatches) 'Wrong registry manifest path is rejected'
-    $result = Get-LiveNativeRegistrationInfo $fixtureHome $null $id
-    Assert-That (-not $result.EdgeCurrentUserRegistrationMatches) 'Absent current-user registration is reported'
-    $definition.allowed_origins = @($origin, ('chrome-extension://' + $otherId + '/'))
-    $definition | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $manifestPath
-    Assert-That (-not (Get-LiveNativeRegistrationInfo $fixtureHome $manifestPath $id).EdgeNativeHostDefinitionMatches) 'Unexpected extra allowed origin is rejected'
-    $definition.allowed_origins = @($origin)
-    $definition | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $manifestPath
-    Remove-Item -LiteralPath $hostPath
-    Assert-That (-not (Get-LiveNativeRegistrationInfo $fixtureHome $manifestPath $id).EdgeCurrentUserRegistrationMatches) 'Missing native executable is reported'
-    Set-Content -LiteralPath $manifestPath -Value '{'
-    Assert-That (-not (Get-LiveNativeRegistrationInfo $fixtureHome $manifestPath $id).EdgeNativeHostDefinitionMatches) 'Corrupt manifest fails closed'
-    Set-Content -LiteralPath (Join-Path $fixtureHome 'native-origin.txt') -Value 'invalid'
-    Assert-That ($null -eq (Get-LiveNativeRegistrationInfo $fixtureHome $manifestPath $id).NativeOriginId) 'Invalid origin is not emitted as an ID'
-} finally { Remove-Item -LiteralPath $fixtureHome -Recurse -Force }
-$restart = Get-Content -LiteralPath (Join-Path $root 'Restart-Live.ps1') -Raw
-Assert-That ($restart.IndexOf('Assert-LiveDeployment') -lt $restart.IndexOf("'Stop-Live.ps1'") -and $restart.IndexOf("'Stop-Live.ps1'") -lt $restart.IndexOf("'Start-Live.ps1'") -and $restart.IndexOf("'Stop-Live.ps1'") -ge 0) 'Restart validates installation before stopping, and stops before starting'
-$nativeInstaller = Get-Content -LiteralPath (Join-Path $root 'Enable-NativeSession.ps1') -Raw
-Assert-That ($nativeInstaller.Contains('Get-LiveEdgeRegistrationInfo') -and $nativeInstaller.Contains('click Balanced or Detailed') -and -not $nativeInstaller.Contains('click Connect local Native Session')) 'Installer verifies registration and uses current one-click UI instructions'
-Write-Host "Passed $script:passed assertions. No actual task or credentials changed."
- -and $expected -ceq $manifestVersion) 'Root product and browser source versions align'
+Assert-That ($expected -match '^\d+\.\d+\.\d+$' -and $expected -ceq $manifestVersion) 'Root product and browser source versions align'
 Assert-That (Test-LiveRelayVersion ([pscustomobject]@{Version=$expected;NativeSession=$true}) $expected $true) 'Correct runtime version and mode match'
 Assert-That (-not (Test-LiveRelayVersion ([pscustomobject]@{Version='0.4.2-experimental';NativeSession=$true}) $expected $true)) 'Old Relay does not pass simply because HTTP is healthy'
 Assert-That (-not (Test-LiveRelayVersion ([pscustomobject]@{Version=$expected;NativeSession=$false}) $expected $true)) 'Unexpected Native mode fails readiness'
