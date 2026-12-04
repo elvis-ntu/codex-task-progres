@@ -145,6 +145,8 @@ codex features enable tui_extensions_statusline
 
 **切換回報模式：** 直接點選 **停用、Eco、Balanced 或 Detailed**，背景程序立即儲存，不需要按確認。切換或暫停均保留既有 Native 授權與對話讀取識別。已停用的本機舊設定，點 Balanced 或 Detailed 預設透過 Native 啟用；仍啟用的舊版配對保留原連線方式，可於進階設定選 Native。缺少瀏覽器權限時才開啟正式設定頁進行必要的授權。進階設定及連線診斷預設收合。Detailed 需 Relay v0.4.10-experimental 以上。個別對話設定仍優先。[一鍵設定說明](docs/quick-settings.md)。
 
+**首次設定 Tunnel？** 參考[逐欄位設定教學](docs/web-persistent-progress.md#首次設定-tunnel-與-mcp逐欄教學)，含家用／公司命名、Runtime 權限、MCP 欄位及 [HTTP 429 排查](docs/web-persistent-progress.md#mcp-sse-probe-http-429進度條顯示-no-progress-report)。
+
 **[完整安裝與更新步驟](docs/web-persistent-progress.md) · [Web Chat 常見問題 Q&A](docs/web-chat-faq.zh-TW.md)**
 
 Windows 常駐圖示與瀏覽器使用同系列藍色時鐘進度條；v0.4.7 放大圖案、減少留白，保留透明圓角，系統匣綠點表示 Relay 與 Tunnel 就緒，琥珀點表示等待或連線問題。這不是任務完成比例。更新 Windows 圖示需在空閒時重新執行 `.\Install-AutoStart.cmd`，沿用原本有效設定及憑證。

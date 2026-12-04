@@ -6,7 +6,7 @@
 
 ## 1. 準備與安裝
 
-需要 Node.js 20.12+、Git、Windows PowerShell 5.1、可安裝未封裝擴充套件的 Chrome／Edge，以及允許自訂 MCP 寫入工具的 ChatGPT 工作區。先依 [OpenAI Secure MCP Tunnel 指引](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) 準備自己的 Tunnel ID、Runtime API Key 及官方 [Tunnel Client](https://github.com/openai/tunnel-client/releases/latest)。不要將金鑰提供給作者或貼到對話。
+需要 Node.js 20.12+、Git、Windows PowerShell 5.1、可安裝未封裝擴充套件的 Chrome／Edge，以及允許自訂 MCP 寫入工具的 ChatGPT 工作區。請依本頁下方逐欄教學準備自己的 Tunnel ID、Runtime API Key 及官方 [Tunnel Client](https://github.com/openai/tunnel-client/releases/latest)。不要將金鑰提供給作者或貼到對話。
 
 新使用者下載 main 分支：
 
@@ -17,6 +17,55 @@ npm run build:web-extension
 ```
 
 已安裝舊版或預覽版請沿用原資料夾，不必重新 clone。到 `edge://extensions/` 或 `chrome://extensions/`，啟用開發人員模式，載入 `dist/web-extension`，固定 Task Progress 圖示並重新整理 ChatGPT。
+
+### 首次設定 Tunnel 與 MCP（逐欄教學）
+
+本專案建議每台獨立運作的電腦使用自己的 Tunnel、Runtime Key 及 ChatGPT 外掛。命名範例如下，已正常運作的公司電腦不需改名或重新建立。
+
+| 欄位 | 家用電腦 | 公司電腦 |
+| --- | --- | --- |
+| Tunnel Name | `Task-Progress-Home` | `Task-Progress-Office` |
+| Runtime API Key Name | `Task-Progress-Home-Runtime` | `Task-Progress-Office-Runtime` |
+| ChatGPT MCP Name | `Task Progress Live - Home` | `Task Progress Live - Office` |
+
+**A. 建立 Tunnel**
+
+1. 開啟 [Platform Tunnel 設定](https://platform.openai.com/settings/organization/tunnels)，選擇有權限的組織，按新增 Tunnel。
+2. Name 填 `Task-Progress-Home`；若有 Description，填 `Task Progress Live - Home PC`。
+3. 關聯管理此 Tunnel 的 Platform 組織與實際使用 ChatGPT 的工作區。公司與家用電腦的不同 Tunnel 不必互相取代。
+4. 複製系統產生的 `tunnel_...` ID，稍後在本機安裝器輸入。不是名稱，也不是金鑰。
+
+**B. 建立 Runtime Key**
+
+1. 開啟 [Platform API Keys](https://platform.openai.com/api-keys)，選擇正確的組織及適當專案，建立名稱為 `Task-Progress-Home-Runtime` 的專用金鑰。
+2. 組織層級 Tunnel RBAC：建立或修改需 Tunnels Read + Manage；執行客戶端或在 ChatGPT 選取 Tunnel 需 Tunnels Read + Use。Runtime Key 必須具有有效的執行權限，無須 Admin API Key 或 Manage。若權限選項未出現，請組織管理員設定，不要以全權限金鑰繞過。
+3. 金鑰只留在本機，不貼到 ChatGPT、GitHub、截圖或指令參數。
+
+**C. 回到安裝器**
+
+| 安裝器提示 | 填寫內容 |
+| --- | --- |
+| Full path to tunnel-client.exe（手動版才可能詢問） | 已解壓縮的官方執行檔完整永久路徑；自動下載版不必重複下載 |
+| Existing tunnel ID | A 步驟取得的 `tunnel_...` |
+| Runtime API key (input hidden) | B 步驟取得的金鑰（貼上時不顯示屬正常） |
+
+逐欄輸入後按 Enter。現有 Windows 管理式安裝器以 DPAPI 保存金鑰，自行啟動 Relay 及 Tunnel Client，使用 `http://127.0.0.1:8789/mcp`；不需手動再啟動一個 Tunnel Client。例行更新保留有效金鑰。確認 Relay、TunnelHealth、TunnelReady 為 True 再設定 ChatGPT。
+
+**D. 建立 ChatGPT MCP 外掛**
+
+開啟 [ChatGPT Plugins](https://chatgpt.com/plugins)，選正確工作區，按＋／新增自訂 MCP Server。若工作區要求管理員核准，依規定取得授權。
+
+| 欄位 | 家用電腦範例 |
+| --- | --- |
+| Name | `Task Progress Live - Home` |
+| Description（若有） | AI 工作項目與即時進度條（家用電腦） |
+| Connection | Tunnel |
+| Tunnel | `Task-Progress-Home` 或 A 的實際 Tunnel ID |
+| Authentication（若有） | 本專案 Relay 沒有獨立 OAuth；在已授權私有 Tunnel 與工作區內選 No authentication／None。若組織要求額外驗證，不得繞過。 |
+
+不要在 MCP 欄位貼 Runtime Key 或將本機 127.0.0.1 當成公開 MCP 網址。閱讀風險提示並建立外掛，檢查探索出的工具包含 `report_task_progress` 與 `connect_task_progress`。依下文啟用 Native Session，選 Balanced，並在新對話明確選取家用外掛執行多步驟工作。不要假定 ChatGPT 會自動選擇所在的電腦。
+
+若 Tunnel 不在清單中，先核對工作區關聯及 Tunnels Read + Use 權限，不必重裝。以上依 [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) 與 [ChatGPT 自訂 MCP 指引](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) 核對；登入後的欄位文字可能因帳號及介面版本不同。
 
 ## 2. 啟動 Windows Relay 與 Tunnel
 
@@ -94,6 +143,16 @@ if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 **只重啟常駐服務：** 在正式安裝目錄且沒有工作進行時執行 `.\Restart-Live.ps1`。它先核對目前安裝路徑，再等待受管理的服務停止並確認正確 Relay 版本重新啟動。不更新程式、不重新註冊排程、不改金鑰。重啟後重新整理 Edge 的 ChatGPT 對話頁。
 
 ## 6. 驗收與問題排除
+
+### MCP SSE probe HTTP 429，進度條顯示 No progress report
+
+2026-12-04 家用電腦回報：輸入框上方已顯示進度面板，但工具回報失敗；本次對話實際呼叫 MCP 時收到 `McpServerError: MCP SSE probe returned 429 from openai.org`。這證實探測被拒絕，不證明本機 Relay、特定 Tunnel 配額或全站故障是根因。
+
+1. 不重裝、不重建 Tunnel、不更換金鑰，不連續密集重試工具。
+2. 從 Windows 系統匣檢查 Relay、TunnelHealth、TunnelReady、NativeSession；必要時開啟本機 `http://127.0.0.1:8790/healthz` 與 `http://127.0.0.1:8790/readyz` 確認 Tunnel 狀態。若本機異常，先依診斷處理對應元件。
+3. 若本機正常，核對 ChatGPT 選擇正確電腦的 MCP 外掛；查 [OpenAI Status](https://status.openai.com/)。狀態頁無事故不代表個別連線正常。
+4. 如回應提供 Retry-After，依其指示再試；否則避免短時間連續重試。若仍持續 429，保留已遮蔽的錯誤文字、發生時間、工作區及 Tunnel 識別資訊，透過 OpenAI 支援排查。官方 [Tunnel 文件](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) 說明預設 MCP 流量限制；此處尚未確認觸發了哪個限制。
+5. 必須實際收到成功的 MCP 回報並顯示真實工作項目，才算端對端驗收完成。僅出現計時或 No progress report 不算完成。
 
 2026-12-02：實際新視窗、新對話已成功自動配對並顯示 3/3、100% 與個別時間。[實機截圖](product/web-native-20261202.zh-TW.webp)。後續重開機測試僅確認 MCP 回報成功，尚未確認網頁顯示，系統匣與診斷視窗 Tunnel 狀態亦不一致。請重新診斷並參考 [重開機排除 Q&A](web-chat-faq.zh-TW.md)；重開機、多輪及並行隔離等仍需端對端驗收。先看 [Web Chat Q&A](web-chat-faq.zh-TW.md)，不必為每個故障重新安裝。
 

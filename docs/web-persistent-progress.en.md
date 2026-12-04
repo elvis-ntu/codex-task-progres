@@ -6,7 +6,7 @@
 
 ## 1. Requirements and installation
 
-Use Node.js 20.12+, Git, Windows PowerShell 5.1, Chrome/Edge with unpacked extension access, and a ChatGPT workspace that permits custom MCP write tools. Follow [OpenAI's Secure MCP Tunnel guide](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) to obtain your own Tunnel ID, runtime API key and official [Tunnel Client](https://github.com/openai/tunnel-client/releases/latest). Never share the key with the project maintainer or paste it into chat.
+Use Node.js 20.12+, Git, Windows PowerShell 5.1, Chrome/Edge with unpacked extension access, and a ChatGPT workspace that permits custom MCP write tools. Follow the field-by-field guide below to obtain your own Tunnel ID, runtime API key and official [Tunnel Client](https://github.com/openai/tunnel-client/releases/latest). Never share the key with the project maintainer or paste it into chat.
 
 For a new installation:
 
@@ -17,6 +17,55 @@ npm run build:web-extension
 ```
 
 If you already use the preview branch or an older version, keep your existing checkout. In edge://extensions/ or chrome://extensions/, enable Developer mode where allowed, load unpacked `dist/web-extension`, pin Task Progress and refresh ChatGPT.
+
+### First-time Tunnel and MCP setup (field-by-field)
+
+Use separate tunnels, runtime keys and ChatGPT apps for independently running home and office relays. These are naming examples; preserve an existing working office configuration.
+
+| Field | Home PC | Office PC |
+| --- | --- | --- |
+| Tunnel name | `Task-Progress-Home` | `Task-Progress-Office` |
+| Runtime API key name | `Task-Progress-Home-Runtime` | `Task-Progress-Office-Runtime` |
+| ChatGPT MCP name | `Task Progress Live - Home` | `Task Progress Live - Office` |
+
+**A. Create the tunnel**
+
+1. Open [Platform tunnel settings](https://platform.openai.com/settings/organization/tunnels), select the authorized organization and create a tunnel.
+2. Enter `Task-Progress-Home` as Name and, if offered, `Task Progress Live - Home PC` as Description.
+3. Associate both the managing Platform organization and the actual target ChatGPT workspace. Keep the existing office tunnel intact.
+4. Copy the generated `tunnel_...` ID for the local installer; it is neither the display name nor an API key.
+
+**B. Create the runtime key**
+
+1. Open [Platform API Keys](https://platform.openai.com/api-keys), select the appropriate organization and project, and create a dedicated key named `Task-Progress-Home-Runtime`.
+2. Organization-level tunnel RBAC requires Tunnels Read + Manage for creation/editing; Tunnels Read + Use for running the client or selecting a tunnel in ChatGPT. The runtime key needs effective runtime permissions, not an admin API key or Manage. If controls are missing, ask the authorized administrator; do not bypass restrictions with an unrestricted key.
+3. Keep the secret locally; never paste it into ChatGPT, GitHub, screenshots or command arguments.
+
+**C. Return to the installer**
+
+| Prompt | Value |
+| --- | --- |
+| Full path to tunnel-client.exe (manual setup only, if requested) | Permanent path to the extracted official executable; no repeated download if an installer already handled it |
+| Existing tunnel ID | Actual `tunnel_...` ID from A |
+| Runtime API key (input hidden) | Key from B; invisible input is expected |
+
+Enter each value and press Enter. The managed Windows installer uses DPAPI for credentials and launches the relay and tunnel client with `http://127.0.0.1:8789/mcp`. Do not start a second tunnel process. Reuse valid credentials for routine updates. Confirm Relay, TunnelHealth and TunnelReady are True before configuring ChatGPT.
+
+**D. Create the ChatGPT MCP app**
+
+Open [ChatGPT Plugins](https://chatgpt.com/plugins), choose the target workspace, and use the add custom MCP server action. Obtain administrator approval where required.
+
+| Field | Home PC example |
+| --- | --- |
+| Name | `Task Progress Live - Home` |
+| Description (if offered) | Live AI task milestones and progress for the home PC |
+| Connection | Tunnel |
+| Tunnel | `Task-Progress-Home` or the actual tunnel ID from A |
+| Authentication (if offered) | This relay has no separate OAuth; select No authentication/None only in the authorized private tunnel/workspace. Do not bypass additional organizational authentication requirements. |
+
+Do not paste the runtime key here or use the loopback URL as a public MCP endpoint. Review the warning, create the app and verify that discovery includes `report_task_progress` and `connect_task_progress`. Enable Native Session and Balanced below. Explicitly select the home app in a fresh multi-step chat; do not assume automatic machine selection.
+
+If the tunnel is not listed, check workspace association and Tunnels Read + Use instead of reinstalling. Checked against the [Secure MCP Tunnel guide](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) and [ChatGPT custom MCP instructions](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt); signed-in fields may vary.
 
 ## 2. Start the Windows relay and tunnel
 
@@ -94,6 +143,16 @@ For an intentional move to a different checkout, run .\Install-AutoStart.ps1 fro
 **Restart managed services only:** From the registered checkout while idle, run `.\Restart-Live.ps1`. It validates the installation, waits for managed services to stop, then verifies the expected Relay on startup. No source update, task re-registration or credential changes. Refresh the ChatGPT tab in Edge afterward.
 
 ## 6. Acceptance and troubleshooting
+
+### MCP SSE probe HTTP 429 and No progress report
+
+Home-PC report on 2026-12-04: the composer panel was visible but reporting failed. An actual tool call in the troubleshooting conversation returned `McpServerError: MCP SSE probe returned 429 from openai.org`. This confirms a rejected probe, not the precise limiting mechanism, the local relay's state, or a platform-wide outage.
+
+1. Do not reinstall, recreate the tunnel, rotate credentials or repeatedly hammer the tool.
+2. Check Relay, TunnelHealth, TunnelReady and NativeSession in the Windows tray diagnostics. If needed, inspect local tunnel endpoints `http://127.0.0.1:8790/healthz` and `http://127.0.0.1:8790/readyz`. Address unhealthy local components first.
+3. If healthy, select the matching computer's MCP app in ChatGPT and check [OpenAI Status](https://status.openai.com/); no listed incident does not prove an individual connection is healthy.
+4. Honor Retry-After if supplied; otherwise avoid rapid retries. For persistent 429, contact OpenAI Support with redacted error text, timestamps and relevant workspace/tunnel identifiers. The [tunnel guide](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) documents default traffic limits; the specific limit involved here is unconfirmed.
+5. Acceptance requires a successful MCP report and real task rows, not just a timer or No progress report.
 
 On December 2, 2026 a real fresh window/conversation paired automatically and displayed 3/3 completed tasks, 100% and individual durations. [Actual capture (English-localized)](product/web-native-20261202.en.svg). The later Windows reboot check verified tool responses only, not browser rendering; tray and diagnostics also disagreed. Reopen diagnostics and follow the [reboot troubleshooting FAQ](web-chat-faq.en.md). Reboot, consecutive and parallel turns still need end-to-end acceptance. Start with the [Web Chat FAQ](web-chat-faq.en.md); reinstalling is not the default solution.
 

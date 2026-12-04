@@ -144,6 +144,8 @@ Choose the local conversation or use the most recently active one. Select **Foll
 
 **Switch reporting modes:** Click **Off**, **Eco**, **Balanced**, or **Detailed** in the extension. The selected mode is saved immediately by the background worker; there is no Save button. Native authorization and the reader identity are retained while switching modes or pausing. A previously disabled local installation uses Native by default on selecting Balanced or Detailed. An already enabled legacy installation retains its transport; choose Native under Advanced settings to migrate. Only if browser permissions are missing will the extension open its stable settings page for explicit permission approval. Advanced and diagnostics are collapsed by default. Detailed needs Relay v0.4.10-experimental or newer. Existing per-chat overrides take precedence. [One-click settings](docs/quick-settings.md).
 
+**First-time Tunnel setup?** See the [field-by-field guide](docs/web-persistent-progress.en.md#first-time-tunnel-and-mcp-setup-field-by-field) for home/office naming, runtime permissions and MCP fields, plus [HTTP 429 troubleshooting](docs/web-persistent-progress.en.md#mcp-sse-probe-http-429-and-no-progress-report).
+
 **[Full installation and update guide](docs/web-persistent-progress.en.md) · [Web Chat FAQ](docs/web-chat-faq.en.md)**
 
 The browser and Windows tray use matching blue clock/progress icons. v0.4.7 enlarges the visible artwork within the system icon slots, retaining transparent rounded corners. A green tray dot means local relay and tunnel ready; amber means waiting or connection trouble, not AI completion. Run `.\Install-AutoStart.cmd` while idle to refresh the Windows tray/launcher icons and retain valid saved settings and credentials.
