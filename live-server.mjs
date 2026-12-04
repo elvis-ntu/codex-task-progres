@@ -1,3 +1,4 @@
+import { PRODUCT_VERSION } from './product-version.mjs';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -17,7 +18,7 @@ const task = z.object({
 });
 
 function createMcp(store, native) {
-  const mcp = new McpServer({ name: 'task-progress-live', version: native ? '0.4.10-experimental' : '0.3.0' },
+  const mcp = new McpServer({ name: 'task-progress-live', version: PRODUCT_VERSION },
     native ? { instructions: nativeInstructions } : {});
   mcp.registerTool('report_task_progress', {
     title: 'Report live task progress',
@@ -46,7 +47,7 @@ export function createLiveServer({ store = createProgressStore(), nativeInstallK
   if (await handleNativeRequest(request, response, native, nativeInstallKey)) return;
   if (request.url === '/health' && request.method === 'GET') {
     return response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
-      .end(JSON.stringify({ ok: true, service: 'task-progress-live', version: '0.4.10-experimental', transport: 'stateless', nativeSession: Boolean(native), nativeRecovery: native?.recoveryStatus() ?? 'disabled' }));
+      .end(JSON.stringify({ ok: true, service: 'task-progress-live', version: PRODUCT_VERSION, transport: 'stateless', nativeSession: Boolean(native), nativeRecovery: native?.recoveryStatus() ?? 'disabled' }));
   }
   if (request.url === '/progress-state') {
     if (request.method !== 'GET') return response.writeHead(405, { Allow: 'GET' }).end();

@@ -18,6 +18,10 @@ if args.mcp_url:
 
 root = Path(__file__).resolve().parent
 plugin = root / 'plugins' / 'task-progress'
+# Reject a stale plugin manifest instead of packaging a mixed release.
+version = json.loads((root / 'package.json').read_text(encoding='utf-8'))['version']
+if json.loads((plugin / 'plugin.json').read_text(encoding='utf-8')).get('version') != version:
+    parser.error('Task Progress plugin version does not match the product version')
 output = root / 'dist' / ('task-progress-connected.zip' if args.mcp_url else 'task-progress.zip')
 output.parent.mkdir(exist_ok=True)
 with ZipFile(output, 'w', compression=ZIP_DEFLATED) as archive:

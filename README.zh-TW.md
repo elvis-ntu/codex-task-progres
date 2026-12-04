@@ -4,7 +4,7 @@
 
 **不必再問 AI「做到哪裡了？」讓進度一直在你眼前。**
 
-**最新版本：Web Chat v0.4.15 + Relay v0.4.10-experimental｜main 統一安裝來源** · [舊版 v0.3.7（歷史版本）](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat Q&A](docs/web-chat-faq.zh-TW.md)
+**最新版本：Task Progress v0.4.16｜main 統一安裝來源** · [舊版 v0.3.7（歷史版本）](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat Q&A](docs/web-chat-faq.zh-TW.md)
 
 
 [English](README.md) · [安裝與更新](#安裝與更新) · [各平台功能](#各平台安裝設定與功能) · [Token 用量](#token-用量預估) · [隱私安全](#隱私安全與免責聲明)
@@ -41,7 +41,7 @@
 
 | 版本 | 包含功能 | 下載 |
 | --- | --- | --- |
-| **統一原始碼（所有平台）** | CLI v0.4.0、Windows 浮動面板及登入自啟管理、Chrome／Edge Native Session v0.4.15 預覽版 | [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [main 分支](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
+| **統一原始碼（所有平台）** | Task Progress v0.4.16: CLI、Windows 浮動面板及登入自啟管理、Chrome／Edge Native Session 預覽版 | [下載原始碼 ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [main 分支](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
 
 準備 [Node.js](https://nodejs.org/) 20.12 以上；若使用 Git，再安裝 [Git](https://git-scm.com/)。將專案保留在固定目錄，新電腦若要使用三平台版本：
 
@@ -65,7 +65,9 @@ git pull --ff-only
 if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 ```
 
-更新腳本會檢查排程路徑、分支、工作樹、Git 更新、相依套件、恢復與診斷測試、擴充套件建置，以及實際執行的 Relay 版本。任何失敗即停止，不會自行 stash 本機修改或重新註冊排程。**例行更新不用重新輸入金鑰或移除擴充套件。** 完成後 Reload 同一個原本安裝的擴充套件（v0.4.15），重新整理 ChatGPT，執行 .\Check-Connection.ps1。CheckoutMatchesConfiguration、ScheduleMatchesConfiguration、RelayVersionMatches 應為 True。目前 Relay 為 v0.4.10-experimental，兩個元件版本獨立。
+更新腳本會檢查排程路徑、分支、工作樹、Git 更新、相依套件、恢復與診斷測試、擴充套件建置，以及實際執行的 Relay 版本。任何失敗即停止，不會自行 stash 本機修改或重新註冊排程。**例行更新不用重新輸入金鑰或移除擴充套件。** 完成後 Reload 同一個原本安裝的擴充套件（v0.4.16），重新整理 ChatGPT，執行 .\Check-Connection.ps1。CheckoutMatchesConfiguration、ScheduleMatchesConfiguration、RelayVersionMatches 應為 True。本版所有自有元件以 v0.4.16 發行。此腳本僅適用受管理的 Git checkout；ZIP 安裝不可從另一個 Git 目錄執行。
+
+**v0.4.16 預覽版（2026-12-04）：** Task Progress 採用單一產品版本。Codex CLI 外掛與 MCP、Desktop 伴隨面板、Windows 常駐程式、Relay 及 Web 擴充套件皆由同一個版本發行。根目錄 `package.json` 為版本來源；建置及套件測試會拒絕版本不一致。診斷只在實際執行元件不同版或未驗證時標示差異。MCP 協定日期、最低相容版本、第三方 Tunnel Client 與 ChatGPT 平台管理的應用程式版本不是 Task Progress 產品版號，不改動它們。保留原本的安裝路徑、瀏覽器 ID、金鑰與配對。此版不代表統一安裝器或 Windows 實機驗收已完成。
 
 **v0.4.15 預覽版（2026-12-04）：** 對應 [PR #16](https://github.com/elvis-ntu/codex-task-progres/pull/16) 已合併的進度凍結修正。即使宿主暫時閒置，也接受同一輪真實任務與計數更新；未收到終態則明確標示。修正原先漏升版號的問題。此次只更新 Web 套件版本，Relay 維持 v0.4.10-experimental、CLI 維持 v0.4.0；保留同一擴充套件 ID 與既有授權。PR #16 五組 CI 已通過，實際 ChatGPT/Windows 驗收仍需獨立確認。
 
@@ -133,7 +135,7 @@ codex features enable tui_extensions_statusline
 
 **顯示位置：** ChatGPT 訊息輸入框正上方。Edge／Chrome 不需要獨立的右側面板；Windows 系統匣圖示負責背景服務管理，不是任務進度面板。
 
-**Native Session（預覽版 v0.4.15）**：一次設定，普通新對話不需貼上配對指令或金鑰。2026-12-02 已在實際 Edge 新視窗、新對話成功連線，看到 3/3 工作項、個別計時及 100% 結束狀態（11 秒）。此截圖早於後續 Windows 重開機測試。ChatGPT 仍決定 MCP 是否可用及每輪是否呼叫；多輪及並行對話隔離仍待實機驗收。
+**Native Session（預覽版 v0.4.16）**：一次設定，普通新對話不需貼上配對指令或金鑰。2026-12-02 已在實際 Edge 新視窗、新對話成功連線，看到 3/3 工作項、個別計時及 100% 結束狀態（11 秒）。此截圖早於後續 Windows 重開機測試。ChatGPT 仍決定 MCP 是否可用及每輪是否呼叫；多輪及並行對話隔離仍待實機驗收。
 
 **安裝與使用：** 先建置並載入擴充套件，使用自己的 Secure MCP Tunnel 安裝 Relay，執行 Enable-NativeSession.cmd，再直接點選工具列中的 Balanced 或 Detailed，只有缺少瀏覽器權限時才授權。確認 ChatGPT MCP 提供兩個新版工具。首次設定後直接提出工作需求，若宿主未載入 MCP，必要時用 @ 選取。Native Session 支援本機 Balanced 與 Detailed；Eco 僅顯示計時。
 
@@ -209,4 +211,4 @@ Windows 常駐圖示與瀏覽器使用同系列藍色時鐘進度條；v0.4.7 �
 
 **瀏覽器安裝驗收：** 擴充套件 v0.4.10 將背景 worker 與依賴整合為內容雜湊命名的檔案；Relay 維持 v0.4.10-experimental。原版 v0.4.9 與候選版 v0.4.10 都在 Chromium 管理頁確實 Reload、再重新整理對話後通過真正安裝擴充套件的測試。此改動是防止沿用舊 worker 的保障，不是已證明先前使用者實機失敗的唯一根因。驗收使用實際設定頁操作、Native Messaging（Linux 測試主機）、正式 MCP HTTP Relay 與 widget，以及合成 ChatGPT 頁面。詳見 [瀏覽器安裝驗收證據](docs/installed-browser-verification.md)。
 
-**設定恢復（v0.4.11 起）：** 全域與 Native Session 已啟用但本機憑證缺少或失效時，可在保留既有讀取識別、原授權及本機權限的前提下自動驗證恢復；自動恢復不覆寫使用者設定。若舊版已停用全域設定，直接點 Balanced 或 Detailed 即可透過既有本機宿主啟用；已啟用的舊版配對可於進階設定切換 Native。個別停用與明確配對仍優先。面板將顯示實際配對失敗原因。Relay 維持 v0.4.10-experimental。[驗證證據](docs/native-settings-recovery-verification.md)。
+**設定恢復（v0.4.11 起）：** 全域與 Native Session 已啟用但本機憑證缺少或失效時，可在保留既有讀取識別、原授權及本機權限的前提下自動驗證恢復；自動恢復不覆寫使用者設定。若舊版已停用全域設定，直接點 Balanced 或 Detailed 即可透過既有本機宿主啟用；已啟用的舊版配對可於進階設定切換 Native。個別停用與明確配對仍優先。面板將顯示實際配對失敗原因。本版 Relay 與產品版本一致。[驗證證據](docs/native-settings-recovery-verification.md)。

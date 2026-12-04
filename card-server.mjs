@@ -1,3 +1,4 @@
+import { PRODUCT_VERSION } from './product-version.mjs';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -11,7 +12,7 @@ const card = cardHtml(template, notice);
 const { name, uri, mimeType } = cardResource;
 
 function createMcpServer() {
-  const server = new McpServer({ name: 'codex-task-progress', version: '0.2.0' });
+  const server = new McpServer({ name: 'codex-task-progress', version: PRODUCT_VERSION });
   server.registerResource(name, uri, { mimeType }, async () => ({
     contents: [{ uri, mimeType, text: card }],
   }));

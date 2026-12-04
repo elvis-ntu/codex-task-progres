@@ -80,9 +80,8 @@ function Update-Child([string]$Kind, [bool]$AllowStart, [bool]$Healthy) {
 }
 try {
     $script:settings = Get-LiveSettings
-    # Capture this checkout's package version once at supervisor startup.
-    # It is not the actual loaded browser-extension version.
-    $packageVersion = Get-LiveWebPackageVersion (Split-Path $PSScriptRoot -Parent)
+    # Capture the actual product version of this supervisor at startup.
+    $packageVersion = Get-LiveRootVersion (Split-Path $PSScriptRoot -Parent)
     $packageLabel = if ($packageVersion) { 'v' + $packageVersion } else { 'unknown' }
     $tray = New-Object Windows.Forms.NotifyIcon
     # Keep both custom icons alive until the notification icon is disposed.
@@ -92,7 +91,7 @@ try {
     $tray.Text = "Task Progress $packageLabel"
     $tray.Visible = $true
     $menu = New-Object Windows.Forms.ContextMenuStrip
-    $packageItem = $menu.Items.Add("Supervisor package at start: $packageLabel")
+    $packageItem = $menu.Items.Add("Task Progress $packageLabel")
     $packageItem.Enabled = $false
     $relayVersionItem = $menu.Items.Add('Relay version: unknown')
     $relayVersionItem.Enabled = $false
@@ -100,7 +99,8 @@ try {
     $menu.Add_Opening({
         $health = Get-LiveRelayHealth
         $relayLabel = if ($health.Version) { $health.Version } else { 'unknown' }
-        $relayVersionItem.Text = "Relay version: $relayLabel"
+        # A healthy matching component needs no separate version number.
+        $relayVersionItem.Text = if ($health.Version -and $health.Version -ceq $packageVersion) { 'Relay: version aligned' } else { "Relay: version mismatch or unknown ($relayLabel)" }
     })
     $statusItem = $menu.Items.Add('Starting...')
     $statusItem.Enabled = $false

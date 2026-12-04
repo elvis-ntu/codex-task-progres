@@ -1,3 +1,4 @@
+import { PRODUCT_VERSION } from './product-version.mjs';
 import { createInterface } from 'node:readline';
 import { parentPort, Worker } from 'node:worker_threads';
 import { observe, parseTaskUpdate } from './progress.mjs';
@@ -205,7 +206,7 @@ async function respond(method, params) {
       return {
         protocolVersion: '2025-06-18',
         capabilities: { tools: {}, resources: {} },
-        serverInfo: { name: 'codex-task-progress', version: '0.4.0' },
+        serverInfo: { name: 'codex-task-progress', version: PRODUCT_VERSION },
       };
     case 'ping': return {};
     case 'tools/list': return { tools: [tool, reportTool] };

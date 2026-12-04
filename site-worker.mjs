@@ -1,10 +1,11 @@
+import { PRODUCT_VERSION } from './product-version.mjs';
 import { z } from 'zod';
 import template from './card.html';
 import notice from './THIRD-PARTY-NOTICES.txt';
 import { cardHtml, cardInput, cardOutput, cardResource, cardResult, cardTool, demo } from './card-model.mjs';
 
 const capabilities = { tools: {}, resources: {} };
-const serverInfo = { name: 'codex-task-progress', version: '0.2.0' };
+const serverInfo = { name: 'codex-task-progress', version: PRODUCT_VERSION };
 const descriptor = {
   ...cardTool,
   inputSchema: z.toJSONSchema(cardInput, { io: 'input' }),

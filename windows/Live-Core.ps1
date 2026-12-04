@@ -162,6 +162,8 @@ function Get-LiveStatus {
     $webVersion = Get-LiveWebPackageVersion $info.CheckoutRoot
     $builtVersion = Get-LiveWebPackageVersion $info.CheckoutRoot -Built
     $fields = [ordered]@{
+        ProductVersion = $info.ExpectedRelayVersion
+        WebAndRelayVersionMatches = (-not [string]::IsNullOrWhiteSpace($info.ExpectedRelayVersion) -and $webVersion -ceq $info.ExpectedRelayVersion -and $builtVersion -ceq $info.ExpectedRelayVersion -and $health.Version -ceq $info.ExpectedRelayVersion)
         WebPackageVersion = $webVersion
         BuiltWebPackageVersion = $builtVersion
         WebPackageVersionMatches = (-not [string]::IsNullOrWhiteSpace($webVersion) -and $webVersion -ceq $builtVersion)
