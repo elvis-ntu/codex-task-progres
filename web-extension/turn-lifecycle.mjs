@@ -90,10 +90,12 @@ export function createTurnLifecycle({ clock = Date.now, idleGraceMs = 2500 } = {
         clearIdle(); locallyInterrupted = false;
         report = view;
       } else if (report.status === 'running' || (locallyInterrupted &&
-          (view.status !== 'running' || (hostBusy && taskSignature(view) !== taskSignature(report))))) {
-        // A terminal report can arrive late. A locally interrupted turn can also
-        // resume when host activity and genuinely changed task data agree.
-        // Clock-only polls and server-ended turns never revive old progress.
+          (view.status !== 'running' || taskSignature(view) !== taskSignature(report)))) {
+        // Verified task changes are authoritative even when the host Stop
+        // control is hidden. Refresh the idle baseline and grace period only
+        // for real task changes, never for clock-only polls.
+        if (taskSignature(view) !== taskSignature(report)) clearIdle();
+        // Explicit terminal reports still settle the turn permanently.
         report = view;
         locallyInterrupted = false;
       }
@@ -118,6 +120,8 @@ export function createTurnLifecycle({ clock = Date.now, idleGraceMs = 2500 } = {
       // Show frozen, explicitly labeled last-confirmed data until a report
       // changes the task list or a genuine new turn replaces it.
       if (locallyInterrupted && hostBusy) return { ...visible, resumePending: true };
+      // A missing terminal report is not proof the user cancelled the work.
+      if (locallyInterrupted) return { ...visible, reportIncomplete: true };
       return visible;
     }
     if (!local) return emptyProgress(unavailable ? 'unavailable' : mode === 'eco' ? 'stopped' : 'waiting');
