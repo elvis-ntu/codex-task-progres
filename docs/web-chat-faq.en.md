@@ -4,7 +4,7 @@
 
 [Product overview](../README.md) · [繁體中文](web-chat-faq.zh-TW.md) · [Complete installation](web-persistent-progress.en.md)
 
-**Applies to:** Windows + Chrome/Edge, Native Session preview Task Progress v0.4.16 (all project-owned components). For the previous pairing workflow, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
+**Applies to:** Windows + Chrome/Edge, Native Session preview myGPT Task Progress Bar v0.4.17 (all project-owned components). For the previous pairing workflow, see the [historical v0.3.7 guide](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.en.md).
 
 ## One-time setup, everyday use
 
@@ -24,7 +24,7 @@ However, ChatGPT and workspace policy control app availability and whether a mod
 
 ### Q: How can I test it?
 
-Start a regular new chat and ask to test task progress, or request three verifiable steps and ask the AI to carry them out. Look for `Task Progress link v2: connected`, milestone rows, actual updates and a terminal result. Simple answers in Balanced mode do not need additional reports.
+Start a regular new chat and ask to test task progress, or request three verifiable steps and ask the AI to carry them out. Look for `myGPT Task Progress Bar link v2: connected`, milestone rows, actual updates and a terminal result. Simple answers in Balanced mode do not need additional reports.
 
 **Observed acceptance, December 2, 2026:** a real new window and new conversation showed three completed rows, individual durations and `Turn ended · 3/3 tasks complete · 100%` (11 seconds on the panel). This is one end-to-end success, not proof of all subsequent turns, parallel chats, browser versions or reboot scenarios.
 
@@ -75,6 +75,8 @@ That is stale data, not completion of the current request. v0.4.5 fixes one repr
 
 ### Q: Why do Edge and the popup show different versions, and why is there no tray version?
 
+**v0.4.17 naming candidate (2026-12-04):** unify project-owned display names as myGPT Task Progress Bar and advance all release metadata together. Installation IDs, MCP tool names, browser identity, scheduled task and credentials remain unchanged. Platform-managed app names remain separate; confirm brand compliance before public release.
+
 **v0.4.16 preview (2026-12-04):** Task Progress uses a single product release version for the Codex CLI plugin/MCP, Desktop companion panel, Windows supervisor, Relay and Web extension. Root `package.json` is the version authority; build and package tests reject drift. Diagnostics identify mismatched or unverified running components. MCP protocol dates, minimum compatibility versions, the third-party Tunnel Client and platform-managed ChatGPT app metadata are not Task Progress product versions and remain independent. Preserve install paths, browser ID, keys and pairing. This is not completion of the unified installer or live Windows acceptance.
 
 **v0.4.14 preview (2026-12-03):** the browser popup reads its actual loaded manifest version instead of a hardcoded label. The Windows tray shows the supervisor package version captured at startup and the live Relay version from its health endpoint. `Check-Connection.ps1` compares the source and built web-package versions; this does not prove which package Edge has loaded. The Relay protocol version remains v0.4.10-experimental. Update the same registered checkout while idle, then Reload the existing extension and refresh ChatGPT. No MCP schema or reporting policy changed in this maintenance update. Focused popup initialization tests passed; Windows and installed-browser acceptance are separate.
@@ -110,7 +112,7 @@ In the existing installation directory, run PowerShell:
 Invoke-RestMethod http://127.0.0.1:8789/health -TimeoutSec 3 | Format-List
 ```
 
-Expect `ok: True`, `version: 0.4.16`, `nativeSession: True`. Scheduled startup is asynchronous; recheck health after starting the service rather than reinstalling after the first failed request.
+Expect `ok: True`, `version: 0.4.17`, `nativeSession: True`. Scheduled startup is asynchronous; recheck health after starting the service rather than reinstalling after the first failed request.
 
 ### Q: After restarting Windows, the tray says ready but Connection diagnostics says False. What should I do?
 
@@ -139,13 +141,13 @@ git pull --ff-only
 if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 ```
 
-The updater checks the registered startup path, branch, clean worktree, Git update, dependencies, recovery tests, diagnostic tests, extension build and the running Relay version. It stops on failures without automatically stashing local work or re-registering the task. **Do not re-enter keys or remove the existing extension for a routine update.** Reload the same installed unpacked extension (v0.4.16), refresh ChatGPT and run .\Check-Connection.ps1. CheckoutMatchesConfiguration, ScheduleMatchesConfiguration and RelayVersionMatches should be True. All project-owned components use v0.4.16. This script is for the registered Git checkout only, not a separate checkout beside a ZIP installation.
+The updater checks the registered startup path, branch, clean worktree, Git update, dependencies, recovery tests, diagnostic tests, extension build and the running Relay version. It stops on failures without automatically stashing local work or re-registering the task. **Do not re-enter keys or remove the existing extension for a routine update.** Reload the same installed unpacked extension (v0.4.17), refresh ChatGPT and run .\Check-Connection.ps1. CheckoutMatchesConfiguration, ScheduleMatchesConfiguration and RelayVersionMatches should be True. All project-owned components use v0.4.17. This script is for the registered Git checkout only, not a separate checkout beside a ZIP installation.
 
 For an intentional move to a different checkout, run .\Install-AutoStart.ps1 from the new root while idle. Existing valid credentials and recovery state are reused. If Task Scheduler denies access (0x80070005), use authorized elevation under the same Windows account; if policy forbids this, contact the administrator. Do not delete the task or bypass permissions.
 
 ### Q: What do the new icons mean?
 
-The blue clock and progress bar identify Task Progress. v0.4.7 reduces transparent padding and enlarges the artwork for both the browser toolbar and Windows tray. Windows and the browser still control the actual icon slot size. The browser uses transparent rounded PNGs; Windows uses matching multi-resolution ICOs. Green means local relay and tunnel ready; amber means starting, waiting or a connection problem. The dot is not the AI's task completion rate or proof of an MCP handshake.
+The blue clock and progress bar identify myGPT Task Progress Bar. v0.4.7 reduces transparent padding and enlarges the artwork for both the browser toolbar and Windows tray. Windows and the browser still control the actual icon slot size. The browser uses transparent rounded PNGs; Windows uses matching multi-resolution ICOs. Green means local relay and tunnel ready; amber means starting, waiting or a connection problem. The dot is not the AI's task completion rate or proof of an MCP handshake.
 
 ### Q: Does it use extra tokens or send my credentials to the maintainer?
 

@@ -1,4 +1,4 @@
-# 在 Codex 安裝 Task Progress
+# 在 Codex 安裝 myGPT Task Progress Bar
 
 [產品首頁](../README.zh-TW.md) · [English](in-conversation.en.md) · 繁體中文
 
@@ -32,7 +32,7 @@ codex mcp add task-progress -- node (Join-Path $progressRoot 'statusline.mjs')
 codex features enable tui_extensions_statusline
 ```
 
-重新啟動 Codex，輸入 `/statusline`，選 **Choose a status line provider**，再選 **Task Progress**。選擇會保留。
+重新啟動 Codex，輸入 `/statusline`，選 **Choose a status line provider**，再選 **myGPT Task Progress Bar**。選擇會保留。
 
 macOS／Linux 若使用相容 Codex CLI，可在 Shell 執行對應指令：
 
@@ -93,7 +93,7 @@ npm run test:cli
 
 | 現象 | 如何處理 |
 | --- | --- |
-| CLI 只有原生任務數 | 確認 MCP 註冊與功能開關，在 `/statusline` 選 Task Progress |
+| CLI 只有原生任務數 | 確認 MCP 註冊與功能開關，在 `/statusline` 選 myGPT Task Progress Bar |
 | 有計時，沒任務 | 設定回報指引，使用原生計畫或本機 `set_tasks` |
 | 頁腳部分欄位被截斷 | 放大終端機或切換 compact 模式 |
 | 浮動視窗一閃即關 | 檢查 Node.js 是否在 PATH，從終端機執行示範查看錯誤 |

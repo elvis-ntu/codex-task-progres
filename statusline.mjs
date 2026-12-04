@@ -8,7 +8,7 @@ import { hostStatusTree } from './statusline-metadata.mjs';
 const resource = { name: 'task-progress-footer', uri: 'ui://codex-task-progress/footer', mimeType: 'application/json' };
 const tool = {
   name: 'task_progress_statusline',
-  title: 'Task Progress',
+  title: 'myGPT Task Progress Bar',
   description: 'Show counted task progress together with the selected Codex statusline information.',
   inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   annotations: { readOnlyHint: true, openWorldHint: false },
@@ -217,7 +217,7 @@ async function respond(method, params) {
         return { content: [{ type: 'text', text: 'OK' }] };
       }
       if (params?.name !== tool.name) throw new RpcError(-32602, 'Unknown tool');
-      return { content: [{ type: 'text', text: 'Select Task Progress in Codex /statusline to display the terminal footer.' }] };
+      return { content: [{ type: 'text', text: 'Select myGPT Task Progress Bar in Codex /statusline to display the terminal footer.' }] };
     case 'resources/list': return { resources: [resource] };
     case 'resources/templates/list': return { resourceTemplates: [] };
     case 'resources/read': {

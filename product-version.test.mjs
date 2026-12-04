@@ -39,3 +39,17 @@ test('packaging rejects a stale or missing component version independently', t =
   write('package-lock.json',{version:'9.8.7',packages:{'':{}}});
   assert.throws(()=>assertProductVersions(root),/root package: expected 9\.8\.7, got missing/);
 });
+
+// Display names must agree without changing installed marketplace or plugin identities.
+test('public-facing package labels match the product name', () => {
+  const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+  const name = 'myGPT Task Progress Bar';
+  const marketplace = read('./.agents/plugins/marketplace.json');
+  const plugin = read('./plugins/task-progress/plugin.json');
+  assert.equal(marketplace.interface.displayName, name);
+  assert.equal(marketplace.name, 'codex-task-progress');
+  assert.equal(plugin.extensions['com.openai'].interface.displayName, name);
+  assert.equal(plugin.name, 'task-progress');
+  assert.equal(read('./web-extension/manifest.json').name, name);
+  assert.equal(read('./dist/web-extension/manifest.json').name, name);
+});

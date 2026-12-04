@@ -88,10 +88,10 @@ try {
     $readyIcon = New-Object Drawing.Icon (Join-Path $PSScriptRoot 'progress-ready.ico')
     $waitingIcon = New-Object Drawing.Icon (Join-Path $PSScriptRoot 'progress-waiting.ico')
     $tray.Icon = $waitingIcon
-    $tray.Text = "Task Progress $packageLabel"
+    $tray.Text = "myGPT Task Progress Bar $packageLabel"
     $tray.Visible = $true
     $menu = New-Object Windows.Forms.ContextMenuStrip
-    $packageItem = $menu.Items.Add("Task Progress $packageLabel")
+    $packageItem = $menu.Items.Add("myGPT Task Progress Bar $packageLabel")
     $packageItem.Enabled = $false
     $relayVersionItem = $menu.Items.Add('Relay version: unknown')
     $relayVersionItem.Enabled = $false
@@ -120,7 +120,7 @@ try {
     $diagnose = $menu.Items.Add('Connection diagnostics')
     $diagnose.Add_Click({
         $details = Get-LiveStatus | Format-List | Out-String
-        [void][Windows.Forms.MessageBox]::Show($details, 'Task Progress Live diagnostics')
+        [void][Windows.Forms.MessageBox]::Show($details, 'myGPT Task Progress Bar diagnostics')
     })
     $logs = $menu.Items.Add('Open log folder')
     $logs.Add_Click({ Start-Process explorer.exe -ArgumentList ('"' + $script:LiveHome + '"') })
