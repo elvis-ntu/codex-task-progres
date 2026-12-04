@@ -10,7 +10,7 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "ChatGPT Task Progress",
+        "displayName": "myGPT Task Progress Bar",
         "shortDescription": "Count milestones in chat",
         "longDescription": "Follow multi-step work through its milestones and verified counts in the current conversation.",
         "developerName": "elvis-ntu",

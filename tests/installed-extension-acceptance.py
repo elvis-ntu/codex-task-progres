@@ -233,7 +233,7 @@ def link(page,thread):
     result=tool('connect_task_progress',thread,{})
     assert result.get('_meta',{}).get('ctp/claim'), 'Missing verified claim result'
     page.evaluate("""result=>{const box=document.querySelector('#assistant');box.replaceChildren();const f=document.createElement('iframe');f.src='/fixture-widget';f.onload=()=>{f.contentWindow.postMessage({jsonrpc:'2.0',id:1,result:{}},'*');f.contentWindow.postMessage({jsonrpc:'2.0',method:'ui/notifications/tool-result',params:result},'*')};box.append(f)}""",result)
-    expect(page.frame_locator('#assistant iframe').locator('#status')).to_have_text('ChatGPT Task Progress link v2: connected',timeout=15000)
+    expect(page.frame_locator('#assistant iframe').locator('#status')).to_have_text('myGPT Task Progress Bar link v2: connected',timeout=15000)
 def start_relay(tmp):
     env={**os.environ,'CTP_NATIVE_INSTALL_KEY':KEY,'CTP_NATIVE_STATE_PATH':str(tmp/'bindings'),'HOST':'127.0.0.1','PORT':'8789'}
     env['CTP_TRACE_PATH']=str(OUT/'http-trace.jsonl')

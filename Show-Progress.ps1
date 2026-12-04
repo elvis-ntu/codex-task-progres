@@ -12,7 +12,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 $xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="ChatGPT Task Progress" Width="530" SizeToContent="Height" MinWidth="440"
+        Title="myGPT Task Progress Bar" Width="530" SizeToContent="Height" MinWidth="440"
         WindowStyle="None" ResizeMode="NoResize" Background="#121720" Foreground="#EDF2F8"
         Topmost="True" ShowActivated="False" WindowStartupLocation="Manual"
         UseLayoutRounding="True" FontFamily="Segoe UI, Microsoft JhengHei UI">
@@ -108,7 +108,7 @@ $xaml = @'
       <DockPanel x:Name="TitleBar" LastChildFill="False" Background="Transparent" Margin="0,0,0,12">
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
           <Border Width="8" Height="8" CornerRadius="4" Background="#76E2BD" Margin="0,0,9,0" />
-          <TextBlock x:Name="ProductTitle" FontSize="15" FontWeight="SemiBold" Text="ChatGPT Task Progress" />
+          <TextBlock x:Name="ProductTitle" FontSize="15" FontWeight="SemiBold" Text="myGPT Task Progress Bar" />
         </StackPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
           <Button x:Name="Follow" Content="跟隨視窗" ToolTip="按一下後切換到要跟隨的視窗" />
@@ -164,8 +164,8 @@ try {
     if ($candidate -is [string] -and $candidate -cmatch '^\d{1,5}\.\d{1,5}\.\d{1,5}$') { $releaseVersion = $candidate }
 } catch {}
 if ($releaseVersion) {
-    $window.Title = "ChatGPT Task Progress v$releaseVersion"
-    $window.FindName('ProductTitle').Text = "ChatGPT Task Progress v$releaseVersion"
+    $window.Title = "myGPT Task Progress Bar v$releaseVersion"
+    $window.FindName('ProductTitle').Text = "myGPT Task Progress Bar v$releaseVersion"
     $window.FindName('ProductTitle').ToolTip = $window.Title
 }
 $ui = @{}

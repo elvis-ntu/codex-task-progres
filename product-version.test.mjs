@@ -43,7 +43,7 @@ test('packaging rejects a stale or missing component version independently', t =
 // Display names must agree without changing installed marketplace or plugin identities.
 test('public-facing package labels match the product name', () => {
   const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
-  const name = 'ChatGPT Task Progress';
+  const name = 'myGPT Task Progress Bar';
   const marketplace = read('./.agents/plugins/marketplace.json');
   const plugin = read('./plugins/task-progress/plugin.json');
   assert.equal(marketplace.interface.displayName, name);

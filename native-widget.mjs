@@ -2,12 +2,12 @@ export const widgetUri='ui://task-progress/session-link.html';
 // Prefer MCP Apps notifications. ChatGPT also documents a preloaded result
 // envelope; inspect only this component's result metadata, never chat history.
 // The final same-origin top-frame offer remains an experimental bridge.
-export const widgetHtml=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;padding:8px;font:13px system-ui;color:inherit;background:transparent;color-scheme:light dark}</style></head><body><span id="status" role="status">ChatGPT Task Progress link v2: script not started</span><script>
+export const widgetHtml=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;padding:8px;font:13px system-ui;color:inherit;background:transparent;color-scheme:light dark}</style></head><body><span id="status" role="status">myGPT Task Progress Bar link v2: script not started</span><script>
 (() => {
   const label=document.getElementById('status');
   let ticket=null, retry=null, wait=null, ticks=0, attempts=0, finished=false, initialized=false;
   let receivedResult=false;
-  function show(text){label.textContent='ChatGPT Task Progress link v2: '+text;}
+  function show(text){label.textContent='myGPT Task Progress Bar link v2: '+text;}
   function notify(method,params){window.parent.postMessage({jsonrpc:'2.0',method,params},'*');}
   function stop(text){
     finished=true;clearInterval(retry);clearInterval(wait);retry=wait=ticket=null;show(text);

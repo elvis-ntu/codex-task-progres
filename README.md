@@ -1,19 +1,19 @@
-# ChatGPT Task Progress
+# myGPT Task Progress Bar
 
-> **Naming candidate (v0.4.17):** Product labels follow the maintainer's requested name. This is an independent community project, not an OpenAI product or endorsement. Verify the [OpenAI brand guidelines](https://openai.com/brand/) before any public release or directory listing. Existing platform-managed MCP app names (Task Progress Live / Home), installation identifiers and connection settings are not renamed by local updates.
+> **Naming candidate (v0.4.17):** Product labels follow the maintainer's requested name. This is an independent community project, not an OpenAI product or endorsement. Verify the [OpenAI brand guidelines](https://openai.com/brand/) before any public release or directory listing. The proposed name still contains GPT; it is not cleared for public distribution. Existing platform-managed MCP app names (Task Progress Live / Home), installation identifiers and connection settings are not renamed by local updates.
 
 > **Public-release plan (2026-12-04):** Current builds are developer previews, not a fully verified one-click consumer installer. [Installation retrospective and productization roadmap](docs/installation-productization.en.md).
 
 **See what your AI is doing. Right where you work.**
 
-**Latest: ChatGPT Task Progress v0.4.17 — one main-branch installation** · [Legacy v0.3.7 (historical)](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat FAQ](docs/web-chat-faq.en.md)
+**Latest: myGPT Task Progress Bar v0.4.17 — one main-branch installation** · [Legacy v0.3.7 (historical)](https://github.com/elvis-ntu/codex-task-progres/tree/03f4a20457d2d2a5e74b67d963eccfeec94b5936) · [Web Chat FAQ](docs/web-chat-faq.en.md)
 
 
 [繁體中文](README.zh-TW.md) · [Install & update](#install--update) · [Features](#platform-setup--features) · [Token usage](#token-usage) · [Privacy](#privacy--security)
 
-Whether you code in a terminal, work in the Codex desktop app, or run a long ChatGPT task in your browser, ChatGPT Task Progress keeps milestones, progress bars and elapsed time in view. No more asking the AI how far it has got.
+Whether you code in a terminal, work in the Codex desktop app, or run a long ChatGPT task in your browser, myGPT Task Progress Bar keeps milestones, progress bars and elapsed time in view. No more asking the AI how far it has got.
 
-<p align="center"><a href="docs/product/platforms.webp"><img src="docs/product/platforms.webp" alt="ChatGPT Task Progress supports CLI, Desktop and Web Chat" width="760"></a></p>
+<p align="center"><a href="docs/product/platforms.webp"><img src="docs/product/platforms.webp" alt="myGPT Task Progress Bar supports CLI, Desktop and Web Chat" width="760"></a></p>
 
 <table>
 <tr>
@@ -43,7 +43,7 @@ Whether you code in a terminal, work in the Codex desktop app, or run a long Cha
 
 | Package | Included | Download |
 | --- | --- | --- |
-| **Unified source — all platforms** | ChatGPT Task Progress v0.4.17: CLI, Windows floating panel and login manager, Chrome/Edge Native Session preview | [Source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [Main branch](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
+| **Unified source — all platforms** | myGPT Task Progress Bar v0.4.17: CLI, Windows floating panel and login manager, Chrome/Edge Native Session preview | [Source ZIP](https://github.com/elvis-ntu/codex-task-progres/archive/refs/heads/main.zip) · [Main branch](https://github.com/elvis-ntu/codex-task-progres/tree/main) |
 
 Install [Node.js](https://nodejs.org/) 20.12+ and [Git](https://git-scm.com/) if using Git. Keep one checkout in a permanent folder. To get the all-platform version on a new machine:
 
@@ -52,7 +52,7 @@ git clone --branch main https://github.com/elvis-ntu/codex-task-progres.git task
 cd task-progress
 ```
 
-Alternatively, extract the matching ZIP and open a terminal in that folder. Then set up only the surfaces you want below. There is no paid hosted ChatGPT Task Progress account to create.
+Alternatively, extract the matching ZIP and open a terminal in that folder. Then set up only the surfaces you want below. There is no paid hosted myGPT Task Progress Bar account to create.
 
 ### Update an existing installation
 
@@ -69,7 +69,7 @@ if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 
 The updater checks the registered startup path, branch, clean worktree, Git update, dependencies, recovery tests, diagnostic tests, extension build and the running Relay version. It stops on failures without automatically stashing local work or re-registering the task. **Do not re-enter keys or remove the existing extension for a routine update.** Reload the same installed unpacked extension (v0.4.17), refresh ChatGPT and run .\Check-Connection.ps1. CheckoutMatchesConfiguration, ScheduleMatchesConfiguration and RelayVersionMatches should be True. All project-owned components use v0.4.17. This script is for the registered Git checkout only, not a separate checkout beside a ZIP installation.
 
-**v0.4.17 naming candidate (2026-12-04):** unify project-owned display names as ChatGPT Task Progress and advance all release metadata together. Installation IDs, MCP tool names, browser identity, scheduled task and credentials remain unchanged. Platform-managed app names remain separate; confirm brand compliance before public release.
+**v0.4.17 naming candidate (2026-12-04):** unify project-owned display names as myGPT Task Progress Bar and advance all release metadata together. Installation IDs, MCP tool names, browser identity, scheduled task and credentials remain unchanged. Platform-managed app names remain separate; confirm brand compliance before public release.
 
 **v0.4.16 preview (2026-12-04):** Task Progress uses a single product release version for the Codex CLI plugin/MCP, Desktop companion panel, Windows supervisor, Relay and Web extension. Root `package.json` is the version authority; build and package tests reject drift. Diagnostics identify mismatched or unverified running components. MCP protocol dates, minimum compatibility versions, the third-party Tunnel Client and platform-managed ChatGPT app metadata are not Task Progress product versions and remain independent. Preserve install paths, browser ID, keys and pairing. This is not completion of the unified installer or live Windows acceptance.
 
@@ -105,7 +105,7 @@ codex mcp add task-progress -- node (Join-Path $progressRoot 'statusline.mjs')
 codex features enable tui_extensions_statusline
 ```
 
-Restart Codex. Enter `/statusline`, choose **Choose a status line provider**, and select **ChatGPT Task Progress**. Configure your user `AGENTS.md` using [reporting setup](REPORTING.md#english) so future local conversations reuse native plans or report verified milestones. The footer's available rows are controlled by Codex; a compact mode is available for narrow terminals.
+Restart Codex. Enter `/statusline`, choose **Choose a status line provider**, and select **myGPT Task Progress Bar**. Configure your user `AGENTS.md` using [reporting setup](REPORTING.md#english) so future local conversations reuse native plans or report verified milestones. The footer's available rows are controlled by Codex; a compact mode is available for narrow terminals.
 
 [macOS/Linux commands, setup and troubleshooting](https://github.com/elvis-ntu/codex-task-progres/blob/main/docs/in-conversation.en.md#cli-setup)
 
@@ -142,7 +142,7 @@ Choose the local conversation or use the most recently active one. Select **Foll
 
 **Setup:** build and load the extension, install the relay with your own Secure MCP Tunnel, run Enable-NativeSession.cmd, then click Balanced or Detailed in the toolbar popup; grant browser permissions only if required. Check the two new MCP tools. After one-time setup, make normal requests; use @ to select Task Progress Live when the host requires it. Native Session supports local Balanced and Detailed; Eco displays timing only.
 
-**Where to find the extension ID (first setup or relocation):** In the Edge profile you actually use for ChatGPT, open `edge://extensions/` (Chrome: `chrome://extensions/`). Enable Developer mode if permitted, find **ChatGPT Task Progress**, and copy the complete 32 lowercase letters following `ID:` below its description. If the card does not show the ID, open Details. Alternatively, expand Advanced settings in ChatGPT Task Progress and use the Copy extension ID (not a key) button.
+**Where to find the extension ID (first setup or relocation):** In the Edge profile you actually use for ChatGPT, open `edge://extensions/` (Chrome: `chrome://extensions/`). Enable Developer mode if permitted, find **myGPT Task Progress Bar**, and copy the complete 32 lowercase letters following `ID:` below its description. If the card does not show the ID, open Details. Alternatively, expand Advanced settings in myGPT Task Progress Bar and use the Copy extension ID (not a key) button.
 
 ![Actual Edge extension card showing the ID below the description](docs/product/edge-extension-id.webp)
 
@@ -150,7 +150,7 @@ Choose the local conversation or use the most recently active one. Select **Foll
 
 **Relocation / duplicate-install cleanup:** Keep one permanent Git checkout. For ordinary updates, rebuild and Reload the same loaded directory and preserve its extension ID. When deliberately relocating, disable the old extension, load `dist/web-extension` from the new checkout, verify its actual path and ID in Details, then run `Enable-NativeSession.cmd` from the registered Relay checkout with the currently active extension ID. If the Relay checkout also moves, migrate the Windows startup registration first. Relocation may create a different extension ID and storage area; old conversation bindings are not guaranteed to carry over. Verify progress in a fresh conversation, check CLI/desktop references, and back up uncommitted changes before removing the old copy. Preserve the native host and authorization data in `%LOCALAPPDATA%\CodexTaskProgressLive`.
 
-**Acceptance:** Browser permission approval is not proof of saved Native Session settings or a connected progress panel. Return to a real ChatGPT conversation, refresh the page, and open ChatGPT Task Progress from the toolbar to select Balanced or Detailed. Check that `globalSaved`, `globalEnabled`, `native`, and `hasNativeCredential` are true; on a supported existing conversation, verify the composer is mounted and actual task snapshots appear. Diagnostics from the extension settings tab itself may show `unsupported-route` or `content-script-unreachable` because it is not a ChatGPT tab.
+**Acceptance:** Browser permission approval is not proof of saved Native Session settings or a connected progress panel. Return to a real ChatGPT conversation, refresh the page, and open myGPT Task Progress Bar from the toolbar to select Balanced or Detailed. Check that `globalSaved`, `globalEnabled`, `native`, and `hasNativeCredential` are true; on a supported existing conversation, verify the composer is mounted and actual task snapshots appear. Diagnostics from the extension settings tab itself may show `unsupported-route` or `content-script-unreachable` because it is not a ChatGPT tab.
 
 **Switch reporting modes:** Click **Off**, **Eco**, **Balanced**, or **Detailed** in the extension. The selected mode is saved immediately by the background worker; there is no Save button. Native authorization and the reader identity are retained while switching modes or pausing. A previously disabled local installation uses Native by default on selecting Balanced or Detailed. An already enabled legacy installation retains its transport; choose Native under Advanced settings to migrate. Only if browser permissions are missing will the extension open its stable settings page for explicit permission approval. Advanced and diagnostics are collapsed by default. Detailed needs Relay v0.4.10-experimental or newer. Existing per-chat overrides take precedence. [One-click settings](docs/quick-settings.md).
 
@@ -190,7 +190,7 @@ These figures exclude tool schemas, result tokens, repeated conversation context
 - **Tunnel:** if you use the Windows manager, enter your own runtime API key locally. Windows DPAPI protects the saved credential for your user, and it is supplied to the official Tunnel child process. The project does not need your account password or a key shared with the developer.
 - **Pairing:** a conversation channel is a private capability, not your account API key. Keep it secret; the documentation screenshots hide it. Do not publish logs or expose an unprotected relay to the internet.
 
-**Disclaimer:** ChatGPT Task Progress is an independent community project, not an official OpenAI product. Your ChatGPT/Codex subscriptions, account permissions, API/tunnel access and organization policies are your responsibility. Custom MCP write access and host UI support vary by account. The project does not promise lower bills or subscription usage, exact completion-time predictions, universal host compatibility or uninterrupted operation. Use previews and self-hosted services at your own discretion.
+**Disclaimer:** myGPT Task Progress Bar is an independent community project, not an official OpenAI product. Your ChatGPT/Codex subscriptions, account permissions, API/tunnel access and organization policies are your responsibility. Custom MCP write access and host UI support vary by account. The project does not promise lower bills or subscription usage, exact completion-time predictions, universal host compatibility or uninterrupted operation. Use previews and self-hosted services at your own discretion.
 
 
 ## More

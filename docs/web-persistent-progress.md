@@ -1,8 +1,8 @@
-# 在 ChatGPT 網頁安裝 ChatGPT Task Progress
+# 在 ChatGPT 網頁安裝 myGPT Task Progress Bar
 
 [回首頁](../README.zh-TW.md) · [English](web-persistent-progress.en.md) · [常見問題](web-chat-faq.zh-TW.md)
 
-**main 統一安裝來源，Native Session 預覽功能：** ChatGPT Task Progress v0.4.17（所有自有元件同版）。Windows／Chrome、Edge。新對話不需貼配對文字，但仍取決於 ChatGPT 是否載入並呼叫 MCP。舊版 Eco／Detailed 與可見配對設定請參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
+**main 統一安裝來源，Native Session 預覽功能：** myGPT Task Progress Bar v0.4.17（所有自有元件同版）。Windows／Chrome、Edge。新對話不需貼配對文字，但仍取決於 ChatGPT 是否載入並呼叫 MCP。舊版 Eco／Detailed 與可見配對設定請參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
 
 ## 1. 準備與安裝
 
@@ -16,7 +16,7 @@ cd task-progress-live
 npm run build:web-extension
 ```
 
-已安裝舊版或預覽版請沿用原資料夾，不必重新 clone。到 `edge://extensions/` 或 `chrome://extensions/`，啟用開發人員模式，載入 `dist/web-extension`，固定 ChatGPT Task Progress 圖示並重新整理 ChatGPT。
+已安裝舊版或預覽版請沿用原資料夾，不必重新 clone。到 `edge://extensions/` 或 `chrome://extensions/`，啟用開發人員模式，載入 `dist/web-extension`，固定 myGPT Task Progress Bar 圖示並重新整理 ChatGPT。
 
 ### 首次設定 Tunnel 與 MCP（逐欄教學）
 
@@ -69,7 +69,7 @@ npm run build:web-extension
 
 ## 2. 啟動 Windows Relay 與 Tunnel
 
-先停止自行啟動的舊 ChatGPT Task Progress 服務（不要終止不相關的 Node 程序）。在原專案目錄：
+先停止自行啟動的舊 myGPT Task Progress Bar 服務（不要終止不相關的 Node 程序）。在原專案目錄：
 
 ```powershell
 .\Install-AutoStart.cmd
@@ -80,9 +80,9 @@ npm run build:web-extension
 
 ## 3. 一次性啟用 Native Session
 
-**如何取得擴充套件 ID？（首次設定／搬移安裝目錄）** 在實際使用 ChatGPT 的 Edge 設定檔開啟 `edge://extensions/`（Chrome 使用 `chrome://extensions/`），啟用開發人員模式（若政策允許），找到 **ChatGPT Task Progress**。複製卡片中 `ID:` 後面的完整 32 個小寫英文字母；若卡片未顯示 ID，可開啟 Details／詳細資料。也可以在 ChatGPT Task Progress 的「進階設定」按「複製擴充套件 ID（非金鑰）」。
+**如何取得擴充套件 ID？（首次設定／搬移安裝目錄）** 在實際使用 ChatGPT 的 Edge 設定檔開啟 `edge://extensions/`（Chrome 使用 `chrome://extensions/`），啟用開發人員模式（若政策允許），找到 **myGPT Task Progress Bar**。複製卡片中 `ID:` 後面的完整 32 個小寫英文字母；若卡片未顯示 ID，可開啟 Details／詳細資料。也可以在 myGPT Task Progress Bar 的「進階設定」按「複製擴充套件 ID（非金鑰）」。
 
-![Edge 實際管理頁：ChatGPT Task Progress 卡片的 ID 位於描述下方](product/edge-extension-id.webp)
+![Edge 實際管理頁：myGPT Task Progress Bar 卡片的 ID 位於描述下方](product/edge-extension-id.webp)
 
 *實際 Edge 截圖（v0.4.12）。圖中的 ID 只是範例，請複製自己目前啟用的擴充套件 ID；不是 API Key、Tunnel ID 或本機憑證。*
 
@@ -93,13 +93,13 @@ npm run build:web-extension
 Invoke-RestMethod http://127.0.0.1:8789/health -TimeoutSec 3 | Format-List
 ```
 
-依指示輸入擴充套件 ID。確認 `nativeSession: True`。若服務剛啟動，稍後再查健康狀態；不用重裝。接著開啟 ChatGPT 的 ChatGPT Task Progress 工具列 popup，直接點 Balanced 或 Detailed。若缺少瀏覽器權限，擴充套件會開啟正式設定頁；點「允許瀏覽器連線」並核准瀏覽器權限即可。不需另按儲存。
+依指示輸入擴充套件 ID。確認 `nativeSession: True`。若服務剛啟動，稍後再查健康狀態；不用重裝。接著開啟 ChatGPT 的 myGPT Task Progress Bar 工具列 popup，直接點 Balanced 或 Detailed。若缺少瀏覽器權限，擴充套件會開啟正式設定頁；點「允許瀏覽器連線」並核准瀏覽器權限即可。不需另按儲存。
 
 成功後全域自動配對開啟、所選的 Balanced 或 Detailed 模式、本機 URL `http://127.0.0.1:8789`、Native Session 啟用，舊版兩項文字附加選項關閉。若某個舊對話有個別設定，可按「此對話改用全域設定」。不需要複製憑證。
 
 **搬移／清理重複安裝：** 固定使用一個 Git checkout，不要每次更新在兩個目錄間複製擴充套件。普通更新請保留原載入目錄及 ID，建置後 Reload。若刻意改用另一個目錄，先停用舊擴充套件、從新目錄載入 `dist/web-extension`，確認 Details 顯示的載入路徑與新 ID，並在正式 Relay 安裝目錄執行 `Enable-NativeSession.cmd`，貼上目前啟用的 ID。若 Relay 安裝目錄也改變，先依安裝手冊更新 Windows 啟動器。搬移可能建立新的擴充套件 ID／儲存區，舊對話配對不保證沿用；先以新對話完成實際工作列驗收，確認 CLI／桌面面板未引用舊目錄且已備份未提交修改，再移除舊副本。保留 `%LOCALAPPDATA%\CodexTaskProgressLive` 內的宿主及授權資料。
 
-**驗收：** 瀏覽器允許連線只是授權步驟，並不代表 Native Session 已儲存或工作列已連線。回到實際的 ChatGPT 對話頁重新整理，從工具列開啟 ChatGPT Task Progress，選 Balanced 或 Detailed。連線診斷的 `globalSaved`、`globalEnabled`、`native` 及 `hasNativeCredential` 應為 true；在支援的既有對話再確認 `composer.mounted` 與實際任務快照。若在擴充套件設定分頁本身執行診斷，`unsupported-route` 或 `content-script-unreachable` 可能只是因為該分頁不是 ChatGPT，不能作為對話連線驗收。
+**驗收：** 瀏覽器允許連線只是授權步驟，並不代表 Native Session 已儲存或工作列已連線。回到實際的 ChatGPT 對話頁重新整理，從工具列開啟 myGPT Task Progress Bar，選 Balanced 或 Detailed。連線診斷的 `globalSaved`、`globalEnabled`、`native` 及 `hasNativeCredential` 應為 true；在支援的既有對話再確認 `composer.mounted` 與實際任務快照。若在擴充套件設定分頁本身執行診斷，`unsupported-route` 或 `content-script-unreachable` 可能只是因為該分頁不是 ChatGPT，不能作為對話連線驗收。
 
 **切換回報模式：** 直接點選 **停用、Eco、Balanced 或 Detailed**，背景程序立即儲存，不需要按確認。切換或暫停均保留既有 Native 授權與對話讀取識別。已停用的本機舊設定，點 Balanced 或 Detailed 預設透過 Native 啟用；仍啟用的舊版配對保留原連線方式，可於進階設定選 Native。缺少瀏覽器權限時才開啟正式設定頁進行必要的授權。進階設定及連線診斷預設收合。Detailed 需 Relay v0.4.10-experimental 以上。個別對話設定仍優先。[一鍵設定說明](quick-settings.md)。
 
@@ -124,7 +124,7 @@ if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 
 更新腳本會檢查排程路徑、分支、工作樹、Git 更新、相依套件、恢復與診斷測試、擴充套件建置，以及實際執行的 Relay 版本。任何失敗即停止，不會自行 stash 本機修改或重新註冊排程。**例行更新不用重新輸入金鑰或移除擴充套件。** 完成後 Reload 同一個原本安裝的擴充套件（v0.4.17），重新整理 ChatGPT，執行 .\Check-Connection.ps1。CheckoutMatchesConfiguration、ScheduleMatchesConfiguration、RelayVersionMatches 應為 True。本版所有自有元件以 v0.4.17 發行。此腳本僅適用受管理的 Git checkout；ZIP 安裝不可從另一個 Git 目錄執行。
 
-**v0.4.17 命名候選版（2026-12-04）：** 統一產品顯示名稱為 ChatGPT Task Progress；所有自有元件同版。保留安裝識別碼、MCP 工具名稱、瀏覽器 ID、排程及憑證。ChatGPT 平台管理的外掛名稱仍需獨立設定；公開發布前確認品牌規範。
+**v0.4.17 命名候選版（2026-12-04）：** 統一產品顯示名稱為 myGPT Task Progress Bar；所有自有元件同版。保留安裝識別碼、MCP 工具名稱、瀏覽器 ID、排程及憑證。ChatGPT 平台管理的外掛名稱仍需獨立設定；公開發布前確認品牌規範。
 
 **v0.4.16 預覽版（2026-12-04）：** Task Progress 採用單一產品版本。Codex CLI 外掛與 MCP、Desktop 伴隨面板、Windows 常駐程式、Relay 及 Web 擴充套件皆由同一個版本發行。根目錄 `package.json` 為版本來源；建置及套件測試會拒絕版本不一致。診斷只在實際執行元件不同版或未驗證時標示差異。MCP 協定日期、最低相容版本、第三方 Tunnel Client 與 ChatGPT 平台管理的應用程式版本不是 Task Progress 產品版號，不改動它們。保留原本的安裝路徑、瀏覽器 ID、金鑰與配對。此版不代表統一安裝器或 Windows 實機驗收已完成。
 

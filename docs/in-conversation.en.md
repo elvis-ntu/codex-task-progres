@@ -1,4 +1,4 @@
-# Install ChatGPT Task Progress for Codex
+# Install myGPT Task Progress Bar for Codex
 
 [Product overview](../README.md) · English · [繁體中文](in-conversation.md)
 
@@ -32,7 +32,7 @@ codex mcp add task-progress -- node (Join-Path $progressRoot 'statusline.mjs')
 codex features enable tui_extensions_statusline
 ```
 
-Restart Codex. Enter `/statusline`, choose **Choose a status line provider**, then select **ChatGPT Task Progress**. The provider choice is saved.
+Restart Codex. Enter `/statusline`, choose **Choose a status line provider**, then select **myGPT Task Progress Bar**. The provider choice is saved.
 
 On macOS/Linux with a compatible Codex CLI, the corresponding shell commands are:
 
@@ -93,7 +93,7 @@ Keep the existing provider selection. [Safe upgrade instructions and display lim
 
 | Symptom | Solution |
 | --- | --- |
-| CLI shows only a native task count | Select the ChatGPT Task Progress provider in `/statusline` and confirm the feature and MCP registration |
+| CLI shows only a native task count | Select the myGPT Task Progress Bar provider in `/statusline` and confirm the feature and MCP registration |
 | Timer works, no task list | Load the reporting guidance; use native plan or the local `set_tasks` fallback |
 | Footer text is clipped | Expand the terminal or select compact mode |
 | Floating launcher closes | Check Node.js on PATH; run the demo from a terminal to see the error |

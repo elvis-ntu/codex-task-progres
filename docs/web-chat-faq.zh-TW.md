@@ -4,7 +4,7 @@
 
 [回產品首頁](../README.zh-TW.md) · [English](web-chat-faq.en.md) · [完整安裝步驟](web-persistent-progress.md)
 
-**適用：** Windows + Chrome／Edge，Native Session 預覽版ChatGPT Task Progress v0.4.17（所有自有元件同版）。舊版可參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
+**適用：** Windows + Chrome／Edge，Native Session 預覽版myGPT Task Progress Bar v0.4.17（所有自有元件同版）。舊版可參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
 
 ## 一次設定，日常使用
 
@@ -24,7 +24,7 @@
 
 ### Q：應該如何測試？
 
-使用一般新對話，輸入「測試進度條」，或請 AI 完成有三個可驗證步驟的工作。觀察連線元件是否顯示 `ChatGPT Task Progress link v2: connected`，面板是否依序更新並在結束時顯示實際完成項目。簡單問答在 Balanced 模式通常不需回報任務，不應期待每個問題都有工作項。
+使用一般新對話，輸入「測試進度條」，或請 AI 完成有三個可驗證步驟的工作。觀察連線元件是否顯示 `myGPT Task Progress Bar link v2: connected`，面板是否依序更新並在結束時顯示實際完成項目。簡單問答在 Balanced 模式通常不需回報任務，不應期待每個問題都有工作項。
 
 2026-12-02 實機驗收：新視窗、新對話的面板顯示三個已完成工作項、個別計時、`Turn ended · 3/3 tasks complete · 100%`（面板 11 秒）。這是一次真實成功的證據，不代表已完成跨對話並行、多輪、所有瀏覽器版本或重開機驗收。
 
@@ -75,7 +75,7 @@ Detailed 改變的是回報頻率及細項計數指引，不會憑空產生進�
 
 ### Q：為什麼 Edge 與設定選單的版本不同，系統匣沒有版號？
 
-**v0.4.17 命名候選版（2026-12-04）：** 統一產品顯示名稱為 ChatGPT Task Progress；所有自有元件同版。保留安裝識別碼、MCP 工具名稱、瀏覽器 ID、排程及憑證。ChatGPT 平台管理的外掛名稱仍需獨立設定；公開發布前確認品牌規範。
+**v0.4.17 命名候選版（2026-12-04）：** 統一產品顯示名稱為 myGPT Task Progress Bar；所有自有元件同版。保留安裝識別碼、MCP 工具名稱、瀏覽器 ID、排程及憑證。ChatGPT 平台管理的外掛名稱仍需獨立設定；公開發布前確認品牌規範。
 
 **v0.4.16 預覽版（2026-12-04）：** Task Progress 採用單一產品版本。Codex CLI 外掛與 MCP、Desktop 伴隨面板、Windows 常駐程式、Relay 及 Web 擴充套件皆由同一個版本發行。根目錄 `package.json` 為版本來源；建置及套件測試會拒絕版本不一致。診斷只在實際執行元件不同版或未驗證時標示差異。MCP 協定日期、最低相容版本、第三方 Tunnel Client 與 ChatGPT 平台管理的應用程式版本不是 Task Progress 產品版號，不改動它們。保留原本的安裝路徑、瀏覽器 ID、金鑰與配對。此版不代表統一安裝器或 Windows 實機驗收已完成。
 
@@ -132,7 +132,7 @@ Edge 是 Chromium 瀏覽器，Native Messaging 的擴充套件來源格式使用
 
 ### Q：電腦有兩份程式，怎麼統一？
 
-先在 `edge://extensions/` 的 ChatGPT Task Progress 詳細資料確認目前載入路徑及 ID；在 PowerShell 用 `Check-Connection.ps1` 確認 Windows 實際啟動的 checkout。不要只比對版本，也不要反覆跨目錄複製。若要搬移，按[安裝手冊](web-persistent-progress.md)停用舊擴充套件、載入新目錄、註冊目前啟用的 ID、驗證新對話；確認 CLI、桌面面板無舊路徑引用及未提交修改已備份後，才移除舊副本。保留 `%LOCALAPPDATA%\CodexTaskProgressLive` 內的宿主與授權資料。
+先在 `edge://extensions/` 的 myGPT Task Progress Bar 詳細資料確認目前載入路徑及 ID；在 PowerShell 用 `Check-Connection.ps1` 確認 Windows 實際啟動的 checkout。不要只比對版本，也不要反覆跨目錄複製。若要搬移，按[安裝手冊](web-persistent-progress.md)停用舊擴充套件、載入新目錄、註冊目前啟用的 ID、驗證新對話；確認 CLI、桌面面板無舊路徑引用及未提交修改已備份後，才移除舊副本。保留 `%LOCALAPPDATA%\CodexTaskProgressLive` 內的宿主與授權資料。
 
 ### Q：允許瀏覽器連線後，為什麼還是停用？
 
@@ -185,7 +185,7 @@ if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 
 ### Q：這些圖示和狀態代表什麼？
 
-藍色時鐘與進度條是 ChatGPT Task Progress 品牌圖示。v0.4.7 同時放大 Edge／Chrome 工具列及 Windows 系統匣的圖案，減少留白；圖示欄位的實際尺寸仍由作業系統及瀏覽器決定。瀏覽器圖示為透明圓角 PNG；Windows 系統匣使用同系列 ICO。綠點表示本機 Relay 與 Tunnel 就緒；琥珀點表示啟動、等待或連線異常。這個狀態點不是 AI 任務完成比例，也不代表 MCP 握手一定成功。
+藍色時鐘與進度條是 myGPT Task Progress Bar 品牌圖示。v0.4.7 同時放大 Edge／Chrome 工具列及 Windows 系統匣的圖案，減少留白；圖示欄位的實際尺寸仍由作業系統及瀏覽器決定。瀏覽器圖示為透明圓角 PNG；Windows 系統匣使用同系列 ICO。綠點表示本機 Relay 與 Tunnel 就緒；琥珀點表示啟動、等待或連線異常。這個狀態點不是 AI 任務完成比例，也不代表 MCP 握手一定成功。
 
 ### Q：會增加 Token 或把我的金鑰送給開發者嗎？
 
