@@ -2,7 +2,7 @@
 
 [回首頁](../README.zh-TW.md) · [English](web-persistent-progress.en.md) · [常見問題](web-chat-faq.zh-TW.md)
 
-**main 統一安裝來源，Native Session 預覽功能：** 擴充套件 v0.4.14、Relay v0.4.10-experimental。Windows／Chrome、Edge。新對話不需貼配對文字，但仍取決於 ChatGPT 是否載入並呼叫 MCP。舊版 Eco／Detailed 與可見配對設定請參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
+**main 統一安裝來源，Native Session 預覽功能：** 擴充套件 v0.4.15、Relay v0.4.10-experimental。Windows／Chrome、Edge。新對話不需貼配對文字，但仍取決於 ChatGPT 是否載入並呼叫 MCP。舊版 Eco／Detailed 與可見配對設定請參考 [v0.3.7 歷史手冊](https://github.com/elvis-ntu/codex-task-progres/blob/03f4a20457d2d2a5e74b67d963eccfeec94b5936/docs/web-persistent-progress.md)。
 
 ## 1. 準備與安裝
 
@@ -122,7 +122,9 @@ git pull --ff-only
 if ($LASTEXITCODE -eq 0) { .\Update-Live.ps1 }
 ```
 
-更新腳本會檢查排程路徑、分支、工作樹、Git 更新、相依套件、恢復與診斷測試、擴充套件建置，以及實際執行的 Relay 版本。任何失敗即停止，不會自行 stash 本機修改或重新註冊排程。**例行更新不用重新輸入金鑰或移除擴充套件。** 完成後 Reload 同一個原本安裝的擴充套件（v0.4.14），重新整理 ChatGPT，執行 .\Check-Connection.ps1。CheckoutMatchesConfiguration、ScheduleMatchesConfiguration、RelayVersionMatches 應為 True。目前 Relay 為 v0.4.10-experimental，兩個元件版本獨立。
+更新腳本會檢查排程路徑、分支、工作樹、Git 更新、相依套件、恢復與診斷測試、擴充套件建置，以及實際執行的 Relay 版本。任何失敗即停止，不會自行 stash 本機修改或重新註冊排程。**例行更新不用重新輸入金鑰或移除擴充套件。** 完成後 Reload 同一個原本安裝的擴充套件（v0.4.15），重新整理 ChatGPT，執行 .\Check-Connection.ps1。CheckoutMatchesConfiguration、ScheduleMatchesConfiguration、RelayVersionMatches 應為 True。目前 Relay 為 v0.4.10-experimental，兩個元件版本獨立。
+
+**v0.4.15 預覽版（2026-12-04）：** 對應 [PR #16](https://github.com/elvis-ntu/codex-task-progres/pull/16) 已合併的進度凍結修正。即使宿主暫時閒置，也接受同一輪真實任務與計數更新；未收到終態則明確標示。修正原先漏升版號的問題。此次只更新 Web 套件版本，Relay 維持 v0.4.10-experimental、CLI 維持 v0.4.0；保留同一擴充套件 ID 與既有授權。PR #16 五組 CI 已通過，實際 ChatGPT/Windows 驗收仍需獨立確認。
 
 **v0.4.14 預覽版（2026-12-03）：** 瀏覽器設定選單直接讀取實際載入的 manifest 版本，不再寫死版號。Windows 系統匣顯示常駐程式啟動時的套件版本及健康端點回傳的實際 Relay 版本；`Check-Connection.ps1` 比對原始碼與建置後的擴充套件版本，但不能據此判定 Edge 實際載入哪個套件。Relay 協定版本維持 v0.4.10-experimental。請在空閒時更新同一個已註冊的專案，再 Reload 原擴充套件並重新整理 ChatGPT。本次維護不改 MCP 工具格式或回報規則。Popup 初始化聚焦測試已通過，Windows 與實際安裝瀏覽器驗收另行確認。
 
